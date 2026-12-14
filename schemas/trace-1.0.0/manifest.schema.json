@@ -748,21 +748,21 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "first_frame",
-                "frames",
+                "first_row",
                 "path",
+                "rows",
                 "sha256"
               ],
               "properties": {
                 "path": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_@.-]+(/[A-Za-z0-9_@.-]+)*$"
+                  "pattern": "^(?!.*(^|/)[.]{1,2}(/|$))[A-Za-z0-9_@.-]+(/[A-Za-z0-9_@.-]+)*$"
                 },
-                "first_frame": {
+                "first_row": {
                   "type": "integer",
                   "minimum": 0
                 },
-                "frames": {
+                "rows": {
                   "type": "integer",
                   "minimum": 1
                 },

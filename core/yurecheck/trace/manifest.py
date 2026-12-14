@@ -16,8 +16,61 @@ class Rejected(Exception):
 
 
 @dataclass(frozen=True)
+class Chunk:
+    path: str
+    first_row: int
+    rows: int
+    sha256: str
+
+
+@dataclass(frozen=True)
+class ArraySpec:
+    dtype: str
+    shape: tuple[int, ...]
+    chunks: tuple[Chunk, ...]
+
+
+@dataclass(frozen=True)
+class FileRecord:
+    sha256: str
+    size: int
+
+
+@dataclass(frozen=True)
 class Manifest:
     raw: Mapping[str, Json]
+    frames: int
+    arrays: Mapping[str, ArraySpec]
+    files: Mapping[str, FileRecord]
+
+
+def chunk(found: Json) -> Chunk:
+    entry = jsonvalue.table(found) or {}
+    return Chunk(
+        jsonvalue.text(entry, "path"),
+        jsonvalue.integer(entry, "first_row"),
+        jsonvalue.integer(entry, "rows"),
+        jsonvalue.text(entry, "sha256"),
+    )
+
+
+def array_spec(found: Mapping[str, Json]) -> ArraySpec:
+    shape = tuple(size for size in jsonvalue.sequence(found, "shape") if isinstance(size, int))
+    return ArraySpec(jsonvalue.text(found, "dtype"), shape, tuple(map(chunk, jsonvalue.sequence(found, "chunks"))))
+
+
+def typed(raw: Mapping[str, Json]) -> Manifest:
+    arrays = jsonvalue.member(raw, "arrays")
+    files = jsonvalue.member(raw, "files")
+    return Manifest(
+        raw,
+        jsonvalue.integer(jsonvalue.member(raw, "tick"), "frames"),
+        {name: array_spec(jsonvalue.member(arrays, name)) for name in arrays},
+        {
+            name: FileRecord(jsonvalue.text(record, "sha256"), jsonvalue.integer(record, "bytes"))
+            for name, record in ((name, jsonvalue.member(files, name)) for name in files)
+        },
+    )
 
 
 def load_schema(path: Path) -> Mapping[str, Json]:
@@ -45,4 +98,4 @@ def load(text: str) -> Manifest:
             f"目録がスキーマに合わない: {'; '.join(problems[:SHOWN])}{rest}。"
             f"直し方: {MANIFEST_SCHEMA.relative_to(SCHEMAS.parent).as_posix()} の形に合わせて、受け口の書き出しを直す"
         )
-    return Manifest(raw)
+    return typed(raw)

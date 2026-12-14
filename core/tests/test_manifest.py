@@ -6,13 +6,13 @@ from yurecheck.ext import jsonvalue, schema
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.synthetic import header
 from yurecheck.trace import manifest
-from yurecheck.trace.manifest import Rejected
+from yurecheck.trace.manifest import ArraySpec, Chunk, FileRecord, Rejected
 
 REQUIRED = ("dt", "frame_tags", "bones/primary", "bones/final", "bones/pos", "bones/rot")
 SPEC: dict[str, Json] = {
     "dtype": "<f8",
     "shape": [2],
-    "chunks": [{"path": "dt.npy", "first_frame": 0, "frames": 2, "sha256": "0" * 64}],
+    "chunks": [{"path": "dt.npy", "first_row": 0, "rows": 2, "sha256": "0" * 64}],
 }
 RECORD: dict[str, Json] = {"sha256": "0" * 64, "bytes": 0}
 FILES: dict[str, Json] = {"tick.jsonl": RECORD, "events.jsonl": RECORD, "engine_summary.json": RECORD}
@@ -138,3 +138,22 @@ def test_合成の目録の座標の写像のhashは行列から決まる_行列
         assert found["coordinates"] == {**header.COORDINATES, "engine_to_canonical": matrix}
         expected = hashlib.sha256(jsonvalue.canonical(matrix).encode("utf-8")).hexdigest()
         assert found["measurement"] == {**header.MEASUREMENT, "coordinate_map_sha256": expected}
+
+
+def test_目録の配列とファイルの欄は型のある値として読める() -> None:
+    found = manifest.load(text(complete()))
+    assert found.frames == 2
+    assert found.arrays["dt"] == ArraySpec("<f8", (2,), (Chunk("dt.npy", 0, 2, "0" * 64),))
+    assert sorted(found.arrays) == sorted(REQUIRED)
+    assert found.files["tick.jsonl"] == FileRecord("0" * 64, 0)
+    assert sorted(found.files) == ["engine_summary.json", "events.jsonl", "tick.jsonl"]
+
+
+def test_実行のフォルダの外を指す配列の置き場は読まない_目録で別の場所のファイルを読ませない() -> None:
+    for path in ("../dt.npy", "bones/../../dt.npy", "./dt.npy", "/tmp/dt.npy", "bones/.."):
+        spec = {**SPEC, "chunks": [{"path": path, "first_row": 0, "rows": 2, "sha256": "0" * 64}]}
+        with pytest.raises(Rejected, match="does not match"):
+            manifest.load(text({**complete(), "arrays": {**dict.fromkeys(REQUIRED, SPEC), "dt": spec}}))
+    spec = {**SPEC, "chunks": [{"path": "mesh/render/skirt/000000.npy", "first_row": 0, "rows": 2, "sha256": "0" * 64}]}
+    loaded = manifest.load(text({**complete(), "arrays": {**dict.fromkeys(REQUIRED, SPEC), "dt": spec}}))
+    assert loaded.arrays["dt"].chunks[0].path == "mesh/render/skirt/000000.npy"

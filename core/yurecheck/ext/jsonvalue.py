@@ -69,3 +69,31 @@ def items(value: Json) -> Sequence[Json] | None:
 
 def canonical(value: Json) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+
+
+def member(found: Mapping[str, Json], key: str) -> Mapping[str, Json]:
+    value = table(found.get(key))
+    if value is None:
+        raise MalformedJson(f"{key} が表でない。直し方: {key} を表({{...}})で書く")
+    return value
+
+
+def sequence(found: Mapping[str, Json], key: str) -> Sequence[Json]:
+    value = items(found.get(key))
+    if value is None:
+        raise MalformedJson(f"{key} が配列でない。直し方: {key} を配列([...])で書く")
+    return value
+
+
+def text(found: Mapping[str, Json], key: str) -> str:
+    value = found.get(key)
+    if not isinstance(value, str):
+        raise MalformedJson(f"{key} が文字列でない。直し方: {key} を文字列で書く")
+    return value
+
+
+def integer(found: Mapping[str, Json], key: str) -> int:
+    value = found.get(key)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise MalformedJson(f"{key} が整数でない。直し方: {key} を整数で書く")
+    return value

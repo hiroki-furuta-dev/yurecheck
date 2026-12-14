@@ -43,3 +43,23 @@ def test_書き出しはキーの順と区切りを固定する_別の言語の�
     assert jsonvalue.canonical({"b": [1, 2.5, "あ"], "a": None}) == '{"a":null,"b":[1,2.5,"あ"]}\n'
     with pytest.raises(ValueError, match="Out of range float values"):
         jsonvalue.canonical(float("nan"))
+
+
+def test_欄の取り出しは型が違えば欄の名前を添えて拒む_真偽を整数として通さない() -> None:
+    found: dict[str, jsonvalue.Json] = {"t": {"a": 1}, "l": [1, 2], "s": "x", "i": 3, "b": True, "f": 1.5}
+    assert jsonvalue.member(found, "t") == {"a": 1}
+    assert jsonvalue.sequence(found, "l") == [1, 2]
+    assert jsonvalue.text(found, "s") == "x"
+    assert jsonvalue.integer(found, "i") == 3
+    with pytest.raises(jsonvalue.MalformedJson, match="l が表でない"):
+        jsonvalue.member(found, "l")
+    with pytest.raises(jsonvalue.MalformedJson, match="s が配列でない"):
+        jsonvalue.sequence(found, "s")
+    with pytest.raises(jsonvalue.MalformedJson, match="i が文字列でない"):
+        jsonvalue.text(found, "i")
+    with pytest.raises(jsonvalue.MalformedJson, match="b が整数でない"):
+        jsonvalue.integer(found, "b")
+    with pytest.raises(jsonvalue.MalformedJson, match="f が整数でない"):
+        jsonvalue.integer(found, "f")
+    with pytest.raises(jsonvalue.MalformedJson, match="none が整数でない"):
+        jsonvalue.integer(found, "none")

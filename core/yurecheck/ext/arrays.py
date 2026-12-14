@@ -28,3 +28,13 @@ def block(values: Values, descr: str) -> Block:
 
 def floats(values: Values) -> Floats:
     return values.astype(np.float64)
+
+
+def join(parts: list[Values]) -> Values:
+    return np.concatenate(parts, axis=0)
+
+
+def of(
+    nested: list[float] | list[list[float]] | list[list[list[float]]] | list[list[list[list[float]]]], descr: str
+) -> Values:
+    return np.array(nested, dtype=np.dtype(descr))
