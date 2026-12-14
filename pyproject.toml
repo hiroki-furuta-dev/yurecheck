@@ -1,0 +1,32 @@
+[project]
+name = "yurecheck"
+version = "0.1.0"
+description = "Checks cloth and hair physics setups of 3D avatars from recorded trajectories"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mechanized-agent-dev",
+    "prek>=0.6.1",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "yurecheck"
+module-root = "core"
+
+[tool.uv.sources]
+mechanized-agent-dev = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev", rev = "cd46e8151b2e7cdf132f694737bd47c03a4f9aa1" }
+
+[tool.pytest.ini_options]
+testpaths = ["core/tests"]
+pythonpath = ["core"]
+
+[tool.mad]
+languages = { "core/" = "python" }
+protected = ["uv.lock", ".pre-commit-config.yaml", ".github/", "AGENTS.md", ".claude/"]
