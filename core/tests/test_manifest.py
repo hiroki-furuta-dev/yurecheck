@@ -143,6 +143,7 @@ def test_合成の目録の座標の写像のhashは行列から決まる_行列
 def test_目録の配列とファイルの欄は型のある値として読める() -> None:
     found = manifest.load(text(complete()))
     assert found.frames == 2
+    assert (found.dt_num, found.dt_den) == (1, 60)
     assert found.arrays["dt"] == ArraySpec("<f8", (2,), (Chunk("dt.npy", 0, 2, "0" * 64),))
     assert sorted(found.arrays) == sorted(REQUIRED)
     assert found.files["tick.jsonl"] == FileRecord("0" * 64, 0)

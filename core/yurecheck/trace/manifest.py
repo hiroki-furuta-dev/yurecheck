@@ -41,6 +41,8 @@ class FileRecord:
 class Manifest:
     raw: Mapping[str, Json]
     frames: int
+    dt_num: int
+    dt_den: int
     arrays: Mapping[str, ArraySpec]
     files: Mapping[str, FileRecord]
 
@@ -63,9 +65,12 @@ def array_spec(found: Mapping[str, Json]) -> ArraySpec:
 def typed(raw: Mapping[str, Json]) -> Manifest:
     arrays = jsonvalue.member(raw, "arrays")
     files = jsonvalue.member(raw, "files")
+    tick = jsonvalue.member(raw, "tick")
     return Manifest(
         raw,
-        jsonvalue.integer(jsonvalue.member(raw, "tick"), "frames"),
+        jsonvalue.integer(tick, "frames"),
+        jsonvalue.integer(tick, "dt_num"),
+        jsonvalue.integer(tick, "dt_den"),
         {name: array_spec(jsonvalue.member(arrays, name)) for name in arrays},
         {
             name: FileRecord(jsonvalue.text(record, "sha256"), jsonvalue.integer(record, "bytes"))

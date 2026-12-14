@@ -38,3 +38,7 @@ def of(
     nested: list[float] | list[list[float]] | list[list[list[float]]] | list[list[list[list[float]]]], descr: str
 ) -> Values:
     return np.array(nested, dtype=np.dtype(descr))
+
+
+def numbers(values: Values) -> tuple[float, ...]:
+    return tuple(values.astype(np.float64).ravel().tolist())

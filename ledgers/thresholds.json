@@ -1,0 +1,11 @@
+{
+  "schema": "yurecheck.thresholds/1.0.0",
+  "entries": {
+    "P03.dt_abs_s": {
+      "value": 1e-09,
+      "unit": "s",
+      "state": "provisional",
+      "basis": "約束の試験 P03 の設計の値。エンジンで刻みを実測してから決め直す"
+    }
+  }
+}
