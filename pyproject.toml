@@ -3,13 +3,17 @@ name = "yurecheck"
 version = "0.1.0"
 description = "Checks cloth and hair physics setups of 3D avatars from recorded trajectories"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "jsonschema>=4.26.0",
+    "numpy>=2.5.5",
+]
 
 [dependency-groups]
 dev = [
     "mechanized-agent-dev",
     "prek>=0.6.1",
     "pytest>=9.2.0",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [build-system]
