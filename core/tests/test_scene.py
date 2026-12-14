@@ -1,3 +1,5 @@
+import hashlib
+
 import numpy as np
 import pytest
 from yurecheck.ext import arrays
@@ -39,6 +41,16 @@ def test_合成の記録は決まった型と形の配列を持つ() -> None:
     assert found.arrays["bones/final"].tobytes() == found.arrays["bones/primary"].tobytes()
     assert found.arrays["bones/rot"].tobytes() == np.array([[[0, 0, 0, 1]] * 4] * 30, dtype="<f4").tobytes()
     assert found.arrays["frame_tags"].tobytes() == bytes(30)
-    assert list(found.ticks) == [{"tick": frame} for frame in range(30)]
+    assert [row["tick"] for row in found.ticks] == list(range(30))
+    assert found.ticks[7] == {
+        **scene.TICK,
+        "tick": 7,
+        "primary_sample": 7,
+        "primary_sha256": hashlib.sha256(found.arrays["bones/primary"][7:8].tobytes()).hexdigest(),
+        "outer_dt": 1.0 / 120.0,
+        "inner_dts": [1.0 / 120.0],
+        "solver_update": 7,
+    }
+    assert found.ticks[7]["primary_sha256"] != found.ticks[8]["primary_sha256"]
     assert list(found.events) == []
     assert found.summary == {"frames": 30}

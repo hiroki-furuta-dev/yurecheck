@@ -8,6 +8,7 @@ from yurecheck.ext.jsonvalue import Json
 SCHEMA_ID = "yurecheck.trace/1.0.0"
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas"
 MANIFEST_SCHEMA = SCHEMAS / "trace-1.0.0" / "manifest.schema.json"
+TICK_SCHEMA = SCHEMAS / "trace-1.0.0" / "tick.schema.json"
 SHOWN = 5
 
 

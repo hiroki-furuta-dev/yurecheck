@@ -1,31 +1,19 @@
 import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
-from yurecheck.trace import layout, manifest, npy
+from yurecheck.trace import layout, manifest, npy, ticks
 from yurecheck.trace.manifest import ArraySpec, Manifest, Rejected
+from yurecheck.trace.verdict import Finding, Status
 
 MANIFEST_FILE = "manifest.json"
 TICK_FILE = "tick.jsonl"
 EVENTS_FILE = "events.jsonl"
 SUMMARY_FILE = "engine_summary.json"
-
-
-class Status(Enum):
-    ESTABLISHED = "成立"
-    NOT_ESTABLISHED = "計測不成立"
-
-
-@dataclass(frozen=True)
-class Finding:
-    code: str
-    where: str
-    detail: str
 
 
 @dataclass(frozen=True)
@@ -42,6 +30,7 @@ class Trace:
     directory: Path
     manifest: Manifest
     arrays: Mapping[str, Values]
+    ticks: tuple[Mapping[str, Json], ...]
     findings: tuple[Finding, ...]
 
     @property
@@ -161,6 +150,16 @@ def file_findings(directory: Path, found: Manifest) -> list[Finding]:
     return problems
 
 
+def ledger(directory: Path, frames: int) -> ticks.Ledger:
+    try:
+        text = (directory / TICK_FILE).read_text(encoding="utf-8")
+    except OSError:
+        return ticks.Ledger((), ())
+    except UnicodeDecodeError:
+        return ticks.Ledger((), (Finding("tick-malformed", TICK_FILE, "UTF-8 として読めない"),))
+    return ticks.read(text, frames)
+
+
 def read(directory: Path) -> Trace:
     try:
         text = (directory / MANIFEST_FILE).read_text(encoding="utf-8")
@@ -177,4 +176,5 @@ def read(directory: Path) -> Trace:
             findings.append(values)
         else:
             loaded[name] = values
-    return Trace(directory, found, loaded, tuple(findings))
+    rows = ledger(directory, found.frames)
+    return Trace(directory, found, loaded, rows.rows, (*findings, *rows.findings))

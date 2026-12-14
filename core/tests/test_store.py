@@ -9,7 +9,7 @@ from yurecheck.ext.jsonvalue import Json
 from yurecheck.synthetic import scene
 from yurecheck.trace import npy, store
 from yurecheck.trace.manifest import Rejected
-from yurecheck.trace.store import Finding, Status
+from yurecheck.trace.verdict import Finding, Status
 
 Table = dict[str, Json]
 
@@ -66,10 +66,13 @@ def test_書いた軌跡は計測成立で読める_書き手と読み手が同�
     assert trace.manifest.arrays["bones/pos"].chunks[0].path == "bones/pos.npy"
     assert trace.manifest.arrays["bones/pos"].chunks[0].rows == 4
     assert trace.manifest.arrays["bones/pos"].chunks[0].first_row == 0
-    assert (tmp_path / "tick.jsonl").read_text(encoding="utf-8") == '{"tick":0}\n{"tick":1}\n{"tick":2}\n{"tick":3}\n'
+    tick_text = (tmp_path / "tick.jsonl").read_text(encoding="utf-8")
+    assert tick_text == "".join(jsonvalue.canonical(row) for row in scene.recording("unity", 4, 60).ticks)
+    assert list(trace.ticks) == list(scene.recording("unity", 4, 60).ticks)
     assert (tmp_path / "events.jsonl").read_bytes() == b""
     assert (tmp_path / "engine_summary.json").read_text(encoding="utf-8") == '{"frames":4}\n'
-    assert trace.manifest.files["tick.jsonl"].size == 44
+    assert trace.manifest.files["tick.jsonl"].size == len(tick_text.encode("utf-8"))
+    assert trace.manifest.files["engine_summary.json"].size == 13
     assert trace.directory == tmp_path
 
 
@@ -169,7 +172,7 @@ def test_決まりと違う型や形を書いた目録は計測不成立_フレ�
 
     edit_manifest(directory, more_frames)
     found = store.read(directory).findings
-    assert [finding.code for finding in found] == ["array-layout"] * 6
+    assert [finding.code for finding in found] == [*["array-layout"] * 6, "tick-count"]
     assert found[0] == Finding("array-layout", "bones/final", "先頭の次元が 4 で、目録のフレーム数 5 と違う")
     assert store.read(directory).arrays["dt"].tobytes() == np.full(4, 1.0 / 60.0).tobytes()
 
@@ -189,7 +192,8 @@ def test_骨の数が配列ごとに違えば計測不成立_別の骨の値を�
 
 def test_刻みの台帳と要約のファイルが目録と違えば計測不成立_後から書き換えた記録を使わない(tmp_path: Path) -> None:
     directory = written(tmp_path)
-    (directory / "tick.jsonl").write_text('{"tick":0}\n{"tick":1}\n{"tick":2}\n{"tick":9}\n', encoding="utf-8")
+    path = directory / "tick.jsonl"
+    path.write_text(path.read_text(encoding="utf-8").replace('"lod":0', '"lod":1'), encoding="utf-8")
     assert store.read(directory).findings == (
         Finding("file-sha256", "tick.jsonl", "tick.jsonl の SHA-256 か大きさが目録と違う"),
     )
@@ -198,6 +202,11 @@ def test_刻みの台帳と要約のファイルが目録と違えば計測不�
     assert store.read(directory).findings == (
         Finding("file-missing", "events.jsonl", "ファイルを読めない: events.jsonl"),
     )
+    written(directory)
+    (directory / "tick.jsonl").unlink()
+    missing = store.read(directory)
+    assert missing.findings == (Finding("file-missing", "tick.jsonl", "ファイルを読めない: tick.jsonl"),)
+    assert missing.ticks == ()
     written(directory)
 
     def wrong_size(found: Table) -> None:

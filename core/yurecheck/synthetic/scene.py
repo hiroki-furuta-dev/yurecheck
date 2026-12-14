@@ -1,3 +1,4 @@
+import hashlib
 import math
 
 from yurecheck.ext import arrays
@@ -10,6 +11,19 @@ REST = ((0.0, 1.0, 0.0), (0.0, -0.1, 0.0), (0.0, -0.1, 0.0), (0.0, -0.1, 0.0))
 SWAY_M = 0.05
 SWAY_HZ = 1.0
 IDENTITY = (0.0, 0.0, 0.0, 1.0)
+TICK: dict[str, Json] = {
+    "inner_missing_reason": None,
+    "skipped": False,
+    "interpolated": False,
+    "discarded": False,
+    "transform_committed": True,
+    "render_submitted": False,
+    "readback_source_tick": None,
+    "readback_complete": True,
+    "lod": 0,
+    "reset": False,
+    "teleport": False,
+}
 
 
 def local(offset: tuple[float, float, float]) -> list[list[float]]:
@@ -30,11 +44,23 @@ def world(offsets: list[tuple[float, float, float]]) -> list[list[float]]:
     return found
 
 
+def tick_row(frame: int, fps: int, primary: list[list[list[float]]]) -> dict[str, Json]:
+    return {
+        **TICK,
+        "tick": frame,
+        "primary_sample": frame,
+        "primary_sha256": hashlib.sha256(arrays.of(primary, "<f8").tobytes()).hexdigest(),
+        "outer_dt": 1.0 / fps,
+        "inner_dts": [1.0 / fps],
+        "solver_update": frame,
+    }
+
+
 def recording(engine: Engine, frames: int, fps: int) -> Recording:
     poses = [pose(frame / fps) for frame in range(frames)]
     locals_ = [[local(offset) for offset in offsets] for offsets in poses]
     positions = [world(offsets) for offsets in poses]
-    ticks: list[dict[str, Json]] = [{"tick": frame} for frame in range(frames)]
+    ticks = [tick_row(frame, fps, locals_[frame]) for frame in range(frames)]
     return Recording(
         header=header.header(engine, frames, fps),
         arrays={

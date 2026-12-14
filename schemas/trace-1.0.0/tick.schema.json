@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiroki-furuta-dev/yurecheck/schemas/trace-1.0.0/tick.schema.json",
+  "title": "yurecheck.trace/1.0.0 tick ledger row",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "discarded",
+    "inner_dts",
+    "inner_missing_reason",
+    "interpolated",
+    "lod",
+    "outer_dt",
+    "primary_sample",
+    "primary_sha256",
+    "readback_complete",
+    "readback_source_tick",
+    "render_submitted",
+    "reset",
+    "skipped",
+    "solver_update",
+    "teleport",
+    "tick",
+    "transform_committed"
+  ],
+  "properties": {
+    "tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "primary_sample": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "primary_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "outer_dt": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "inner_dts": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inner_missing_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "solver_update": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "boolean"
+    },
+    "interpolated": {
+      "type": "boolean"
+    },
+    "discarded": {
+      "type": "boolean"
+    },
+    "transform_committed": {
+      "type": "boolean"
+    },
+    "render_submitted": {
+      "type": "boolean"
+    },
+    "readback_source_tick": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "readback_complete": {
+      "type": "boolean"
+    },
+    "lod": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reset": {
+      "type": "boolean"
+    },
+    "teleport": {
+      "type": "boolean"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "inner_dts": {
+          "type": "array"
+        },
+        "inner_missing_reason": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "inner_dts": {
+          "type": "null"
+        },
+        "inner_missing_reason": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}
