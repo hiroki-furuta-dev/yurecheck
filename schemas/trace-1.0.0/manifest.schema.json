@@ -1,0 +1,871 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiroki-furuta-dev/yurecheck/schemas/trace-1.0.0/manifest.schema.json",
+  "title": "yurecheck.trace/1.0.0 manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "arrays",
+    "asset",
+    "config",
+    "coordinates",
+    "counts",
+    "culling",
+    "engine",
+    "files",
+    "forces",
+    "machine",
+    "measurement",
+    "motion",
+    "receiver",
+    "repeat",
+    "run",
+    "schema",
+    "tick",
+    "tool"
+  ],
+  "properties": {
+    "schema": {
+      "const": "yurecheck.trace/1.0.0"
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempt_id",
+        "created_at",
+        "kind",
+        "run_id"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "attempt_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "kind": {
+          "enum": [
+            "trace",
+            "load",
+            "recording"
+          ]
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build",
+        "job_workers",
+        "name",
+        "render",
+        "rhi",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "unity",
+            "unreal"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build": {
+          "enum": [
+            "player",
+            "game",
+            "editor"
+          ]
+        },
+        "render": {
+          "enum": [
+            "none",
+            "offscreen",
+            "normal"
+          ]
+        },
+        "rhi": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_workers": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cross_engine_comparable",
+        "determinism",
+        "enabled",
+        "internal_hz",
+        "interpolation",
+        "name",
+        "output_delay_ticks",
+        "reference_library_sha256",
+        "solver_mode",
+        "source_sha256",
+        "update_mode",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "update_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "internal_hz": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interpolation": {
+          "type": "boolean"
+        },
+        "output_delay_ticks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "solver_mode": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actual",
+            "requested"
+          ],
+          "properties": {
+            "requested": {
+              "type": "string",
+              "minLength": 1
+            },
+            "actual": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "determinism": {
+          "enum": [
+            "deterministic",
+            "tolerance"
+          ]
+        },
+        "cross_engine_comparable": {
+          "type": "boolean"
+        },
+        "reference_library_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_map_sha256",
+        "lod",
+        "readback",
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lod": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coordinate_map_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "receiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body_shape",
+        "closed_body",
+        "format",
+        "height_m",
+        "id",
+        "role_inventory_sha256",
+        "scale",
+        "sha256",
+        "tier"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "format": {
+          "enum": [
+            "vrm1",
+            "vrm0",
+            "fbx",
+            "synthetic"
+          ]
+        },
+        "tier": {
+          "enum": [
+            "synthetic",
+            "standard",
+            "production"
+          ]
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "body_shape": {
+          "type": "string",
+          "minLength": 1
+        },
+        "closed_body": {
+          "type": "boolean"
+        },
+        "role_inventory_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applied",
+        "engine_asset_sha256",
+        "generation",
+        "knobs",
+        "origin",
+        "parent",
+        "requested",
+        "source_sha256"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "default",
+            "auto",
+            "llm",
+            "hairdeck",
+            "yurecheck"
+          ]
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "engine_asset_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "knobs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "requested": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "applied": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "model",
+                "prompt_sha256",
+                "temperature"
+              ],
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "prompt_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "temperature": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "mode",
+        "primary_source_run",
+        "sha256",
+        "speed",
+        "split"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mode": {
+          "enum": [
+            "R",
+            "P"
+          ]
+        },
+        "primary_source_run": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "split": {
+          "enum": [
+            "train",
+            "holdout"
+          ]
+        }
+      }
+    },
+    "tick": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dropped_time_s",
+        "dt_den",
+        "dt_num",
+        "frames",
+        "substep_policy",
+        "substeps",
+        "warmup_ticks"
+      ],
+      "properties": {
+        "dt_num": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dt_den": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "substep_policy": {
+          "enum": [
+            "tool_default",
+            "uncapped"
+          ]
+        },
+        "substeps": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dropped_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warmup_ticks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_to_canonical",
+        "front",
+        "handedness",
+        "quaternion",
+        "unit",
+        "up",
+        "winding_reversed"
+      ],
+      "properties": {
+        "handedness": {
+          "const": "right"
+        },
+        "up": {
+          "const": "+Y"
+        },
+        "front": {
+          "const": "+Z"
+        },
+        "unit": {
+          "const": "m"
+        },
+        "quaternion": {
+          "const": "xyzw"
+        },
+        "winding_reversed": {
+          "type": "boolean"
+        },
+        "engine_to_canonical": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "forces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gravity",
+        "wind"
+      ],
+      "properties": {
+        "gravity": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "wind": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "culling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "animation_tick",
+        "camera",
+        "distance"
+      ],
+      "properties": {
+        "camera": {
+          "type": "boolean"
+        },
+        "distance": {
+          "type": "boolean"
+        },
+        "animation_tick": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "repeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch_position",
+        "index",
+        "process",
+        "seed"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "batch_position": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "process": {
+          "enum": [
+            "warm",
+            "cold"
+          ]
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloth_vertices",
+        "colliders",
+        "collision_checks",
+        "influencing_bones",
+        "parts"
+      ],
+      "properties": {
+        "parts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "influencing_bones": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "colliders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collision_checks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cloth_vertices": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu",
+        "driver",
+        "gpu",
+        "os"
+      ],
+      "properties": {
+        "cpu": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gpu": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "arrays": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(dt|frame_tags|bones/(primary|final|pos|rot)|body/shell|mesh/(render|solver)/[A-Za-z0-9_@.-]+|check/(body|spring)/[0-9]+|validity/(bones|mesh/[A-Za-z0-9_@.-]+))$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "chunks",
+          "dtype",
+          "shape"
+        ],
+        "properties": {
+          "dtype": {
+            "enum": [
+              "<f8",
+              "<f4",
+              "|u1",
+              "<u4",
+              "<i4"
+            ]
+          },
+          "shape": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 1
+          },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "first_frame",
+                "frames",
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_@.-]+(/[A-Za-z0-9_@.-]+)*$"
+                },
+                "first_frame": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "frames": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_summary.json",
+        "events.jsonl",
+        "tick.jsonl"
+      ],
+      "properties": {
+        "tick.jsonl": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bytes",
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "events.jsonl": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bytes",
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "engine_summary.json": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bytes",
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "run": {
+        "properties": {
+          "kind": {
+            "const": "trace"
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "arrays": {
+        "required": [
+          "dt",
+          "frame_tags",
+          "bones/primary",
+          "bones/final",
+          "bones/pos",
+          "bones/rot"
+        ]
+      }
+    }
+  }
+}

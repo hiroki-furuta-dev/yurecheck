@@ -1,0 +1,140 @@
+import hashlib
+from pathlib import Path
+
+import pytest
+from yurecheck.ext import jsonvalue, schema
+from yurecheck.ext.jsonvalue import Json
+from yurecheck.synthetic import header
+from yurecheck.trace import manifest
+from yurecheck.trace.manifest import Rejected
+
+REQUIRED = ("dt", "frame_tags", "bones/primary", "bones/final", "bones/pos", "bones/rot")
+SPEC: dict[str, Json] = {
+    "dtype": "<f8",
+    "shape": [2],
+    "chunks": [{"path": "dt.npy", "first_frame": 0, "frames": 2, "sha256": "0" * 64}],
+}
+RECORD: dict[str, Json] = {"sha256": "0" * 64, "bytes": 0}
+FILES: dict[str, Json] = {"tick.jsonl": RECORD, "events.jsonl": RECORD, "engine_summary.json": RECORD}
+TOOL = jsonvalue.table(header.STATIC["tool"]) or {}
+
+
+def complete(engine: header.Engine = "unity") -> dict[str, Json]:
+    return {**header.header(engine, 2, 60), "arrays": dict.fromkeys(REQUIRED, SPEC), "files": FILES}
+
+
+def text(found: dict[str, Json]) -> str:
+    return jsonvalue.canonical(found)
+
+
+def test_目録がスキーマに合わない軌跡は読まない_形の違う記録を数値として扱わない() -> None:
+    assert manifest.load(text(complete())).raw["schema"] == "yurecheck.trace/1.0.0"
+    broken = complete()
+    del broken["tick"]
+    with pytest.raises(Rejected, match=r"目録がスキーマに合わない: \$: 'tick' is a required property"):
+        manifest.load(text(broken))
+    wrong = {**complete(), "tick": {"dt_num": 0}}
+    with pytest.raises(Rejected, match=r"\$\.tick\.dt_num: 0 is less than the minimum of 1"):
+        manifest.load(text(wrong))
+
+
+def test_目録に合否の欄を足した軌跡は読まない_合否は検査の届く側だけが出す() -> None:
+    with pytest.raises(Rejected, match="'verdict' was unexpected"):
+        manifest.load(text({**complete(), "verdict": "pass"}))
+    with pytest.raises(Rejected, match="'passed' was unexpected"):
+        manifest.load(text({**complete(), "tool": {**TOOL, "passed": True}}))
+
+
+def test_対応していない版の目録は読まない_版の違いを黙って読み替えない() -> None:
+    with pytest.raises(Rejected, match=r"目録の版が対応していない: 'yurecheck\.trace/2\.0\.0'"):
+        manifest.load(text({**complete(), "schema": "yurecheck.trace/2.0.0"}))
+    with pytest.raises(Rejected, match="目録の版が対応していない: None"):
+        manifest.load("{}")
+
+
+def test_壊れたJSONと表でない目録は読まない() -> None:
+    with pytest.raises(Rejected, match="目録を読めない: JSON として読めない"):
+        manifest.load("{")
+    with pytest.raises(Rejected, match="目録を読めない: 同じキーが2回ある: schema"):
+        manifest.load('{"schema": 1, "schema": 2}')
+    with pytest.raises(Rejected, match="目録が表でない"):
+        manifest.load("[1]")
+
+
+def test_軌跡を取る実行の目録は刻みと骨の配列を必ず持つ_負荷と録画の実行は持たなくてよい() -> None:
+    for name in REQUIRED:
+        arrays = {key: SPEC for key in REQUIRED if key != name}
+        with pytest.raises(Rejected, match=f"'{name}' is a required property"):
+            manifest.load(text({**complete(), "arrays": arrays}))
+    for kind in ("load", "recording"):
+        run = {**header.RUN, "run_id": header.digest("x"), "kind": kind}
+        assert manifest.load(text({**complete(), "run": run, "arrays": {}})).raw["arrays"] == {}
+
+
+def test_決まった名前以外の配列を持つ目録は読まない_置き場の取り違えを見つける() -> None:
+    with pytest.raises(Rejected, match="'bones/world' does not match"):
+        manifest.load(text({**complete(), "arrays": {**dict.fromkeys(REQUIRED, SPEC), "bones/world": SPEC}}))
+    extra = {**dict.fromkeys(REQUIRED, SPEC), "mesh/render/skirt": SPEC, "check/body/12": SPEC, "validity/bones": SPEC}
+    assert sorted(jsonvalue.table(manifest.load(text({**complete(), "arrays": extra})).raw["arrays"]) or {}) == sorted(
+        extra
+    )
+
+
+def test_指摘が多い目録は先頭の5件と残りの数を出す_長い出力で直し方を埋もれさせない() -> None:
+    broken = complete()
+    for key in ("tick", "run", "tool", "asset", "config", "motion", "engine"):
+        del broken[key]
+    with pytest.raises(Rejected) as caught:
+        manifest.load(text(broken))
+    message = str(caught.value)
+    assert message.count("is a required property") == 5
+    assert "(ほか 2 件)。直し方: schemas/trace-1.0.0/manifest.schema.json の形に合わせて" in message
+    five = {key: value for key, value in complete().items() if key not in ("tick", "run", "tool", "asset", "config")}
+    with pytest.raises(Rejected) as exact:
+        manifest.load(text(five))
+    assert "ほか" not in str(exact.value)
+    assert str(exact.value).count("is a required property") == 5
+
+
+def test_スキーマの指摘は場所の順に並ぶ_実行のたびに順が変わらない() -> None:
+    rules: dict[str, Json] = {
+        "type": "object",
+        "properties": {"b": {"type": "integer"}, "a": {"type": "string"}},
+        "required": ["c"],
+    }
+    assert schema.violations(rules, {"b": "x", "a": 1}) == (
+        "$.a: 1 is not of type 'string'",
+        "$.b: 'x' is not of type 'integer'",
+        "$: 'c' is a required property",
+    )
+    assert schema.violations(rules, {"c": 0}) == ()
+
+
+def test_表でないスキーマは使わない(tmp_path: Path) -> None:
+    path = tmp_path / "broken.schema.json"
+    path.write_text("[]", encoding="utf-8")
+    with pytest.raises(Rejected, match="スキーマが表でない"):
+        manifest.load_schema(path)
+    assert manifest.load_schema(manifest.MANIFEST_SCHEMA)["title"] == "yurecheck.trace/1.0.0 manifest"
+
+
+def test_合成の軌跡の目録は両エンジンとも読める_エンジンごとの欄だけが違う() -> None:
+    unity = manifest.load(text(complete("unity"))).raw
+    unreal = manifest.load(text(complete("unreal"))).raw
+    assert unity["engine"] == {**header.ENGINE, "name": "unity", "build": "player"}
+    assert unreal["engine"] == {**header.ENGINE, "name": "unreal", "build": "game"}
+    assert unity["tick"] == {**header.TICK, "dt_den": 60, "frames": 2}
+    assert unity["run"] == {**header.RUN, "run_id": hashlib.sha256(b"synthetic-run/unity/2/60").hexdigest()}
+    assert header.header("unity", 3, 60)["run"] != unity["run"]
+    assert header.header("unity", 2, 90)["run"] != unity["run"]
+    differing = sorted(key for key in unity if unity[key] != unreal[key])
+    assert differing == ["coordinates", "engine", "measurement", "run"]
+
+
+def test_合成の目録の座標の写像のhashは行列から決まる_行列を変えたのにhashが残ることを防ぐ() -> None:
+    for engine in ("unity", "unreal"):
+        found = header.header(engine, 2, 60)
+        matrix = header.ENGINE_TO_CANONICAL[engine]
+        assert found["coordinates"] == {**header.COORDINATES, "engine_to_canonical": matrix}
+        expected = hashlib.sha256(jsonvalue.canonical(matrix).encode("utf-8")).hexdigest()
+        assert found["measurement"] == {**header.MEASUREMENT, "coordinate_map_sha256": expected}
