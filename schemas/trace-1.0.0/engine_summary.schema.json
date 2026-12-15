@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiroki-furuta-dev/yurecheck/schemas/trace-1.0.0/engine_summary.schema.json",
+  "title": "yurecheck.trace/1.0.0 engine summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bones", "first_tick", "frames", "last_tick", "nonfinite", "position_max", "position_min"],
+  "properties": {
+    "frames": {"type": "integer", "minimum": 1},
+    "bones": {"type": "integer", "minimum": 0},
+    "first_tick": {"type": "integer", "minimum": 0},
+    "last_tick": {"type": "integer", "minimum": 0},
+    "nonfinite": {"type": "integer", "minimum": 0},
+    "position_min": {"anyOf": [{"$ref": "#/$defs/point"}, {"type": "null"}]},
+    "position_max": {"anyOf": [{"$ref": "#/$defs/point"}, {"type": "null"}]}
+  },
+  "$defs": {
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+  }
+}

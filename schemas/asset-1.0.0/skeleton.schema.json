@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiroki-furuta-dev/yurecheck/schemas/asset-1.0.0/skeleton.schema.json",
+  "title": "yurecheck.skeleton/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset_id", "bones", "probe", "schema"],
+  "properties": {
+    "schema": {"const": "yurecheck.skeleton/1.0.0"},
+    "asset_id": {"type": "string", "minLength": 1},
+    "bones": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["humanoid", "name", "parent", "rest_local"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "parent": {"type": "integer", "minimum": -1},
+          "humanoid": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+          "rest_local": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+          }
+        }
+      }
+    },
+    "probe": {"type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}}
+  }
+}

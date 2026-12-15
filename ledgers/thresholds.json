@@ -1,0 +1,47 @@
+{
+  "schema": "yurecheck.thresholds/1.0.0",
+  "entries": {
+    "P03.dt_abs_s": {
+      "value": 1e-09,
+      "unit": "s",
+      "state": "provisional",
+      "basis": "約束の試験 P03 の設計の値。エンジンで刻みを実測してから決め直す"
+    },
+    "P11.bone_abs": {
+      "value": 1e-05,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "約束の試験 P11 の設計の値。道具を切った実行で、骨の局所の変換が一次姿勢から離れてよい幅。エンジンの実測で決め直す"
+    },
+    "E0.position_m": {
+      "value": 0.0001,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "同じ一次姿勢の列 P を両エンジンに流したとき、骨の局所の位置が離れてよい幅(0.1 mm)。設計の受け入れの線。エンジンの実測で決め直す"
+    },
+    "E0.rotation_deg": {
+      "value": 0.05,
+      "unit": "deg",
+      "state": "provisional",
+      "basis": "同じ一次姿勢の列 P を両エンジンに流したとき、骨の局所の向きが離れてよい角度。設計の受け入れの線。エンジンの実測で決め直す"
+    },
+    "E1.position_m": {
+      "value": 0.0001,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "同じ参照の DLL を両エンジンから呼んだとき、骨のワールドの位置が離れてよい幅(0.1 mm)。設計の受け入れの線。エンジンの実測で決め直す"
+    },
+    "E1.rotation_deg": {
+      "value": 0.05,
+      "unit": "deg",
+      "state": "provisional",
+      "basis": "同じ参照の DLL を両エンジンから呼んだとき、骨のワールドの向きが離れてよい角度。設計の受け入れの線。エンジンの実測で決め直す"
+    },
+    "P01.probe_volume_rel": {
+      "value": 0.001,
+      "unit": "ratio",
+      "state": "provisional",
+      "basis": "検算の四面体の体積の、rest との比の許すずれ。単位や鏡映の取り違えでは比が 1e-6 や -1 になるので、それより十分小さく、float32 の丸めより十分大きい値を置いた。エンジンで向きを実測してから決め直す"
+    }
+  }
+}

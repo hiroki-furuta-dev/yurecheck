@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiroki-furuta-dev/yurecheck/schemas/ledger-1.0.0/thresholds.schema.json",
+  "title": "yurecheck.thresholds/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries", "schema"],
+  "properties": {
+    "schema": {"const": "yurecheck.thresholds/1.0.0"},
+    "entries": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Za-z0-9]+([._][A-Za-z0-9]+)*$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["basis", "state", "unit", "value"],
+        "properties": {
+          "value": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1},
+          "state": {"enum": ["provisional", "frozen"]},
+          "basis": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

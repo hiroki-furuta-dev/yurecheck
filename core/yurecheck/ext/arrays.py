@@ -1,0 +1,97 @@
+import math
+from typing import TypeGuard
+
+import numpy as np
+from numpy.typing import NDArray
+
+from yurecheck.trace.npy import Block
+
+Values = NDArray[np.generic]
+Floats = NDArray[np.float64]
+
+
+def is_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
+    return isinstance(value, tuple)
+
+
+def shape(values: Values) -> tuple[int, ...]:
+    sizes: object = values.shape
+    return tuple(size for size in sizes if isinstance(size, int)) if is_tuple(sizes) else ()
+
+
+def view(block: Block) -> Values:
+    return np.frombuffer(block.data, dtype=np.dtype(block.descr)).reshape(block.shape)
+
+
+def block(values: Values, descr: str) -> Block:
+    return Block(descr, shape(values), values.astype(np.dtype(descr)).tobytes())
+
+
+def floats(values: Values) -> Floats:
+    return values.astype(np.float64)
+
+
+def join(parts: list[Values]) -> Values:
+    return np.concatenate(parts, axis=0)
+
+
+def of(
+    nested: list[float] | list[list[float]] | list[list[list[float]]] | list[list[list[list[float]]]], descr: str
+) -> Values:
+    return np.array(nested, dtype=np.dtype(descr))
+
+
+def numbers(values: Values) -> tuple[float, ...]:
+    return tuple(values.astype(np.float64).ravel().tolist())
+
+
+def nonfinite(values: Values) -> int:
+    return int(np.count_nonzero(~np.isfinite(values.astype(np.float64))))
+
+
+def bounds(points: Values) -> tuple[list[float], list[float]] | None:
+    rows = points.astype(np.float64).reshape(-1, 3)
+    kept = rows[np.isfinite(rows).all(axis=1)]
+    if kept.shape[0] == 0:
+        return None
+    return kept.min(axis=0).tolist(), kept.max(axis=0).tolist()
+
+
+def columns(values: Values, picked: tuple[int, ...]) -> Values:
+    return np.take(values, list(picked), axis=1)
+
+
+def worst(per_element: Floats) -> tuple[float, int]:
+    counted = np.where(np.isfinite(per_element), per_element, np.inf)
+    per_row = counted.reshape(len(counted), -1).max(axis=1)
+    row = int(np.argmax(per_row))
+    return numbers(per_row)[row], row
+
+
+def gap(first: Values, second: Values) -> tuple[float, int]:
+    return worst(np.abs(first.astype(np.float64) - second.astype(np.float64)))
+
+
+def steps(values: Values) -> tuple[float, ...]:
+    moved = values.astype(np.float64)
+    flat = moved.reshape(len(moved), moved.size // max(len(moved), 1))
+    return (0.0, *numbers(np.abs(flat[1:] - flat[:-1]).max(axis=1)))
+
+
+def translations(affines: Values) -> Values:
+    return np.take(affines, [3], axis=-1)
+
+
+def turn_deg(first: Values, second: Values) -> tuple[float, int]:
+    apart = np.take(first.astype(np.float64) - second.astype(np.float64), [0, 1, 2], axis=-1)
+    flat = apart.reshape(len(apart), -1, 9)
+    chord = np.sqrt(np.sum(flat * flat, axis=-1))
+    return worst(np.degrees(2.0 * np.arcsin(np.clip(chord / math.sqrt(8.0), 0.0, 1.0))))
+
+
+def twist_deg(first: Values, second: Values) -> tuple[float, int]:
+    one = first.astype(np.float64)
+    other = second.astype(np.float64)
+    minus = np.sqrt(np.sum((one - other) ** 2, axis=-1))
+    plus = np.sqrt(np.sum((one + other) ** 2, axis=-1))
+    return worst(np.degrees(4.0 * np.arctan2(np.minimum(minus, plus), np.maximum(minus, plus))))
