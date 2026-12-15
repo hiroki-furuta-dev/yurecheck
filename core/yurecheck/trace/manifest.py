@@ -48,6 +48,14 @@ class Manifest:
     engine_to_canonical: tuple[tuple[float, ...], ...]
     winding_reversed: bool
     coordinate_map_sha256: str
+    run_id: str
+    engine_name: str
+    tool_enabled: bool
+    tool_determinism: str
+    output_delay_ticks: int
+    reference_library_sha256: str | None
+    receiver_commit: str
+    motion_mode: str
     arrays: Mapping[str, ArraySpec]
     files: Mapping[str, FileRecord]
 
@@ -72,6 +80,7 @@ def typed(raw: Mapping[str, Json]) -> Manifest:
     files = jsonvalue.member(raw, "files")
     tick = jsonvalue.member(raw, "tick")
     coordinates = jsonvalue.member(raw, "coordinates")
+    tool = jsonvalue.member(raw, "tool")
     return Manifest(
         raw,
         jsonvalue.integer(tick, "frames"),
@@ -81,6 +90,14 @@ def typed(raw: Mapping[str, Json]) -> Manifest:
         jsonvalue.matrix(coordinates, "engine_to_canonical"),
         coordinates.get("winding_reversed") is True,
         jsonvalue.text(jsonvalue.member(raw, "measurement"), "coordinate_map_sha256"),
+        jsonvalue.text(jsonvalue.member(raw, "run"), "run_id"),
+        jsonvalue.text(jsonvalue.member(raw, "engine"), "name"),
+        tool.get("enabled") is True,
+        jsonvalue.text(tool, "determinism"),
+        jsonvalue.integer(tool, "output_delay_ticks"),
+        library if isinstance(library := tool.get("reference_library_sha256"), str) else None,
+        jsonvalue.text(jsonvalue.member(raw, "receiver"), "commit"),
+        jsonvalue.text(jsonvalue.member(raw, "motion"), "mode"),
         {name: array_spec(jsonvalue.member(arrays, name)) for name in arrays},
         {
             name: FileRecord(jsonvalue.text(record, "sha256"), jsonvalue.integer(record, "bytes"))

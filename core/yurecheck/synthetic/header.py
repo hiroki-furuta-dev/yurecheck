@@ -18,22 +18,24 @@ def digest(label: str) -> str:
     return hashlib.sha256(label.encode("utf-8")).hexdigest()
 
 
+TOOL: dict[str, Json] = {
+    "name": "reference",
+    "version": "0.0.0",
+    "source_sha256": digest("synthetic-reference-source"),
+    "enabled": True,
+    "update_mode": "manual",
+    "internal_hz": None,
+    "interpolation": False,
+    "output_delay_ticks": 0,
+    "solver_mode": {"requested": "cpu", "actual": "cpu"},
+    "determinism": "deterministic",
+    "cross_engine_comparable": True,
+    "reference_library_sha256": digest("synthetic-reference-library"),
+}
+REPEAT: dict[str, Json] = {"index": 0, "seed": 0, "batch_position": 0, "process": "cold"}
 STATIC: dict[str, Json] = {
     "schema": "yurecheck.trace/1.0.0",
-    "tool": {
-        "name": "reference",
-        "version": "0.0.0",
-        "source_sha256": digest("synthetic-reference-source"),
-        "enabled": True,
-        "update_mode": "manual",
-        "internal_hz": None,
-        "interpolation": False,
-        "output_delay_ticks": 0,
-        "solver_mode": {"requested": "cpu", "actual": "cpu"},
-        "determinism": "deterministic",
-        "cross_engine_comparable": True,
-        "reference_library_sha256": digest("synthetic-reference-library"),
-    },
+    "tool": TOOL,
     "receiver": {"name": "synthetic", "version": "0.0.0", "commit": "0" * 40},
     "asset": {
         "id": chain.SKELETON.asset_id,
@@ -66,7 +68,7 @@ STATIC: dict[str, Json] = {
     },
     "forces": {"gravity": [0.0, -9.81, 0.0], "wind": [0.0, 0.0, 0.0]},
     "culling": {"camera": False, "distance": False, "animation_tick": "always"},
-    "repeat": {"index": 0, "seed": 0, "batch_position": 0, "process": "cold"},
+    "repeat": REPEAT,
     "counts": {"parts": 1, "influencing_bones": 0, "colliders": 0, "collision_checks": 0, "cloth_vertices": 0},
     "machine": {"cpu": "synthetic", "gpu": "none", "driver": "none", "os": "none"},
 }

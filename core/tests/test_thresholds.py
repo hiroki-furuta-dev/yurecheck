@@ -71,3 +71,21 @@ def test_真偽を数のしきい値として読まない() -> None:
     with pytest.raises(Rejected, match="しきい値の value が数でない"):
         thresholds.threshold({**ENTRY, "value": None})
     assert thresholds.threshold({**ENTRY, "value": 2}).value == 2.0
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "unit"),
+    [
+        ("P11.bone_abs", 1e-5, "m"),
+        ("E0.position_m", 1e-4, "m"),
+        ("E0.rotation_deg", 0.05, "deg"),
+        ("E1.position_m", 1e-4, "m"),
+        ("E1.rotation_deg", 0.05, "deg"),
+    ],
+)
+def test_受け入れの線は設計の値を仮の状態で台帳に置く_エンジンの実測で決め直すまで凍結しない(
+    key: str, value: float, unit: str
+) -> None:
+    found = thresholds.load().entries[key]
+    assert (found.value, found.unit, found.state) == (value, unit, State.PROVISIONAL)
+    assert "決め直す" in found.basis

@@ -178,3 +178,36 @@ def test_実行のフォルダの外を指す配列の置き場は読まない_�
     spec = {**SPEC, "chunks": [{"path": "mesh/render/skirt/000000.npy", "first_row": 0, "rows": 2, "sha256": "0" * 64}]}
     loaded = manifest.load(text({**complete(), "arrays": {**dict.fromkeys(REQUIRED, SPEC), "dt": spec}}))
     assert loaded.arrays["dt"].chunks[0].path == "mesh/render/skirt/000000.npy"
+
+
+def test_目録の道具と受け口と実行の欄は型のある値として読める_判定が生の表を読まない() -> None:
+    found = manifest.load(text(complete("unreal")))
+    assert found.run_id == jsonvalue.text(jsonvalue.member(found.raw, "run"), "run_id")
+    assert len(found.run_id) == 64
+    assert found.engine_name == "unreal"
+    assert found.tool_enabled is True
+    assert found.tool_determinism == "deterministic"
+    assert found.output_delay_ticks == 0
+    assert found.reference_library_sha256 == header.digest("synthetic-reference-library")
+    assert found.receiver_commit == "0" * 40
+    assert found.motion_mode == "P"
+    changed = {
+        **complete(),
+        "tool": {
+            **TOOL,
+            "enabled": False,
+            "determinism": "tolerance",
+            "output_delay_ticks": 3,
+            "reference_library_sha256": None,
+        },
+        "receiver": {"name": "synthetic", "version": "0.0.0", "commit": "ab" * 20},
+        "motion": {**jsonvalue.member(complete(), "motion"), "mode": "R"},
+    }
+    other = manifest.load(text(changed))
+    assert other.engine_name == "unity"
+    assert other.tool_enabled is False
+    assert other.tool_determinism == "tolerance"
+    assert other.output_delay_ticks == 3
+    assert other.reference_library_sha256 is None
+    assert other.receiver_commit == "ab" * 20
+    assert other.motion_mode == "R"
