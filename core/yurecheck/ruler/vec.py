@@ -21,3 +21,12 @@ def over(value: Vector, divisor: float) -> Vector:
 
 def length(value: Vector) -> float:
     return math.sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2])
+
+
+def dot(first: Vector, second: Vector) -> float:
+    return first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+
+
+def unit(value: Vector, fallback: Vector) -> Vector:
+    size = length(value)
+    return fallback if size == 0.0 else over(value, size)
