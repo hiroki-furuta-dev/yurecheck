@@ -62,7 +62,7 @@ def test_書いた軌跡は計測成立で読める_書き手と読み手が同�
         assert values.tobytes() == source[name].tobytes()
         assert arrays.shape(values) == arrays.shape(source[name])
     assert trace.manifest.arrays["bones/pos"].dtype == "<f4"
-    assert trace.manifest.arrays["bones/pos"].shape == (4, 4, 3)
+    assert trace.manifest.arrays["bones/pos"].shape == (4, 7, 3)
     assert trace.manifest.arrays["bones/pos"].chunks[0].path == "bones/pos.npy"
     assert trace.manifest.arrays["bones/pos"].chunks[0].rows == 4
     assert trace.manifest.arrays["bones/pos"].chunks[0].first_row == 0
@@ -92,13 +92,13 @@ def test_目録の形とSHA256が配列と違えば計測不成立_書き換わ�
 
 def test_配列の形が目録と違えば計測不成立_hashが合っていても形を確かめる(tmp_path: Path) -> None:
     directory = written(tmp_path)
-    short = npy.encode(arrays.block(np.zeros((3, 4, 3)), "<f4"))
+    short = npy.encode(arrays.block(np.zeros((3, 7, 3)), "<f4"))
     (directory / "bones/pos.npy").write_bytes(short)
     edit_array(directory, "bones/pos", lambda spec: set_chunks(spec, ("bones/pos.npy", 0, 4, short)))
     assert store.read(directory).findings == (
-        Finding("array-shape", "bones/pos[0]", "bones/pos.npy の形が (3, 4, 3) で、目録の (4, 4, 3) と違う"),
+        Finding("array-shape", "bones/pos[0]", "bones/pos.npy の形が (3, 7, 3) で、目録の (4, 7, 3) と違う"),
     )
-    wide = npy.encode(arrays.block(np.zeros((4, 4, 4)), "<f4"))
+    wide = npy.encode(arrays.block(np.zeros((4, 7, 4)), "<f4"))
     (directory / "bones/pos.npy").write_bytes(wide)
     edit_array(directory, "bones/pos", lambda spec: set_chunks(spec, ("bones/pos.npy", 0, 4, wide)))
     assert codes(directory) == ["array-shape"]
@@ -186,7 +186,7 @@ def test_骨の数が配列ごとに違えば計測不成立_別の骨の値を�
         Finding(
             "array-layout",
             "bones",
-            "骨の数が配列ごとに違う: bones/primary=4, bones/final=4, bones/pos=4, bones/rot=3",
+            "骨の数が配列ごとに違う: bones/primary=7, bones/final=7, bones/pos=7, bones/rot=3",
         ),
     )
 

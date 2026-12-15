@@ -63,3 +63,18 @@ def test_欄の取り出しは型が違えば欄の名前を添えて拒む_真�
         jsonvalue.integer(found, "f")
     with pytest.raises(jsonvalue.MalformedJson, match="none が整数でない"):
         jsonvalue.integer(found, "none")
+
+
+def test_行列の欄は数の行の並びとして読む_真偽や文字列の混じった行列を数にしない() -> None:
+    found: dict[str, jsonvalue.Json] = {
+        "m": [[1, 0.5], [2, -3.25]],
+        "bad": [[1, True]],
+        "text": [[1, "2"]],
+        "flat": [1, 2],
+    }
+    assert jsonvalue.matrix(found, "m") == ((1.0, 0.5), (2.0, -3.25))
+    for key in ("bad", "text", "flat"):
+        with pytest.raises(jsonvalue.MalformedJson, match=f"{key} が数の行列でない"):
+            jsonvalue.matrix(found, key)
+    with pytest.raises(jsonvalue.MalformedJson, match="none が配列でない"):
+        jsonvalue.matrix(found, "none")

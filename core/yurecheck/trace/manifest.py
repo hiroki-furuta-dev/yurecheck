@@ -44,6 +44,10 @@ class Manifest:
     frames: int
     dt_num: int
     dt_den: int
+    asset_sha256: str
+    engine_to_canonical: tuple[tuple[float, ...], ...]
+    winding_reversed: bool
+    coordinate_map_sha256: str
     arrays: Mapping[str, ArraySpec]
     files: Mapping[str, FileRecord]
 
@@ -67,11 +71,16 @@ def typed(raw: Mapping[str, Json]) -> Manifest:
     arrays = jsonvalue.member(raw, "arrays")
     files = jsonvalue.member(raw, "files")
     tick = jsonvalue.member(raw, "tick")
+    coordinates = jsonvalue.member(raw, "coordinates")
     return Manifest(
         raw,
         jsonvalue.integer(tick, "frames"),
         jsonvalue.integer(tick, "dt_num"),
         jsonvalue.integer(tick, "dt_den"),
+        jsonvalue.text(jsonvalue.member(raw, "asset"), "sha256"),
+        jsonvalue.matrix(coordinates, "engine_to_canonical"),
+        coordinates.get("winding_reversed") is True,
+        jsonvalue.text(jsonvalue.member(raw, "measurement"), "coordinate_map_sha256"),
         {name: array_spec(jsonvalue.member(arrays, name)) for name in arrays},
         {
             name: FileRecord(jsonvalue.text(record, "sha256"), jsonvalue.integer(record, "bytes"))

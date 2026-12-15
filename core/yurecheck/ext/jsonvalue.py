@@ -97,3 +97,13 @@ def integer(found: Mapping[str, Json], key: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise MalformedJson(f"{key} が整数でない。直し方: {key} を整数で書く")
     return value
+
+
+def matrix(found: Mapping[str, Json], key: str) -> tuple[tuple[float, ...], ...]:
+    rows: list[tuple[float, ...]] = []
+    for row in sequence(found, key):
+        cells = items(row)
+        if cells is None or any(isinstance(cell, bool) or not isinstance(cell, int | float) for cell in cells):
+            raise MalformedJson(f"{key} が数の行列でない。直し方: {key} を、数の配列の配列で書く")
+        rows.append(tuple(float(cell) for cell in cells if isinstance(cell, int | float)))
+    return tuple(rows)

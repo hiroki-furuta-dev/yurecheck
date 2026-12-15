@@ -1,8 +1,10 @@
 import hashlib
 from typing import Literal
 
+from yurecheck.assets import skeleton
 from yurecheck.ext import jsonvalue
 from yurecheck.ext.jsonvalue import Json
+from yurecheck.synthetic import chain
 
 Engine = Literal["unity", "unreal"]
 ENGINE_TO_CANONICAL: dict[Engine, list[list[float]]] = {
@@ -34,8 +36,8 @@ STATIC: dict[str, Json] = {
     },
     "receiver": {"name": "synthetic", "version": "0.0.0", "commit": "0" * 40},
     "asset": {
-        "id": "synthetic-chain",
-        "sha256": digest("synthetic-chain"),
+        "id": chain.SKELETON.asset_id,
+        "sha256": skeleton.sha256(chain.SKELETON),
         "format": "synthetic",
         "tier": "synthetic",
         "height_m": 1.6,

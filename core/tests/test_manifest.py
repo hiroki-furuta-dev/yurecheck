@@ -2,9 +2,10 @@ import hashlib
 from pathlib import Path
 
 import pytest
+from yurecheck.assets import skeleton
 from yurecheck.ext import jsonvalue, schema
 from yurecheck.ext.jsonvalue import Json
-from yurecheck.synthetic import header
+from yurecheck.synthetic import chain, header
 from yurecheck.trace import manifest
 from yurecheck.trace.manifest import ArraySpec, Chunk, FileRecord, Rejected
 
@@ -144,6 +145,25 @@ def test_目録の配列とファイルの欄は型のある値として読め�
     found = manifest.load(text(complete()))
     assert found.frames == 2
     assert (found.dt_num, found.dt_den) == (1, 60)
+    assert found.asset_sha256 == skeleton.sha256(chain.SKELETON)
+    assert found.engine_to_canonical == (
+        (-1.0, 0.0, 0.0, 0.0),
+        (0.0, 1.0, 0.0, 0.0),
+        (0.0, 0.0, 1.0, 0.0),
+        (0.0, 0.0, 0.0, 1.0),
+    )
+    assert found.winding_reversed is True
+    measurement = jsonvalue.table(found.raw["measurement"]) or {}
+    assert found.coordinate_map_sha256 == measurement["coordinate_map_sha256"]
+    flat = {
+        **complete(),
+        "coordinates": {
+            **header.COORDINATES,
+            "engine_to_canonical": header.ENGINE_TO_CANONICAL["unity"],
+            "winding_reversed": False,
+        },
+    }
+    assert manifest.load(text(flat)).winding_reversed is False
     assert found.arrays["dt"] == ArraySpec("<f8", (2,), (Chunk("dt.npy", 0, 2, "0" * 64),))
     assert sorted(found.arrays) == sorted(REQUIRED)
     assert found.files["tick.jsonl"] == FileRecord("0" * 64, 0)

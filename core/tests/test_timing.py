@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from yurecheck.ext import arrays
 from yurecheck.judge import thresholds
-from yurecheck.synthetic import scene
+from yurecheck.synthetic import chain, scene
 from yurecheck.trace import inspect, store, timing
 from yurecheck.trace.store import Recording, Trace
 from yurecheck.trace.verdict import Finding, Status
@@ -13,7 +13,7 @@ from yurecheck.trace.verdict import Finding, Status
 
 def examined(directory: Path, recording: Recording) -> Trace:
     store.write(directory, recording)
-    return inspect.examine(store.read(directory), thresholds.load())
+    return inspect.examine(store.read(directory), thresholds.load(), chain.SKELETON)
 
 
 def with_dt(recording: Recording, values: list[float]) -> Recording:
@@ -75,7 +75,7 @@ def test_刻みの台帳のdtが配列と違えば計測不成立_2つの記録�
 def test_dtの配列を読めなかった軌跡は刻みの指摘を重ねない_元の指摘だけを残す(tmp_path: Path) -> None:
     store.write(tmp_path, scene.recording("unity", 4, 60))
     (tmp_path / "dt.npy").unlink()
-    found = inspect.examine(store.read(tmp_path), thresholds.load())
+    found = inspect.examine(store.read(tmp_path), thresholds.load(), chain.SKELETON)
     assert [finding.code for finding in found.findings] == ["array-missing"]
 
 

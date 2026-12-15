@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.judge import thresholds
-from yurecheck.synthetic import scene
+from yurecheck.synthetic import chain, scene
 from yurecheck.trace import inspect, store, summary
 from yurecheck.trace.store import Recording, Trace
 from yurecheck.trace.verdict import Finding, Status
@@ -12,7 +12,7 @@ from yurecheck.trace.verdict import Finding, Status
 
 def examined(directory: Path, recording: Recording) -> Trace:
     store.write(directory, recording)
-    return inspect.examine(store.read(directory), thresholds.load())
+    return inspect.examine(store.read(directory), thresholds.load(), chain.SKELETON)
 
 
 def test_受け口の要約が数え直しと違えば計測不成立_受け口の申告を検算なしで使わない(tmp_path: Path) -> None:
@@ -109,13 +109,15 @@ def test_形の違う要約は計測不成立_欠けた欄を0として扱わな
 def test_要約のファイルを読めなければ計測不成立(tmp_path: Path) -> None:
     store.write(tmp_path, scene.recording("unity", 4, 60))
     (tmp_path / "engine_summary.json").unlink()
-    found = inspect.examine(store.read(tmp_path), thresholds.load()).findings
+    found = inspect.examine(store.read(tmp_path), thresholds.load(), chain.SKELETON).findings
     assert found == (
         Finding("file-missing", "engine_summary.json", "ファイルを読めない: engine_summary.json"),
         Finding("summary-malformed", "engine_summary.json", "要約のファイルを読めない"),
     )
     (tmp_path / "engine_summary.json").write_bytes(b"\xff")
-    assert [finding.code for finding in inspect.examine(store.read(tmp_path), thresholds.load()).findings] == [
+    assert [
+        finding.code for finding in inspect.examine(store.read(tmp_path), thresholds.load(), chain.SKELETON).findings
+    ] == [
         "file-sha256",
         "summary-malformed",
     ]

@@ -54,3 +54,7 @@ def bounds(points: Values) -> tuple[list[float], list[float]] | None:
     if kept.shape[0] == 0:
         return None
     return kept.min(axis=0).tolist(), kept.max(axis=0).tolist()
+
+
+def columns(values: Values, picked: tuple[int, ...]) -> Values:
+    return np.take(values, list(picked), axis=1)

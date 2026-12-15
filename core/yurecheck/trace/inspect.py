@@ -1,12 +1,14 @@
 from dataclasses import replace
 
+from yurecheck.assets.skeleton import Skeleton
 from yurecheck.ext import arrays
 from yurecheck.judge.thresholds import Thresholds
-from yurecheck.trace import summary, timing
+from yurecheck.trace import orientation, summary, timing
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Finding
 
 DT_LINE = "P03.dt_abs_s"
+PROBE_LINE = "P01.probe_volume_rel"
 
 
 def timing_findings(trace: Trace, lines: Thresholds) -> list[Finding]:
@@ -28,5 +30,7 @@ def summary_findings(trace: Trace) -> list[Finding]:
     return summary.findings(text, trace.arrays, trace.ticks)
 
 
-def examine(trace: Trace, lines: Thresholds) -> Trace:
-    return replace(trace, findings=(*trace.findings, *timing_findings(trace, lines), *summary_findings(trace)))
+def examine(trace: Trace, lines: Thresholds, bones: Skeleton) -> Trace:
+    facing = orientation.findings(trace.manifest, trace.arrays.get("bones/pos"), bones, lines.value(PROBE_LINE))
+    extra = (*timing_findings(trace, lines), *summary_findings(trace), *facing)
+    return replace(trace, findings=(*trace.findings, *extra))
