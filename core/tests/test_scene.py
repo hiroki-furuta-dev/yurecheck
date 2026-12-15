@@ -53,4 +53,12 @@ def test_合成の記録は決まった型と形の配列を持つ() -> None:
     }
     assert found.ticks[7]["primary_sha256"] != found.ticks[8]["primary_sha256"]
     assert list(found.events) == []
-    assert found.summary == {"frames": 30}
+    assert found.summary == {
+        "frames": 30,
+        "bones": 4,
+        "first_tick": 0,
+        "last_tick": 29,
+        "nonfinite": 0,
+        "position_min": [0.0, float(np.float32(0.7)), 0.0],
+        "position_max": [float(np.float32(scene.pose(29 / 120)[0][0])), 1.0, 0.0],
+    }

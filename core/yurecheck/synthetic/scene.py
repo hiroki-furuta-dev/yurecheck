@@ -5,6 +5,7 @@ from yurecheck.ext import arrays
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.synthetic import header
 from yurecheck.synthetic.header import Engine
+from yurecheck.trace import summary
 from yurecheck.trace.store import Recording
 
 REST = ((0.0, 1.0, 0.0), (0.0, -0.1, 0.0), (0.0, -0.1, 0.0), (0.0, -0.1, 0.0))
@@ -61,17 +62,18 @@ def recording(engine: Engine, frames: int, fps: int) -> Recording:
     locals_ = [[local(offset) for offset in offsets] for offsets in poses]
     positions = [world(offsets) for offsets in poses]
     ticks = [tick_row(frame, fps, locals_[frame]) for frame in range(frames)]
+    loaded = {
+        "dt": arrays.of([1.0 / fps] * frames, "<f8"),
+        "frame_tags": arrays.of([0.0] * frames, "|u1"),
+        "bones/primary": arrays.of(locals_, "<f8"),
+        "bones/final": arrays.of(locals_, "<f8"),
+        "bones/pos": arrays.of(positions, "<f4"),
+        "bones/rot": arrays.of([[list(IDENTITY)] * len(REST)] * frames, "<f4"),
+    }
     return Recording(
         header=header.header(engine, frames, fps),
-        arrays={
-            "dt": arrays.of([1.0 / fps] * frames, "<f8"),
-            "frame_tags": arrays.of([0.0] * frames, "|u1"),
-            "bones/primary": arrays.of(locals_, "<f8"),
-            "bones/final": arrays.of(locals_, "<f8"),
-            "bones/pos": arrays.of(positions, "<f4"),
-            "bones/rot": arrays.of([[list(IDENTITY)] * len(REST)] * frames, "<f4"),
-        },
+        arrays=loaded,
         ticks=ticks,
         events=[],
-        summary={"frames": frames},
+        summary=summary.count(loaded, ticks),
     )

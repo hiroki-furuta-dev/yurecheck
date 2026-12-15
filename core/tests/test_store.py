@@ -70,9 +70,10 @@ def test_書いた軌跡は計測成立で読める_書き手と読み手が同�
     assert tick_text == "".join(jsonvalue.canonical(row) for row in scene.recording("unity", 4, 60).ticks)
     assert list(trace.ticks) == list(scene.recording("unity", 4, 60).ticks)
     assert (tmp_path / "events.jsonl").read_bytes() == b""
-    assert (tmp_path / "engine_summary.json").read_text(encoding="utf-8") == '{"frames":4}\n'
+    summary_text = (tmp_path / "engine_summary.json").read_text(encoding="utf-8")
+    assert summary_text == jsonvalue.canonical(scene.recording("unity", 4, 60).summary)
     assert trace.manifest.files["tick.jsonl"].size == len(tick_text.encode("utf-8"))
-    assert trace.manifest.files["engine_summary.json"].size == 13
+    assert trace.manifest.files["engine_summary.json"].size == len(summary_text.encode("utf-8"))
     assert trace.directory == tmp_path
 
 

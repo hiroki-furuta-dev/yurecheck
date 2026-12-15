@@ -42,3 +42,15 @@ def of(
 
 def numbers(values: Values) -> tuple[float, ...]:
     return tuple(values.astype(np.float64).ravel().tolist())
+
+
+def nonfinite(values: Values) -> int:
+    return int(np.count_nonzero(~np.isfinite(values.astype(np.float64))))
+
+
+def bounds(points: Values) -> tuple[list[float], list[float]] | None:
+    rows = points.astype(np.float64).reshape(-1, 3)
+    kept = rows[np.isfinite(rows).all(axis=1)]
+    if kept.shape[0] == 0:
+        return None
+    return kept.min(axis=0).tolist(), kept.max(axis=0).tolist()
