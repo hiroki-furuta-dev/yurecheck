@@ -71,7 +71,7 @@ wheels = [
 [[package]]
 name = "mechanized-agent-dev"
 version = "0.0.1"
-source = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev?rev=cd46e8151b2e7cdf132f694737bd47c03a4f9aa1#cd46e8151b2e7cdf132f694737bd47c03a4f9aa1" }
+source = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev?rev=58c80c8a1f7bd5eb0d143b540f549709d456b496#58c80c8a1f7bd5eb0d143b540f549709d456b496" }
 dependencies = [
     { name = "basedpyright" },
     { name = "ruff" },
@@ -420,7 +420,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mechanized-agent-dev", git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev?rev=cd46e8151b2e7cdf132f694737bd47c03a4f9aa1" },
+    { name = "mechanized-agent-dev", git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev?rev=58c80c8a1f7bd5eb0d143b540f549709d456b496" },
     { name = "prek", specifier = ">=0.6.1" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20261006" },
