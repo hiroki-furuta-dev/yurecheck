@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "別の機械で実行した検査の結果の記録(mad remote run が書くファイル)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["commit", "count", "inputs", "machine", "name", "ok", "ran_at"],
+  "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "ok": {"type": "boolean"},
+    "count": {"type": "integer", "minimum": 0},
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "ran_at": {"type": "string", "minLength": 1},
+    "machine": {"type": "string", "minLength": 1}
+  }
+}
