@@ -10,7 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mechanized-agent-dev",
+    "mechanized-agent-dev[cpp]",
     "prek>=0.6.1",
     "pytest>=9.2.0",
     "types-jsonschema>=4.26.0.20261006",
@@ -25,12 +25,12 @@ module-name = "yurecheck"
 module-root = "core"
 
 [tool.uv.sources]
-mechanized-agent-dev = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev", rev = "58c80c8a1f7bd5eb0d143b540f549709d456b496" }
+mechanized-agent-dev = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev", rev = "ca91638dea652f7233e011a9d2affc85c3f68925" }
 
 [tool.pytest.ini_options]
 testpaths = ["core/tests"]
 pythonpath = ["core"]
 
 [tool.mad]
-languages = { "core/" = "python" }
+languages = { "core/" = "python", "native/" = "cpp", "dotnet/" = "csharp" }
 protected = ["uv.lock", ".pre-commit-config.yaml", ".github/", "AGENTS.md", ".claude/"]
