@@ -1,5 +1,7 @@
 #include "yurecheck/coordinates.hpp"
 
+#include "vec.hpp"
+
 #include <algorithm>
 #include <iterator>
 #include <vector>
@@ -9,26 +11,6 @@ namespace yurecheck {
 namespace {
 
 constexpr double centimeter = 0.01;
-
-Vec3 scaled(const Vec3 &value, double factor) {
-    return {.x = value.x * factor, .y = value.y * factor, .z = value.z * factor};
-}
-
-Vec3 sum(const Vec3 &first, const Vec3 &second) {
-    return {.x = first.x + second.x, .y = first.y + second.y, .z = first.z + second.z};
-}
-
-double dot(const Vec3 &first, const Vec3 &second) {
-    return (first.x * second.x) + (first.y * second.y) + (first.z * second.z);
-}
-
-Vec3 cross(const Vec3 &first, const Vec3 &second) {
-    return {
-        .x = (first.y * second.z) - (first.z * second.y),
-        .y = (first.z * second.x) - (first.x * second.z),
-        .z = (first.x * second.y) - (first.y * second.x),
-    };
-}
 
 }
 
@@ -41,10 +23,11 @@ Basis unreal_to_canonical() {
 }
 
 Vec3 apply(const Basis &basis, const Vec3 &point) {
-    return sum(sum(scaled(basis.from_x, point.x), scaled(basis.from_y, point.y)), scaled(basis.from_z, point.z));
+    return vec::add(vec::add(vec::scale(basis.from_x, point.x), vec::scale(basis.from_y, point.y)),
+                    vec::scale(basis.from_z, point.z));
 }
 
-double determinant(const Basis &basis) { return dot(basis.from_x, cross(basis.from_y, basis.from_z)); }
+double determinant(const Basis &basis) { return vec::dot(basis.from_x, vec::cross(basis.from_y, basis.from_z)); }
 
 std::vector<Vec3> converted(const Basis &basis, const std::vector<Vec3> &points) {
     std::vector<Vec3> found;
@@ -69,8 +52,8 @@ std::vector<Triangle> reoriented(const Basis &basis, const std::vector<Triangle>
 double signed_volume(const std::vector<Vec3> &points, const std::vector<Triangle> &triangles) {
     double total = 0.0;
     for (const Triangle &triangle : triangles) {
-        total += dot(points.at(std::get<0>(triangle)),
-                     cross(points.at(std::get<1>(triangle)), points.at(std::get<2>(triangle))));
+        total += vec::dot(points.at(std::get<0>(triangle)),
+                          vec::cross(points.at(std::get<1>(triangle)), points.at(std::get<2>(triangle))));
     }
     return total / 6.0;
 }
