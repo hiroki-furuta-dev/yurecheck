@@ -59,13 +59,13 @@ namespace UniVRM10
 
     public static class Vrm10
     {
-        public static Task<Vrm10Instance> LoadPathAsync(
-            string path,
+        public static Task<Vrm10Instance> LoadBytesAsync(
+            byte[] bytes,
             bool canLoadVrm0X = true,
             ControlRigGenerationOption controlRigGenerationOption = ControlRigGenerationOption.Generate,
             UniGLTF.IAwaitCaller? awaitCaller = null,
             IVrm10SpringBoneRuntime? springboneRuntime = null) =>
             throw new NotSupportedException(
-                $"{path} {canLoadVrm0X} {controlRigGenerationOption} {awaitCaller} {springboneRuntime}");
+                $"{bytes} {canLoadVrm0X} {controlRigGenerationOption} {awaitCaller} {springboneRuntime}");
     }
 }
