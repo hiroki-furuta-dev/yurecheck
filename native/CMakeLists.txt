@@ -90,3 +90,21 @@ add_test(NAME DLLの布の生成はABIの版と引数を確かめる COMMAND ref
 add_test(NAME DLLの戻り値とABIの版の数は取り決めの値のまま COMMAND reference_test numbers_are_fixed ${VECTORS}/bone_swaying.vectors)
 add_test(NAME DLLの骨は生成の直後に原点の親のrestの姿勢にある COMMAND reference_test bone_create_starts_from_rest ${VECTORS}/bone_zero_length.vectors)
 add_test(NAME DLLの布は生成の直後に全頂点が原点にある COMMAND reference_test ribbon_create_starts_at_origin ${VECTORS}/ribbon_swinging.vectors)
+
+add_library(yurecheck_trace STATIC src/trace.cpp src/json.cpp src/sha256.cpp)
+target_include_directories(yurecheck_trace PUBLIC include)
+
+add_executable(writer_test tests/writer_test.cpp tests/writer_vector_file.cpp)
+target_link_libraries(writer_test PRIVATE yurecheck_trace)
+
+add_test(NAME CppのJSONはPythonの正準の書き方と同じバイト列_文字の逃がし方とキーの順 COMMAND writer_test json_matches ${VECTORS}/json_nested.vectors)
+add_test(NAME CppのJSONはPythonの正準の書き方と同じバイト列_浮動小数の最短の表記 COMMAND writer_test json_matches ${VECTORS}/json_numbers.vectors)
+add_test(NAME CppのSHA256はPythonの答えと一致する_詰め物の境の長さ COMMAND writer_test digests_match ${VECTORS}/sha256.vectors)
+add_test(NAME Cppの書き手はPythonの書き手と同じ目録と配列を出す_Unityの軌跡 COMMAND writer_test trace_matches ${VECTORS}/trace_unity.vectors)
+add_test(NAME Cppの書き手はPythonの書き手と同じ目録と配列を出す_有限でない値のあるUEの軌跡 COMMAND writer_test trace_matches ${VECTORS}/trace_unreal.vectors)
+add_test(NAME Cppの書き手は配列が変われば配列と目録の両方が変わる COMMAND writer_test detects_mismatch ${VECTORS}/trace_unity.vectors)
+add_test(NAME Cppの書き手はフォルダに書いた後も同じバイト列 COMMAND writer_test writes_files ${VECTORS}/trace_unreal.vectors)
+add_test(NAME Cppの書き手は書けない書き先を黙って見逃さない COMMAND writer_test reports_unwritable ${VECTORS}/trace_unity.vectors)
+add_test(NAME CppのJSONは有限でない数を拒む_JSONに無い値を書かない COMMAND writer_test refuses_nonfinite ${VECTORS}/trace_unity.vectors)
+add_test(NAME Cppの書き手は頭書きが配列の欄を持てば拒む_同じキーを2回書かない COMMAND writer_test refuses_repeated_key ${VECTORS}/trace_unity.vectors)
+add_test(NAME Cppの書き手は形と値の数が合わない配列を拒む COMMAND writer_test refuses_wrong_shape ${VECTORS}/trace_unity.vectors)

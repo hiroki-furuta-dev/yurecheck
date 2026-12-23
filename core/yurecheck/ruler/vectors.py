@@ -7,10 +7,11 @@ from yurecheck.ruler import bone, ribbon, rot
 from yurecheck.ruler.bone import Capsule, Chain, Joint, Rigid, Tails
 from yurecheck.ruler.ribbon import Distance, Ribbon, Sphere
 from yurecheck.ruler.rot import Quat
+from yurecheck.synthetic import golden
 from yurecheck.trace import manifest
 from yurecheck.trace.canonical import Vector
 
-FORMAT = "yurecheck.vectors/1.0.0"
+FORMAT = golden.FORMAT
 DIRECTORY = manifest.SCHEMAS.parent / "vectors"
 DT = 1.0 / 60.0
 DOWN: Vector = (0.0, -9.80665, 0.0)
@@ -270,6 +271,7 @@ def texts() -> Mapping[str, str]:
         "bone_collapsed": bone_text(collapsed()),
         "bone_zero_length": bone_text(zero_length()),
         "bone_buried": bone_text(buried()),
+        **golden.texts(),
     }
 
 

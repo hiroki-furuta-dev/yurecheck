@@ -22,9 +22,14 @@ NAMES = [
     "bone_opposite",
     "bone_swaying",
     "bone_zero_length",
+    "json_nested",
+    "json_numbers",
     "ribbon_cornered",
     "ribbon_falling",
     "ribbon_swinging",
+    "sha256",
+    "trace_unity",
+    "trace_unreal",
 ]
 
 
