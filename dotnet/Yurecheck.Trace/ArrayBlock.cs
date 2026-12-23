@@ -67,7 +67,9 @@ namespace Yurecheck.Trace
         public static ArrayBlock Of(IReadOnlyList<long> shape, ReadOnlySpan<byte> values) =>
             new ArrayBlock("|u1", shape, values.Length, values.ToArray());
 
-        public string Digest() => TraceWriter.Digest(data);
+        public static string DigestOf(byte[] data) => TraceWriter.Digest(data);
+
+        public string Digest() => DigestOf(data);
 
         public byte[] Npy()
         {

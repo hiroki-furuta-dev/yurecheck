@@ -1,0 +1,11 @@
+{
+  "name": "com.yurecheck.runner",
+  "version": "0.1.0",
+  "displayName": "Yurecheck Runner",
+  "description": "Runs yurecheck jobs in a Unity player and records trajectories",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.vrmc.gltf": "0.131.5",
+    "com.vrmc.vrm": "0.131.5"
+  }
+}

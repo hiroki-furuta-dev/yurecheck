@@ -1,3 +1,11 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+engines/unity/**/*.meta
+engines/unity/host/Assets/
+engines/unity/host/Library/
+engines/unity/host/Logs/
+engines/unity/host/Temp/
+engines/unity/host/UserSettings/
+engines/unity/host/ProjectSettings/
