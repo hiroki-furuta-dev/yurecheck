@@ -9,7 +9,7 @@ namespace Yurecheck.Trace
 {
     internal sealed class JobReader
     {
-        private const string Format = "yurecheck.job/1.0.0";
+        private const string Format = "yurecheck.job/1.1.0";
 
         private readonly Queue<string[]> rows;
         private readonly Dictionary<string, IReadOnlyList<KeyValuePair<string, JsonValue>>> sections =
@@ -122,7 +122,7 @@ namespace Yurecheck.Trace
                     chainJoints.Add(Joint(Cells(row)));
                     break;
                 case "tick":
-                    ticks.Add(new JobTick(row.Contains("reset"), row.Contains("teleport"), Poses()));
+                    ticks.Add(new JobTick(row.Contains("reset"), row.Contains("teleport"), Poses(), Knobs()));
                     break;
                 default:
                     throw Unknown(row[0]);
@@ -138,14 +138,19 @@ namespace Yurecheck.Trace
             Vector(cells, 10),
             cells[13]);
 
-        private List<KeyValuePair<int, RigidPose>> Poses()
+        private static RigidPose Pose(double[] cells) => new RigidPose(Vector(cells, 0), Turn(cells, 3));
+
+        private List<KeyValuePair<int, RigidPose>> Poses() => Numbered("pose", Pose);
+
+        private List<KeyValuePair<int, ReferenceJoint>> Knobs() => Numbered("knob", Joint);
+
+        private List<KeyValuePair<int, T>> Numbered<T>(string word, Func<double[], T> read)
         {
-            var found = new List<KeyValuePair<int, RigidPose>>();
-            while (rows.Count > 0 && rows.Peek()[0] == "pose")
+            var found = new List<KeyValuePair<int, T>>();
+            while (rows.Count > 0 && rows.Peek()[0] == word)
             {
                 string[] row = rows.Dequeue();
-                double[] cells = Cells(row);
-                found.Add(KeyValuePair.Create(Whole(row[1]), new RigidPose(Vector(cells, 0), Turn(cells, 3))));
+                found.Add(KeyValuePair.Create(Whole(row[1]), read(Cells(row))));
             }
 
             return found;

@@ -24,7 +24,7 @@ namespace Yurecheck.Trace
         public static bool operator !=(RigidPose left, RigidPose right) => !left.Equals(right);
 
         public RigidPose AcrossUnity() => new RigidPose(
-            new Vector3d(-Position.X, Position.Y, Position.Z),
+            Position.AcrossUnity(),
             new Quaterniond(Rotation.X, -Rotation.Y, -Rotation.Z, Rotation.W));
 
         public double[] ToAffine()

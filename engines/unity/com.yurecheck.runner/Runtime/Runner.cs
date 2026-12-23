@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using UniGLTF;
 using UniVRM10;
 using UnityEngine;
+using UnityEngine.Profiling;
 using Yurecheck.Trace;
 
 namespace Yurecheck.Unity
@@ -24,18 +26,31 @@ namespace Yurecheck.Unity
             }
 
             string directory = arguments[place + 1];
+            var usage = new List<string>();
             string[] failures = Directory.GetFiles(Path.Combine(directory, "jobs"), "*.job")
                 .OrderBy(path => path, StringComparer.Ordinal)
-                .Select(path => Attempt(directory, path))
+                .Select(path => Measured(directory, path, usage))
                 .Where(problem => problem.Length > 0)
                 .ToArray();
             File.WriteAllLines(Path.Combine(directory, "failures.txt"), failures);
+            File.WriteAllLines(Path.Combine(directory, "usage.tsv"), usage);
             Application.Quit(failures.Length == 0 ? 0 : 1);
         }
 
-        private static string Attempt(string directory, string path)
+        private static string Measured(string directory, string path, List<string> usage)
         {
             string name = Path.GetFileNameWithoutExtension(path);
+            Stopwatch watch = Stopwatch.StartNew();
+            string problem = Attempt(directory, path, name);
+            double seconds = watch.Elapsed.TotalSeconds;
+            long managed = GC.GetTotalMemory(true);
+            long native = Profiler.GetTotalAllocatedMemoryLong();
+            usage.Add(FormattableString.Invariant($"{name}\t{seconds:R}\t{managed}\t{native}"));
+            return problem;
+        }
+
+        private static string Attempt(string directory, string path, string name)
+        {
             try
             {
                 Flow(directory, name, Job.Parse(File.ReadLines(path)));
@@ -66,7 +81,7 @@ namespace Yurecheck.Unity
             {
                 instance.UpdateType = Vrm10Instance.UpdateTypes.None;
                 var rig = new TransformRig(instance.transform, job.BoneNames);
-                using ISpringTool? tool = Tool(job, rig, instance);
+                using ISpringTool? tool = Tool(job, rig, spring);
                 TraceWriter.Write(
                     Path.Combine(directory, "results", name),
                     JobRunner.Run(job, rig, tool, Received.For(job)));
@@ -77,12 +92,15 @@ namespace Yurecheck.Unity
             }
         }
 
-        private static ISpringTool? Tool(Job job, IRig rig, Vrm10Instance instance) => job.Tool switch
-        {
-            "off" => null,
-            "reference" => new ReferenceTool(rig, job),
-            "univrm" => new UniVrmTool(instance),
-            _ => throw new InvalidDataException($"知らない道具: {job.Tool}。直し方: 受け口と Python の commit をそろえる"),
-        };
+        private static ISpringTool? Tool(
+            Job job,
+            TransformRig rig,
+            Vrm10FastSpringboneRuntimeStandalone spring) => job.Tool switch
+            {
+                "off" => null,
+                "reference" => new ReferenceTool(rig, job),
+                "univrm" => new UniVrmTool(spring, rig),
+                _ => throw new InvalidDataException($"知らない道具: {job.Tool}。直し方: 受け口と Python の commit をそろえる"),
+            };
     }
 }

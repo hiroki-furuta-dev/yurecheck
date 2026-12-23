@@ -18,6 +18,8 @@ namespace Yurecheck.Unity
 
         public int Count => bones.Length;
 
+        public Transform Bone(int bone) => bones[bone];
+
         public RigidPose Local(int bone) => Pose(bones[bone].localPosition, bones[bone].localRotation);
 
         public RigidPose World(int bone) => Pose(bones[bone].position, bones[bone].rotation);

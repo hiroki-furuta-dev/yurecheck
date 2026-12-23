@@ -23,6 +23,8 @@ namespace Yurecheck.Trace
 
         public static bool operator !=(Vector3d left, Vector3d right) => !left.Equals(right);
 
+        public Vector3d AcrossUnity() => new Vector3d(-X, Y, Z);
+
         public bool Equals(Vector3d other) => X.Equals(other.X) && Y.Equals(other.Y) && Z.Equals(other.Z);
 
         public override bool Equals(object? obj) => obj is Vector3d other && Equals(other);

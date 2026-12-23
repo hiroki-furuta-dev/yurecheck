@@ -21,6 +21,7 @@ namespace Yurecheck.Trace.Tests
         };
 
         private static readonly string[] Steps = { "reset", "step", "step", "reset", "step", "step" };
+        private static readonly string[] KnobSteps = { "reset", "step", "knob 3 9", "step", "reset", "step", "step" };
         private static readonly string[] BoneNames = { "根", "left", "up", "front" };
         private static readonly int[] PlacedBones = { 0, 0, 3, 0 };
 
@@ -81,6 +82,21 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Fact]
+        public void つまみは姿勢とリセットの後で同じ刻みの計算の前に道具へ渡す()
+        {
+            JobVector vector = VectorFile.Job(Name);
+            string cells = string.Join(' ', Enumerable.Range(1, 14)
+                .Select(value => BitConverter.DoubleToInt64Bits(value).ToString("x16", null)));
+            string[] lines = vector.Lines.Select(line => line == "tool off" ? "tool univrm" : line).ToArray();
+            int second = Array.FindIndex(lines, line => line == "tick teleport");
+            Job job = Job.Parse(lines.Take(second + 2).Append("knob 3 " + cells).Concat(lines.Skip(second + 2)));
+            var rig = new FakeRig(job.BoneParents, Rest);
+            using var tool = new FakeTool(rig);
+            JobRunner.Run(job, rig, tool, vector.Received);
+            Assert.Equal(KnobSteps, tool.Calls);
+        }
+
+        [Fact]
         public void 仕事と合わない骨と道具は流す前に拒む()
         {
             JobVector vector = VectorFile.Job(Name);
@@ -96,7 +112,7 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Theory]
-        [InlineData("yurecheck.job/1.0.0", "yurecheck.job/2.0.0", "版が違う")]
+        [InlineData("yurecheck.job/1.1.0", "yurecheck.job/1.0.0", "版が違う")]
         [InlineData("dt 1 60", "speed 1 60", "知らない行がある: speed")]
         [InlineData("dt 1 60", "dt 1 0", "途中で終わっている")]
         public void 版の違う仕事と知らない行と足りない仕事は拒む(string before, string after, string problem)
@@ -143,6 +159,8 @@ namespace Yurecheck.Trace.Tests
             public List<string> Calls { get; } = new();
 
             public void Reset() => Calls.Add("reset");
+
+            public void Adjust(int bone, ReferenceJoint joint) => Calls.Add($"knob {bone} {joint.Stiffness}");
 
             public double Advance(double dt)
             {

@@ -214,3 +214,56 @@ def reaction(trace: Trace, chain: Sequence[int], lines: Thresholds) -> Judgment:
             "直し方: 受け口が目録に書く遅れを、測った値に合わせる",
         )
     return Judgment(name, Outcome.PASS, f"鎖の反応は {measured} 刻み後に出て、目録の出力の遅れと一致した")
+
+
+def parting(one: Trace, other: Trace) -> int | None:
+    pairs = [(one.arrays[array], other.arrays[array]) for array in OUTPUTS]
+    frames = min(one.manifest.frames, other.manifest.frames)
+    return next(
+        (
+            frame
+            for frame in range(frames)
+            if not all(
+                arrays.same_bits(arrays.rows(first, frame, 1), arrays.rows(second, frame, 1)) for first, second in pairs
+            )
+        ),
+        None,
+    )
+
+
+def applied(turned: Trace, loaded: Trace, plain: Trace) -> Judgment:
+    name = "P10 つまみの適用値"
+    blocked = unobserved(name, [turned, loaded, plain], OUTPUTS)
+    if blocked is not None:
+        return blocked
+    if parting(loaded, plain) is None:
+        return Judgment(
+            name,
+            Outcome.NOT_OBSERVED,
+            "つまみの値を変えても、素材の動きが変わらない。直し方: 動きに出る大きさまで、つまみの値を離す",
+        )
+    frame = parting(turned, loaded)
+    if frame is not None:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"始めにつまみで値を入れた実行が、その値の素材を読んだ実行と、フレーム {frame} から違う。"
+            "直し方: つまみの単位・座標・渡し忘れた欄と、道具が値を黙って捨てていないかを確かめる",
+        )
+    return Judgment(name, Outcome.PASS, "つまみで値を入れた実行が、その値の素材を読んだ実行とビット一致した")
+
+
+def timely(turned: Trace, plain: Trace, wanted: int) -> Judgment:
+    name = "P10 つまみの反映の時点"
+    blocked = unobserved(name, [turned, plain], OUTPUTS)
+    if blocked is not None:
+        return blocked
+    frame = parting(turned, plain)
+    if frame != wanted:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"刻み {wanted} で変えたつまみが、{'最後まで出ない' if frame is None else f'フレーム {frame} から出た'}。"
+            "直し方: つまみを、姿勢を置いた後、道具を進める前に渡す",
+        )
+    return Judgment(name, Outcome.PASS, f"刻み {wanted} で変えたつまみが、その刻みの計算から出た")

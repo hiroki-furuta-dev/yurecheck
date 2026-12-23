@@ -51,10 +51,12 @@ class Case:
 
 
 type Poses = Mapping[int, Rigid]
+type Read = Callable[[str], Trace]
 
 STILL = Spring(1.0, 0.0, 0.4)
 HANGING = Spring(0.0, 1.0, 0.4)
 SWAYING = Spring(0.6, 0.5, 0.4)
+STIFF = Spring(0.9, 0.2, 0.7)
 
 
 def offset(bone: int) -> Vector:
@@ -96,6 +98,10 @@ def chain(spring: Spring) -> tuple[ChainJoint, ...]:
     )
 
 
+def knobs(spring: Spring) -> Mapping[int, Joint]:
+    return {found.bone: found.joint for found in chain(spring)}
+
+
 def planned(tool: Tool, frames: int, fps: int, asset: str) -> dict[str, dict[str, Json]]:
     found: dict[str, dict[str, Json]] = {}
     for name, members in header.header("unity", frames, fps).items():
@@ -130,6 +136,8 @@ def sprung(tool: Tool) -> list[Case]:
     before = [Tick(standing(0.01 * frame)) for frame in range(RESTART)]
     after = [Tick(swaying(frame), reset=frame == 0) for frame in range(RESTART)]
     struck = [Tick(standing(0.5 if frame >= STRUCK else 0.0), teleport=frame == STRUCK) for frame in range(SHORT)]
+    first = [Tick(swaying(frame), knobs=knobs(STIFF) if frame == 0 else {}) for frame in range(FRAMES)]
+    later = [Tick(swaying(frame), knobs=knobs(STIFF) if frame == RESTART else {}) for frame in range(FRAMES)]
     return [
         case(f"{tool}-still", tool, STILL, [Tick(standing())] * FRAMES),
         case(f"{tool}-hang", tool, HANGING, [Tick(standing())] * FRAMES),
@@ -137,6 +145,9 @@ def sprung(tool: Tool) -> list[Case]:
         *(case(f"{tool}-rate-{fps}", tool, SWAYING, sway[:SHORT], fps) for fps in RATES),
         case(f"{tool}-reset", tool, SWAYING, [*before, *after]),
         case(f"{tool}-struck", tool, STILL, struck),
+        case(f"{tool}-stiff", tool, STIFF, sway),
+        case(f"{tool}-knob-first", tool, SWAYING, first),
+        case(f"{tool}-knob-later", tool, SWAYING, later),
     ]
 
 
@@ -157,8 +168,9 @@ def write(directory: Path, found: Sequence[Case]) -> None:
         (directory / "jobs" / f"{entry.name}.job").write_text(job.text(entry.job), encoding="utf-8", newline="\n")
 
 
-def judged_tool(tool: Tool, read: Callable[[str], Trace], lines: Thresholds) -> list[Judgment]:
+def judged_tool(tool: Tool, read: Read, lines: Thresholds) -> list[Judgment]:
     sway = [read(f"{tool}-sway-{index}") for index in range(REPEATS)]
+    plain = next(iter(sway))
     ends = (humanoid.CHAIN[0], humanoid.CHAIN[-1])
     found = [
         *(receiver.passed_step(trace) for trace in (sway[0], *(read(f"{tool}-rate-{fps}") for fps in RATES))),
@@ -167,11 +179,13 @@ def judged_tool(tool: Tool, read: Callable[[str], Trace], lines: Thresholds) -> 
         receiver.reset(read(f"{tool}-reset"), sway[0]),
         promises.determinism(sway),
         receiver.reaction(read(f"{tool}-struck"), humanoid.CHAIN, lines),
+        receiver.applied(read(f"{tool}-knob-first"), read(f"{tool}-stiff"), plain),
+        receiver.timely(read(f"{tool}-knob-later"), plain, RESTART),
     ]
     return [replace(entry, name=f"{tool}: {entry.name}") for entry in found]
 
 
-def judge(directory: Path, found: Sequence[Case], lines: Thresholds) -> list[Judgment]:
+def reader(directory: Path, found: Sequence[Case], lines: Thresholds) -> Read:
     known = {entry.name: entry for entry in found}
 
     def read(name: str) -> Trace:
@@ -181,6 +195,11 @@ def judge(directory: Path, found: Sequence[Case], lines: Thresholds) -> list[Jud
             raise Rejected(f"{name} の軌跡が、今の仕事の結果でない。直し方: 仕事を書き直した後に、受け口で流し直す")
         return inspect.examine(trace, lines, humanoid.SKELETON, known[name].job.asset_sha256)
 
+    return read
+
+
+def judge(directory: Path, found: Sequence[Case], lines: Thresholds) -> list[Judgment]:
+    read = reader(directory, found, lines)
     loaded = read("loaded")
     return [
         receiver.facing(loaded, humanoid.SKELETON, lines),

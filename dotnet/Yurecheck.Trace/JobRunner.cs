@@ -72,6 +72,11 @@ namespace Yurecheck.Trace
                 tool?.Reset();
             }
 
+            foreach (KeyValuePair<int, ReferenceJoint> knob in tick.Knobs)
+            {
+                tool?.Adjust(knob.Key, knob.Value);
+            }
+
             double[] before = Affines();
             JsonValue[] inner = tool is null
                 ? Array.Empty<JsonValue>()
