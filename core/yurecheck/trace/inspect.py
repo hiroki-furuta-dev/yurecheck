@@ -30,7 +30,8 @@ def summary_findings(trace: Trace) -> list[Finding]:
     return summary.findings(text, trace.arrays, trace.ticks)
 
 
-def examine(trace: Trace, lines: Thresholds, bones: Skeleton) -> Trace:
-    facing = orientation.findings(trace.manifest, trace.arrays.get("bones/pos"), bones, lines.value(PROBE_LINE))
+def examine(trace: Trace, lines: Thresholds, bones: Skeleton, asset_sha256: str | None = None) -> Trace:
+    positions = trace.arrays.get("bones/pos")
+    facing = orientation.findings(trace.manifest, positions, bones, lines.value(PROBE_LINE), asset_sha256)
     extra = (*timing_findings(trace, lines), *summary_findings(trace), *facing)
     return replace(trace, findings=(*trace.findings, *extra))

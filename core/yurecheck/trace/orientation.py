@@ -64,9 +64,11 @@ def probe_findings(positions: Values, bones: Skeleton, line: float) -> list[Find
     return [Finding("coordinates-probe", "bones/pos", detail)]
 
 
-def findings(found: Manifest, positions: Values | None, bones: Skeleton, line: float) -> list[Finding]:
+def findings(
+    found: Manifest, positions: Values | None, bones: Skeleton, line: float, asset_sha256: str | None = None
+) -> list[Finding]:
     problems = manifest_findings(found)
-    if found.asset_sha256 != skeleton.sha256(bones):
+    if found.asset_sha256 != (asset_sha256 or skeleton.sha256(bones)):
         return [*problems, Finding("asset-mismatch", "manifest.json", "素材の hash が、渡された骨格の定義と違う")]
     if positions is None:
         return problems

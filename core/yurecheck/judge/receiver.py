@@ -176,3 +176,41 @@ def reset(trace: Trace, fresh: Trace) -> Judgment:
             "直し方: リセットで、速度・前の先端の位置・骨の回転を全部初期に戻す",
         )
     return Judgment(name, Outcome.PASS, f"リセットの後の {count} 刻みが、新しい実行とビット一致した")
+
+
+def reaction(trace: Trace, chain: Sequence[int], lines: Thresholds) -> Judgment:
+    name = "P13 遅れ(揺れの鎖)"
+    if not trace.manifest.tool_enabled:
+        return Judgment(name, Outcome.NOT_APPLICABLE, "道具を切った実行。P13 は道具を入れた実行で判定する")
+    blocked = unobserved(name, [trace], ("bones/final",))
+    if blocked is not None:
+        return blocked
+    struck = [index for index, row in enumerate(trace.ticks) if row.get("teleport") is True]
+    if len(struck) != 1 or struck[0] < 2:
+        return Judgment(
+            name,
+            Outcome.NOT_OBSERVED,
+            f"瞬間移動の刻みが {struck}。直し方: 3 番目以降の刻みの1つだけで、根を瞬間移動する",
+        )
+    steps = arrays.steps(arrays.columns(trace.arrays["bones/final"], tuple(chain)))
+    line = lines.value(P04_LINE)
+    if any(step > line for step in steps[: struck[0]]):
+        return Judgment(
+            name, Outcome.NOT_OBSERVED, "瞬間移動の前から鎖が動いている。直し方: 重力 0 で静止させてから瞬間移動する"
+        )
+    found = next((frame for frame in range(struck[0], len(steps)) if steps[frame] > line), None)
+    if found is None:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            "瞬間移動の後も鎖が動かない。直し方: 道具が刻みを受け取り、骨に書き戻しているかを確かめる",
+        )
+    measured, declared = found - struck[0], trace.manifest.output_delay_ticks
+    if measured != declared:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"鎖の反応は {measured} 刻み後に出たが、目録の output_delay_ticks は {declared}。"
+            "直し方: 受け口が目録に書く遅れを、測った値に合わせる",
+        )
+    return Judgment(name, Outcome.PASS, f"鎖の反応は {measured} 刻み後に出て、目録の出力の遅れと一致した")
