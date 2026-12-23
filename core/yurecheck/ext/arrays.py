@@ -95,3 +95,16 @@ def twist_deg(first: Values, second: Values) -> tuple[float, int]:
     minus = np.sqrt(np.sum((one - other) ** 2, axis=-1))
     plus = np.sqrt(np.sum((one + other) ** 2, axis=-1))
     return worst(np.degrees(4.0 * np.arctan2(np.minimum(minus, plus), np.maximum(minus, plus))))
+
+
+def path(points: Values, column: int) -> tuple[tuple[float, float, float], ...]:
+    flat = numbers(columns(points, (column,)))
+    return tuple((flat[index], flat[index + 1], flat[index + 2]) for index in range(0, len(flat), 3))
+
+
+def rows(values: Values, first: int, count: int) -> Values:
+    return values[first : first + count]
+
+
+def same_bits(first: Values, second: Values) -> bool:
+    return first.dtype == second.dtype and shape(first) == shape(second) and first.tobytes() == second.tobytes()

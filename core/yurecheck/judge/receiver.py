@@ -1,0 +1,178 @@
+import math
+import struct
+from collections.abc import Mapping, Sequence
+
+from yurecheck.assets import skeleton
+from yurecheck.assets.skeleton import Skeleton
+from yurecheck.ext import arrays, jsonvalue
+from yurecheck.ext.jsonvalue import Json
+from yurecheck.judge.promises import OUTPUTS, unobserved
+from yurecheck.judge.thresholds import Thresholds
+from yurecheck.trace.store import Trace
+from yurecheck.trace.verdict import Judgment, Outcome
+
+P01_LINE = "P01.rest_abs"
+P02_LINE = "P02.length_abs"
+P04_LINE = "P04.still_abs"
+P05_LINE = "P05.hang_deg"
+
+
+def single(value: float) -> float:
+    (found,) = struct.unpack("<f", struct.pack("<f", value))
+    return float(found)
+
+
+def counted(apart: float) -> float:
+    return apart if math.isfinite(apart) else math.inf
+
+
+def facing(trace: Trace, bones: Skeleton, lines: Thresholds) -> Judgment:
+    name = "P01 向き"
+    blocked = unobserved(name, [trace], ("bones/pos",))
+    if blocked is not None:
+        return blocked
+    rest = skeleton.rest_positions(bones)
+    if arrays.shape(trace.arrays["bones/pos"])[1] != len(rest):
+        return Judgment(
+            name, Outcome.NOT_OBSERVED, "骨の数が素材の定義と違う。直し方: 素材の定義の骨を全部、同じ順で書く"
+        )
+    apart = [
+        counted(math.dist(arrays.path(trace.arrays["bones/pos"], index)[0], point)) for index, point in enumerate(rest)
+    ]
+    worst = max(range(len(apart)), key=lambda index: apart[index])
+    line = lines.value(P01_LINE)
+    if apart[worst] > line:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"読み込んだままの骨 {bones.bones[worst].name} が、素材のファイルの位置から {apart[worst]:.3g} m 離れている"
+            f"(線は {line:.3g} m)。直し方: 受け口の座標の変換の軸と単位を、素材の取り込みの変換と合わせる",
+        )
+    return Judgment(name, Outcome.PASS, f"骨と素材のファイルの位置の差は最大 {apart[worst]:.3g} m(線は {line:.3g} m)")
+
+
+def unit(trace: Trace, ruler: tuple[int, int], length: float, lines: Thresholds) -> Judgment:
+    name = "P02 単位"
+    blocked = unobserved(name, [trace], ("bones/pos",))
+    if blocked is not None:
+        return blocked
+    points = trace.arrays["bones/pos"]
+    pairs = zip(arrays.path(points, ruler[0]), arrays.path(points, ruler[1]), strict=True)
+    apart = max(counted(abs(math.dist(start, end) - length)) for start, end in pairs)
+    line = lines.value(P02_LINE)
+    if apart > line:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"長さ {length:.3g} m の骨の長さが {apart:.3g} m ずれている(線は {line:.3g} m)。"
+            "直し方: 受け口の長さの単位と、親の拡大縮小を確かめる",
+        )
+    return Judgment(name, Outcome.PASS, f"長さ {length:.3g} m の骨のずれは最大 {apart:.3g} m(線は {line:.3g} m)")
+
+
+def passed_step(trace: Trace) -> Judgment:
+    name = "P03 刻み(道具に渡した値)"
+    blocked = unobserved(name, [trace], ())
+    if blocked is not None:
+        return blocked
+    wanted = trace.manifest.dt_num / trace.manifest.dt_den
+    allowed = ([wanted], [single(wanted)])
+    for index, row in enumerate(trace.ticks):
+        found = jsonvalue.items(row.get("inner_dts"))
+        if found is None:
+            return Judgment(
+                name, Outcome.NOT_OBSERVED, f"行 {index} に道具の刻みが無い。直し方: 渡した刻みを inner_dts に書く"
+            )
+        if list(found) not in allowed:
+            return Judgment(
+                name,
+                Outcome.FAIL,
+                f"行 {index} で道具に渡した刻みが {list(found)} で、{wanted!r} 秒の1回と違う。"
+                "直し方: 1刻みに1回、目録の刻みか、それを単精度にした値を渡す",
+            )
+    return Judgment(name, Outcome.PASS, f"全部の行で、{wanted!r} 秒を1回だけ渡した")
+
+
+def still(trace: Trace, lines: Thresholds) -> Judgment:
+    name = "P04 静止"
+    if not trace.manifest.tool_enabled:
+        return Judgment(name, Outcome.NOT_APPLICABLE, "道具を切った実行。P04 は道具を入れ、重力 0 の実行で判定する")
+    blocked = unobserved(name, [trace], ("bones/primary", "bones/final"))
+    if blocked is not None:
+        return blocked
+    apart, frame = arrays.gap(trace.arrays["bones/primary"], trace.arrays["bones/final"])
+    line = lines.value(P04_LINE)
+    if apart > line:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"重力 0 で動かしていないのに、フレーム {frame} で骨が {apart:.3g} 動いた(線は {line:.3g})。"
+            "直し方: 風と外力が 0 か、始める前に揺れをリセットしているかを確かめる",
+        )
+    return Judgment(name, Outcome.PASS, f"静止の揺れは最大 {apart:.3g}(線は {line:.3g})")
+
+
+def hang(trace: Trace, chain: tuple[int, int], lines: Thresholds) -> Judgment:
+    name = "P05 重力"
+    if not trace.manifest.tool_enabled:
+        return Judgment(name, Outcome.NOT_APPLICABLE, "道具を切った実行。P05 は道具を入れ、剛性 0 の実行で判定する")
+    blocked = unobserved(name, [trace], ("bones/pos",))
+    if blocked is not None:
+        return blocked
+    start, end = (arrays.path(trace.arrays["bones/pos"], index)[-1] for index in chain)
+    length = math.dist(start, end)
+    if not length > 0.0:
+        return Judgment(
+            name, Outcome.NOT_OBSERVED, "鎖の両端が同じ位置か、有限でない。直し方: 鎖の根元と先端の骨を渡す"
+        )
+    angle = math.degrees(math.acos(max(-1.0, min(1.0, (start[1] - end[1]) / length))))
+    line = lines.value(P05_LINE)
+    if angle > line:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"剛性 0 の鎖の最後の向きが、真下から {angle:.3g} 度ずれている(線は {line:.3g} 度)。"
+            "直し方: 重力の向きと大きさの受け渡し、整えの刻みの数を確かめる",
+        )
+    return Judgment(name, Outcome.PASS, f"剛性 0 の鎖は真下から {angle:.3g} 度(線は {line:.3g} 度)")
+
+
+def reset_rows(ticks: Sequence[Mapping[str, Json]]) -> list[int]:
+    return [index for index, row in enumerate(ticks) if row.get("reset") is True and index > 0]
+
+
+def reset(trace: Trace, fresh: Trace) -> Judgment:
+    name = "P06 リセット"
+    blocked = unobserved(name, [trace, fresh], ("bones/primary", *OUTPUTS))
+    if blocked is not None:
+        return blocked
+    found = reset_rows(trace.ticks)
+    if len(found) != 1:
+        return Judgment(
+            name,
+            Outcome.NOT_OBSERVED,
+            f"途中のリセットが {len(found)} 回。直し方: 2 番目以降の刻みで1回だけリセットする",
+        )
+    first = found[0]
+    count = min(trace.manifest.frames - first, fresh.manifest.frames)
+
+    def matches(array: str) -> bool:
+        return arrays.same_bits(
+            arrays.rows(trace.arrays[array], first, count), arrays.rows(fresh.arrays[array], 0, count)
+        )
+
+    if not matches("bones/primary"):
+        return Judgment(
+            name,
+            Outcome.NOT_OBSERVED,
+            "リセットの後の一次姿勢が、新しい実行の一次姿勢と違う。直し方: リセットの後に、新しい実行と同じ動きを流す",
+        )
+    changed = [array for array in OUTPUTS if not matches(array)]
+    if changed:
+        return Judgment(
+            name,
+            Outcome.FAIL,
+            f"リセットの後の {count} 刻みで、{', '.join(changed)} が新しい実行と違う。"
+            "直し方: リセットで、速度・前の先端の位置・骨の回転を全部初期に戻す",
+        )
+    return Judgment(name, Outcome.PASS, f"リセットの後の {count} 刻みが、新しい実行とビット一致した")
