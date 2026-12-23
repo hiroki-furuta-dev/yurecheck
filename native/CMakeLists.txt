@@ -8,6 +8,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 if(MSVC)
     add_compile_options(/fp:precise)
+    add_compile_options(/utf-8)
 else()
     add_compile_options(-ffp-contract=off)
 endif()

@@ -18,3 +18,8 @@ def test_参照のビルドはコンパイラの独自の拡張を使わない_�
     assert "set(CMAKE_CXX_STANDARD_REQUIRED ON)" in text
     assert "-ffast-math" not in text
     assert "/fp:fast" not in text
+
+
+def test_MSVCにはソースがUTF8だと伝える_日本語の文を機械の文字コードで読ませない() -> None:
+    lines = [line.strip() for line in BUILD.read_text(encoding="utf-8").splitlines()]
+    assert lines.index("if(MSVC)") < lines.index("add_compile_options(/utf-8)") < lines.index("else()")
