@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <istream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -21,6 +22,9 @@ std::vector<std::string> words(const std::string &line) {
     std::vector<std::string> found;
     for (std::string word; stream >> word;) {
         found.push_back(word);
+    }
+    if (found.empty()) {
+        throw std::invalid_argument("試験ベクトルに空の行がある。直し方: 物差しから作り直したファイルを渡す");
     }
     return found;
 }
@@ -74,8 +78,7 @@ void record(RibbonVector &found, const std::vector<std::string> &row) {
 
 }
 
-RibbonVector read_ribbon(const std::filesystem::path &path) {
-    std::ifstream file(path);
+RibbonVector read_ribbon(std::istream &file) {
     std::string format;
     std::string kind;
     std::getline(file, format);
@@ -88,6 +91,11 @@ RibbonVector read_ribbon(const std::filesystem::path &path) {
         record(found, words(line));
     }
     return found;
+}
+
+RibbonVector read_ribbon(const std::filesystem::path &path) {
+    std::ifstream file(path);
+    return read_ribbon(file);
 }
 
 }

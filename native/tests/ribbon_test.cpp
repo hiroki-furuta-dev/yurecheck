@@ -8,9 +8,11 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <istream>
 #include <limits>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -85,30 +87,39 @@ bool rejects_count_mismatch(const std::filesystem::path &path) {
     return false;
 }
 
-bool rejects_other_format(const std::filesystem::path &path) {
-    const std::filesystem::path copy = std::filesystem::temp_directory_path() / "yurecheck_other_format.vectors";
-    {
-        const std::ifstream source(path);
-        std::ofstream target(copy);
-        target << "yurecheck.vectors/2.0.0\n" << source.rdbuf();
-    }
+bool rejects(std::istream &text) {
     try {
-        static_cast<void>(yurecheck::vectors::read_ribbon(copy));
+        static_cast<void>(yurecheck::vectors::read_ribbon(text));
     } catch (const std::invalid_argument &) {
-        return std::filesystem::remove(copy);
+        return true;
     }
     return false;
 }
 
+bool rejects_other_format(const std::filesystem::path &path) {
+    const std::ifstream source(path);
+    std::stringstream text;
+    text << "yurecheck.vectors/2.0.0\n" << source.rdbuf();
+    return rejects(text);
+}
+
+bool rejects_blank_line(const std::filesystem::path &path) {
+    const std::ifstream source(path);
+    std::stringstream text;
+    text << source.rdbuf() << "\n";
+    return rejects(text);
+}
+
 using Case = std::pair<std::string_view, bool (*)(const std::filesystem::path &)>;
 
-constexpr std::array<Case, 6> cases = {
+constexpr std::array<Case, 7> cases = {
     Case{"matches", matches},
     Case{"detects_mismatch", detects_mismatch},
     Case{"rejects_missing_pin", rejects_missing_pin},
     Case{"rejects_stray_pin", rejects_stray_pin},
     Case{"rejects_count_mismatch", rejects_count_mismatch},
     Case{"rejects_other_format", rejects_other_format},
+    Case{"rejects_blank_line", rejects_blank_line},
 };
 
 }

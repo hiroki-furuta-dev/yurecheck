@@ -44,6 +44,7 @@ add_test(NAME ピンの位置が足りなければ布を計算しない COMMAND 
 add_test(NAME ピンでない頂点へのピンの位置は受け付けない COMMAND ribbon_test rejects_stray_pin ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 頂点の数が合わない状態は布を計算しない COMMAND ribbon_test rejects_count_mismatch ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 形式の版が違う試験ベクトルは読まない COMMAND ribbon_test rejects_other_format ${VECTORS}/ribbon_falling.vectors)
+add_test(NAME 空の行のある布の試験ベクトルは読まない COMMAND ribbon_test rejects_blank_line ${VECTORS}/ribbon_falling.vectors)
 
 add_library(yurecheck_bone STATIC src/bone.cpp)
 target_include_directories(yurecheck_bone PUBLIC include)
@@ -64,6 +65,7 @@ add_test(NAME 骨の最初の先端はrestの姿勢の子の関節の位置 COMM
 add_test(NAME 先端の数が関節と合わなければ骨を計算しない COMMAND bone_test rejects_tail_count ${VECTORS}/bone_swaying.vectors)
 add_test(NAME 関節の無い鎖は計算しない COMMAND bone_test rejects_empty_chain ${VECTORS}/bone_swaying.vectors)
 add_test(NAME 布の試験ベクトルは骨として読まない COMMAND bone_test rejects_other_kind ${VECTORS}/ribbon_falling.vectors)
+add_test(NAME 空の行のある骨の試験ベクトルは読まない COMMAND bone_test rejects_blank_line ${VECTORS}/bone_swaying.vectors)
 
 add_library(yurecheck_refsolver SHARED src/reference.cpp src/bone.cpp src/ribbon.cpp)
 target_include_directories(yurecheck_refsolver PUBLIC include)

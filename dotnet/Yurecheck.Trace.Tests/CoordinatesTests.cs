@@ -87,6 +87,9 @@ namespace Yurecheck.Trace.Tests
             Assert.Equal("basis", Assert.Throws<ArgumentNullException>(() => Coordinates.Apply(null!, default)).ParamName);
             Assert.Equal("basis", Assert.Throws<ArgumentNullException>(() => Coordinates.Determinant(null!)).ParamName);
             Assert.Equal(
+                "basis",
+                Assert.Throws<ArgumentNullException>(() => Coordinates.Converted(null!, Array.Empty<Vector3d>())).ParamName);
+            Assert.Equal(
                 "points",
                 Assert.Throws<ArgumentNullException>(() => Coordinates.Converted(QuarterTurn, null!)).ParamName);
             Assert.Equal(

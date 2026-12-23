@@ -97,6 +97,13 @@ def twist_deg(first: Values, second: Values) -> tuple[float, int]:
     return worst(np.degrees(4.0 * np.arctan2(np.minimum(minus, plus), np.maximum(minus, plus))))
 
 
+def off_unit(rotations: Values, line: float) -> tuple[int, ...]:
+    parts = rotations.astype(np.float64)
+    lengths = np.sqrt(np.sum(parts * parts, axis=-1))
+    bad = np.isfinite(lengths) & (np.abs(lengths - 1.0) > line)
+    return tuple(np.flatnonzero(bad.any(axis=1)).tolist())
+
+
 def path(points: Values, column: int) -> tuple[tuple[float, float, float], ...]:
     flat = numbers(columns(points, (column,)))
     return tuple((flat[index], flat[index + 1], flat[index + 2]) for index in range(0, len(flat), 3))

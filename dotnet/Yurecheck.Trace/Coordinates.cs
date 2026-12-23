@@ -33,6 +33,11 @@ namespace Yurecheck.Trace
 
         public static IReadOnlyList<Vector3d> Converted(Basis basis, IReadOnlyList<Vector3d> points)
         {
+            if (basis is null)
+            {
+                throw new ArgumentNullException(nameof(basis));
+            }
+
             if (points is null)
             {
                 throw new ArgumentNullException(nameof(points));

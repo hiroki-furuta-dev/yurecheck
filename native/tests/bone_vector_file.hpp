@@ -4,6 +4,7 @@
 #include "yurecheck/coordinates.hpp"
 
 #include <filesystem>
+#include <istream>
 #include <vector>
 
 namespace yurecheck::vectors {
@@ -21,6 +22,7 @@ struct BoneVector {
     std::vector<BoneStep> steps;
 };
 
+[[nodiscard]] BoneVector read_bone(std::istream &file);
 [[nodiscard]] BoneVector read_bone(const std::filesystem::path &path);
 
 }
