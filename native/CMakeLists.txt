@@ -108,3 +108,9 @@ add_test(NAME Cppの書き手は書けない書き先を黙って見逃さない
 add_test(NAME CppのJSONは有限でない数を拒む_JSONに無い値を書かない COMMAND writer_test refuses_nonfinite ${VECTORS}/trace_unity.vectors)
 add_test(NAME Cppの書き手は頭書きが配列の欄を持てば拒む_同じキーを2回書かない COMMAND writer_test refuses_repeated_key ${VECTORS}/trace_unity.vectors)
 add_test(NAME Cppの書き手は形と値の数が合わない配列を拒む COMMAND writer_test refuses_wrong_shape ${VECTORS}/trace_unity.vectors)
+
+add_executable(abi_test tests/abi_test.cpp)
+target_link_libraries(abi_test PRIVATE yurecheck_refsolver)
+
+add_test(NAME DLLの構造体の欄の位置はCSharpと共通の表のとおり_呼ぶ側と値がずれない COMMAND abi_test ${VECTORS}/abi.vectors)
+add_test(NAME DLLの構造体の表の位置が違えば見つける COMMAND abi_test ${VECTORS}/abi.vectors moved)
