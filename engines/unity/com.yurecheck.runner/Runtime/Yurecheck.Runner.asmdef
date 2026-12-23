@@ -1,6 +1,6 @@
 {
   "name": "Yurecheck.Runner",
   "rootNamespace": "Yurecheck.Unity",
-  "references": ["UniGLTF", "VRM10"],
+  "references": ["UniGLTF", "UniGLTF.Utils", "VRM10"],
   "autoReferenced": true
 }
