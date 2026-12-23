@@ -1,0 +1,7 @@
+{
+  "name": "Yurecheck.Runner.Editor",
+  "rootNamespace": "Yurecheck.Unity",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

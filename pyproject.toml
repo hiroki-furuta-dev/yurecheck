@@ -32,5 +32,5 @@ testpaths = ["core/tests"]
 pythonpath = ["core"]
 
 [tool.mad]
-languages = { "core/" = "python", "native/" = "cpp", "dotnet/" = "csharp" }
+languages = { "core/" = "python", "native/" = "cpp", "dotnet/" = "csharp", "engines/unity/" = "csharp" }
 protected = ["uv.lock", ".pre-commit-config.yaml", ".github/", "AGENTS.md", ".claude/"]

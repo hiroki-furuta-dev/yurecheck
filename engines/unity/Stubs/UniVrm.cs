@@ -1,0 +1,71 @@
+using System;
+using System.Threading.Tasks;
+
+namespace UniGLTF
+{
+    public interface IAwaitCaller
+    {
+        Task NextFrame();
+    }
+
+    public sealed class ImmediateCaller : IAwaitCaller
+    {
+        public Task NextFrame() => Task.CompletedTask;
+    }
+}
+
+namespace UniVRM10
+{
+    public enum ControlRigGenerationOption
+    {
+        None = 0,
+        Generate = 1,
+    }
+
+    public interface IVrm10SpringBoneRuntime : IDisposable
+    {
+        void RestoreInitialTransform();
+
+        void Process(float deltaTime);
+    }
+
+    public sealed class Vrm10FastSpringboneRuntimeStandalone : IVrm10SpringBoneRuntime
+    {
+        public void RestoreInitialTransform() => GC.KeepAlive(this);
+
+        public void Process(float deltaTime) => GC.KeepAlive(this);
+
+        public void Dispose() => GC.KeepAlive(this);
+    }
+
+    public abstract class Vrm10Runtime
+    {
+        public abstract IVrm10SpringBoneRuntime SpringBone { get; }
+    }
+
+    public abstract class Vrm10Instance : UnityEngine.MonoBehaviour
+    {
+        public enum UpdateTypes
+        {
+            None,
+            Update,
+            LateUpdate,
+        }
+
+        public UpdateTypes UpdateType { get; set; }
+
+        public abstract Vrm10Runtime Runtime { get; }
+    }
+
+    public static class Vrm10
+    {
+        public static Task<Vrm10Instance> LoadPathAsync(
+            string path,
+            bool canLoadVrm0X = true,
+            ControlRigGenerationOption controlRigGenerationOption = ControlRigGenerationOption.Generate,
+            UniGLTF.IAwaitCaller? awaitCaller = null,
+            IVrm10SpringBoneRuntime? springboneRuntime = null) =>
+            throw new NotSupportedException(
+                $"{path} {canLoadVrm0X} {controlRigGenerationOption} {awaitCaller} {springboneRuntime}");
+    }
+}
