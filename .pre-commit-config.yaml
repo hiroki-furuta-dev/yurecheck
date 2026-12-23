@@ -2,7 +2,7 @@ repos:
   - repo: local
     hooks:
       - id: mad-check
-        name: mad check
+        name: mad check (commit の前の検査)
         entry: uv run mad check --staged
         language: system
         pass_filenames: false
