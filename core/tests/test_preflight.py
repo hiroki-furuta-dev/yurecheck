@@ -60,7 +60,7 @@ def test_全部そろった機械では足りない物は無い(machine: Machine
         (".NET SDK 8 以降", State.PRESENT),
         ("C++ のコンパイラ(MSVC)", State.PRESENT),
         ("Unity 6000.3.18f1", State.PRESENT),
-        ("Unity のライセンス", State.PRESENT),
+        ("Unity のライセンス", State.UNKNOWN),
         ("空き容量 30 GB 以上", State.PRESENT),
     ]
     assert [item.detail for item in items[:5]] == [
@@ -131,12 +131,16 @@ def test_Playerの部品が決まった場所に無ければ分からないと�
     assert preflight.unity(bare).state is State.UNKNOWN
 
 
-def test_ライセンスはファイルの有無だけを見て中身を読まない(machine: Machine, tmp_path: Path) -> None:
+def test_ライセンスはファイルがあっても有効とは言わない_期限切れをあると出さない(
+    machine: Machine, tmp_path: Path
+) -> None:
     assert preflight.license_file(replace(machine, environ={})).state is State.UNKNOWN
     entitlement = tmp_path / "local" / "Unity" / "licenses" / "UnityEntitlementLicense.xml"
     entitlement.mkdir(parents=True)
     assert preflight.license_file(replace(machine, environ={"LOCALAPPDATA": str(tmp_path / "local")})) == Item(
-        "Unity のライセンス", State.PRESENT, "ファイルがある。有効かは Unity を起動するまで分からない"
+        "Unity のライセンス",
+        State.UNKNOWN,
+        "ファイルはあるが、期限は見ていない。Unity Hub で期限が切れていないかを確かめる",
     )
 
 

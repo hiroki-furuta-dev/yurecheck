@@ -13,6 +13,7 @@ from yurecheck.trace.manifest import Rejected
 MAGIC = b"glTF"
 CONTAINER = 2
 JSON_CHUNK = b"JSON"
+BINARY_CHUNK = b"BIN\0"
 UNTURNED = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 REQUIRED = (
     "hips",
@@ -120,5 +121,5 @@ def document(found: Skeleton, spring: Sequence[SpringJoint]) -> dict[str, Json]:
 def glb(found: Skeleton, spring: Sequence[SpringJoint]) -> bytes:
     text = jsonvalue.canonical(document(found, spring)).strip().encode("utf-8")
     body = text + b" " * (-len(text) % 4)
-    size = 12 + 8 + len(body)
-    return MAGIC + struct.pack("<II", CONTAINER, size) + struct.pack("<I", len(body)) + JSON_CHUNK + body
+    chunks = struct.pack("<I", len(body)) + JSON_CHUNK + body + struct.pack("<I", 0) + BINARY_CHUNK
+    return MAGIC + struct.pack("<II", CONTAINER, 12 + len(chunks)) + chunks

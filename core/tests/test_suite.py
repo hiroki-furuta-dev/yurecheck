@@ -229,3 +229,26 @@ def test_揺れの仕事の姿勢は単位の四元数で1mほどの範囲を動
         hips = suite.swaying(frame)[0]
         assert math.hypot(*hips.rotation) == pytest.approx(1.0)
         assert math.dist(hips.position, skeleton.rest_positions(humanoid.SKELETON)[0]) < 1.0
+
+
+def test_揺れの波は正弦に近く四則だけで作る_OSの三角関数の丸めの違いで仕事の番号を変えない(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    wanted = [found.job.sections["run"]["run_id"] for found in suite.cases()]
+
+    def refused(value: float) -> float:
+        raise AssertionError(value)
+
+    monkeypatch.setattr("math.sin", refused)
+    monkeypatch.setattr("math.cos", refused)
+    assert [found.job.sections["run"]["run_id"] for found in suite.cases()] == wanted
+    assert [suite.wave(turns) for turns in (0.0, 0.125, 0.25, 0.5, 0.75, 0.875, 1.0, 1.25)] == [
+        0.0,
+        0.75,
+        1.0,
+        0.0,
+        -1.0,
+        -0.75,
+        0.0,
+        1.0,
+    ]

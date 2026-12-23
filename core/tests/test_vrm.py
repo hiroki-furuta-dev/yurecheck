@@ -11,17 +11,21 @@ from yurecheck.trace.manifest import Rejected
 
 
 def parsed(data: bytes) -> dict[str, Json]:
-    return dict(jsonvalue.table(jsonvalue.parse(data[20:].decode("utf-8"))) or {})
+    return dict(jsonvalue.table(jsonvalue.parse(data[20:-8].decode("utf-8"))) or {})
 
 
 def test_合成のVRMはGLBの入れ物の決まりどおり_長さと4バイトの揃えが合う() -> None:
     data = humanoid.glb(1.0, 0.5, 0.4)
     assert data[:4] == b"glTF"
     assert struct.unpack("<II", data[4:12]) == (2, len(data))
-    assert struct.unpack("<I", data[12:16]) == (len(data) - 20,)
+    assert struct.unpack("<I", data[12:16]) == (len(data) - 28,)
     assert data[16:20] == b"JSON"
     assert len(data) % 4 == 0
     assert humanoid.glb(1.0, 0.5, 0.4) == data
+
+
+def test_合成のVRMは空のBINを持つ_UniGLTFはBINの無いGLBを読まない() -> None:
+    assert humanoid.glb(1.0, 0.5, 0.4)[-8:] == b"\0\0\0\0BIN\0"
 
 
 def test_合成のVRMの節は骨格の定義と同じ番号と親子と並進を持つ_受け口の骨の順を定義に合わせる() -> None:
