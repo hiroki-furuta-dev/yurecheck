@@ -1,7 +1,9 @@
 using System;
+using System.Runtime.InteropServices;
 
 namespace Yurecheck.Trace
 {
+    [StructLayout(LayoutKind.Sequential)]
     public readonly struct Vector3d : IEquatable<Vector3d>
     {
         public Vector3d(double x, double y, double z)

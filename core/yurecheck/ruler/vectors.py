@@ -3,7 +3,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from yurecheck.ruler import bone, ribbon, rot
+from yurecheck.ruler import abi, bone, ribbon, rot
 from yurecheck.ruler.bone import Capsule, Chain, Joint, Rigid, Tails
 from yurecheck.ruler.ribbon import Distance, Ribbon, Sphere
 from yurecheck.ruler.rot import Quat
@@ -271,6 +271,7 @@ def texts() -> Mapping[str, str]:
         "bone_collapsed": bone_text(collapsed()),
         "bone_zero_length": bone_text(zero_length()),
         "bone_buried": bone_text(buried()),
+        "abi": abi.text(),
         **golden.texts(),
     }
 
