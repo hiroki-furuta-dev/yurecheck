@@ -34,16 +34,25 @@ def of(name: str) -> Layout | None:
     return next((found for prefix, found in PREFIXED.items() if name.startswith(prefix)), None)
 
 
+def tail_fits(found: Layout, shape: tuple[int, ...]) -> bool:
+    tail = shape[1:]
+    return len(tail) == len(found.tail) and all(
+        want is None or want == size for want, size in zip(found.tail, tail, strict=True)
+    )
+
+
+def readable(name: str, descr: str, shape: tuple[int, ...]) -> bool:
+    found = of(name)
+    return found is not None and descr == found.descr and tail_fits(found, shape)
+
+
 def problem(name: str, descr: str, shape: tuple[int, ...], frames: int) -> str | None:
     found = of(name)
     if found is None:
         return "決まった名前の配列でない"
     if descr != found.descr:
         return f"型が {descr} で、決まりの {found.descr} と違う"
-    tail = shape[1:]
-    if len(tail) != len(found.tail) or any(
-        want is not None and want != size for want, size in zip(found.tail, tail, strict=True)
-    ):
+    if not tail_fits(found, shape):
         wanted = ", ".join("*" if want is None else str(want) for want in found.tail)
         return (
             f"形が {shape} で、決まりの (*, {wanted}) と違う" if found.tail else f"形が {shape} で、決まりの1次元と違う"

@@ -64,6 +64,17 @@ def probe_findings(positions: Values, bones: Skeleton, line: float) -> list[Find
     return [Finding("coordinates-probe", "bones/pos", detail)]
 
 
+def rotation_findings(rotations: Values, line: float) -> list[Finding]:
+    bad = arrays.off_unit(rotations, line)
+    if not bad:
+        return []
+    detail = (
+        f"{len(bad)} フレームで、骨の向きの四元数の長さが 1 から {line} より離れている(最初はフレーム {bad[0]})。"
+        "長さ 0 は、受け口が向きを書いていないことを示す"
+    )
+    return [Finding("rotation-length", "bones/rot", detail)]
+
+
 def findings(
     found: Manifest, positions: Values | None, bones: Skeleton, line: float, asset_sha256: str | None = None
 ) -> list[Finding]:

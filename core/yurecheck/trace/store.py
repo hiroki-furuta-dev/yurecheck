@@ -178,7 +178,7 @@ def read(directory: Path) -> Trace:
         values = load_array(directory, name, spec)
         if isinstance(values, Finding):
             findings.append(values)
-        else:
+        elif layout.readable(name, spec.dtype, spec.shape):
             loaded[name] = values
     rows = ledger(directory, found.frames)
     return Trace(directory, found, loaded, rows.rows, (*findings, *rows.findings))

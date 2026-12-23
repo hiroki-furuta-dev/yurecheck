@@ -6,9 +6,11 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -105,9 +107,21 @@ bool rejects_other_kind(const std::filesystem::path &path) {
     return false;
 }
 
+bool rejects_blank_line(const std::filesystem::path &path) {
+    const std::ifstream source(path);
+    std::stringstream text;
+    text << source.rdbuf() << "\n";
+    try {
+        static_cast<void>(yurecheck::vectors::read_bone(text));
+    } catch (const std::invalid_argument &) {
+        return true;
+    }
+    return false;
+}
+
 using Case = std::pair<std::string_view, bool (*)(const std::filesystem::path &)>;
 
-constexpr std::array<Case, 8> cases = {
+constexpr std::array<Case, 9> cases = {
     Case{"matches", matches},
     Case{"detects_rotation_mismatch", detects_rotation_mismatch},
     Case{"detects_position_mismatch", detects_position_mismatch},
@@ -116,6 +130,7 @@ constexpr std::array<Case, 8> cases = {
     Case{"rejects_tail_count", rejects_tail_count},
     Case{"rejects_empty_chain", rejects_empty_chain},
     Case{"rejects_other_kind", rejects_other_kind},
+    Case{"rejects_blank_line", rejects_blank_line},
 };
 
 }

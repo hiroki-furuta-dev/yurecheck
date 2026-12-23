@@ -4,6 +4,7 @@
 #include "yurecheck/ribbon.hpp"
 
 #include <filesystem>
+#include <istream>
 #include <vector>
 
 namespace yurecheck::vectors {
@@ -21,6 +22,7 @@ struct RibbonVector {
     std::vector<Frame> frames;
 };
 
+[[nodiscard]] RibbonVector read_ribbon(std::istream &file);
 [[nodiscard]] RibbonVector read_ribbon(const std::filesystem::path &path);
 
 }

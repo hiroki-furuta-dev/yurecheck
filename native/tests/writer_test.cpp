@@ -8,10 +8,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
 #include <limits>
+#include <random>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -25,6 +27,11 @@ using yurecheck::json::Value;
 using yurecheck::vectors::DigestCase;
 using yurecheck::vectors::JsonCase;
 using yurecheck::vectors::TraceVector;
+
+std::filesystem::path fresh_directory() {
+    std::random_device source;
+    return std::filesystem::temp_directory_path() / std::format("yurecheck_{:08x}{:08x}", source(), source());
+}
 
 template <typename Action> bool refuses(const Action &action) {
     try {
@@ -65,8 +72,7 @@ bool detects_mismatch(const std::filesystem::path &path) {
 
 bool writes_files(const std::filesystem::path &path) {
     const TraceVector found = yurecheck::vectors::read_trace(path);
-    const std::filesystem::path directory = std::filesystem::temp_directory_path() / "yurecheck_writer_test";
-    std::filesystem::remove_all(directory);
+    const std::filesystem::path directory = fresh_directory();
     yurecheck::trace::write(directory, found.recording);
     yurecheck::trace::Files read;
     for (const auto &entry : std::filesystem::recursive_directory_iterator(directory)) {
@@ -82,7 +88,7 @@ bool writes_files(const std::filesystem::path &path) {
 
 bool reports_unwritable(const std::filesystem::path &path) {
     const TraceVector found = yurecheck::vectors::read_trace(path);
-    const std::filesystem::path directory = std::filesystem::temp_directory_path() / "yurecheck_unwritable_test";
+    const std::filesystem::path directory = fresh_directory();
     std::filesystem::create_directories(directory / "tick.jsonl");
     try {
         yurecheck::trace::write(directory, found.recording);

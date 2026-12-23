@@ -9,6 +9,7 @@ from yurecheck.trace.verdict import Finding
 
 DT_LINE = "P03.dt_abs_s"
 PROBE_LINE = "P01.probe_volume_rel"
+ROTATION_LINE = "P01.rotation_length_abs"
 
 
 def timing_findings(trace: Trace, lines: Thresholds) -> list[Finding]:
@@ -30,8 +31,14 @@ def summary_findings(trace: Trace) -> list[Finding]:
     return summary.findings(text, trace.arrays, trace.ticks)
 
 
+def rotation_findings(trace: Trace, lines: Thresholds) -> list[Finding]:
+    if "bones/rot" not in trace.arrays:
+        return []
+    return orientation.rotation_findings(trace.arrays["bones/rot"], lines.value(ROTATION_LINE))
+
+
 def examine(trace: Trace, lines: Thresholds, bones: Skeleton, asset_sha256: str | None = None) -> Trace:
     positions = trace.arrays.get("bones/pos")
     facing = orientation.findings(trace.manifest, positions, bones, lines.value(PROBE_LINE), asset_sha256)
-    extra = (*timing_findings(trace, lines), *summary_findings(trace), *facing)
+    extra = (*timing_findings(trace, lines), *summary_findings(trace), *facing, *rotation_findings(trace, lines))
     return replace(trace, findings=(*trace.findings, *extra))

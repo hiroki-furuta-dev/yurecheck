@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <istream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,9 @@ Row words(const std::string &line) {
     Row found;
     for (std::string word; stream >> word;) {
         found.push_back(word);
+    }
+    if (found.empty()) {
+        throw std::invalid_argument("試験ベクトルに空の行がある。直し方: 物差しから作り直したファイルを渡す");
     }
     return found;
 }
@@ -92,8 +96,7 @@ void record(BoneStep &step, const Row &row) {
 
 }
 
-BoneVector read_bone(const std::filesystem::path &path) {
-    std::ifstream file(path);
+BoneVector read_bone(std::istream &file) {
     std::string format;
     std::string kind;
     std::getline(file, format);
@@ -114,6 +117,11 @@ BoneVector read_bone(const std::filesystem::path &path) {
         }
     }
     return found;
+}
+
+BoneVector read_bone(const std::filesystem::path &path) {
+    std::ifstream file(path);
+    return read_bone(file);
 }
 
 }
