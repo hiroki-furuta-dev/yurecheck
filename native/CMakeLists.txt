@@ -43,3 +43,23 @@ add_test(NAME ピンの位置が足りなければ布を計算しない COMMAND 
 add_test(NAME ピンでない頂点へのピンの位置は受け付けない COMMAND ribbon_test rejects_stray_pin ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 頂点の数が合わない状態は布を計算しない COMMAND ribbon_test rejects_count_mismatch ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 形式の版が違う試験ベクトルは読まない COMMAND ribbon_test rejects_other_format ${VECTORS}/ribbon_falling.vectors)
+
+add_library(yurecheck_bone STATIC src/bone.cpp)
+target_include_directories(yurecheck_bone PUBLIC include)
+
+add_executable(bone_test tests/bone_test.cpp tests/bone_vector_file.cpp)
+target_link_libraries(bone_test PRIVATE yurecheck_bone)
+
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_動く親に付いて球とカプセルに当たる鎖 COMMAND bone_test matches ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_center空間 COMMAND bone_test matches ${VECTORS}/bone_centered.vectors)
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_真反対の向きへの回転 COMMAND bone_test matches ${VECTORS}/bone_opposite.vectors)
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_先端が関節に重なった場合 COMMAND bone_test matches ${VECTORS}/bone_collapsed.vectors)
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_長さ0の骨 COMMAND bone_test matches ${VECTORS}/bone_zero_length.vectors)
+add_test(NAME 参照の骨の計算はPythonのゴールデンの試験ベクトルと一致する_先端がコライダーの中心に重なった場合 COMMAND bone_test matches ${VECTORS}/bone_buried.vectors)
+add_test(NAME 骨の回転の答えが1ビット違えば一致しないと判定する COMMAND bone_test detects_rotation_mismatch ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 骨の関節の位置の答えが1ビット違えば一致しないと判定する COMMAND bone_test detects_position_mismatch ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 骨の先端の答えが1ビット違えば一致しないと判定する COMMAND bone_test detects_tail_mismatch ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 骨の最初の先端はrestの姿勢の子の関節の位置 COMMAND bone_test starts_from_rest ${VECTORS}/bone_zero_length.vectors)
+add_test(NAME 先端の数が関節と合わなければ骨を計算しない COMMAND bone_test rejects_tail_count ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 関節の無い鎖は計算しない COMMAND bone_test rejects_empty_chain ${VECTORS}/bone_swaying.vectors)
+add_test(NAME 布の試験ベクトルは骨として読まない COMMAND bone_test rejects_other_kind ${VECTORS}/ribbon_falling.vectors)
