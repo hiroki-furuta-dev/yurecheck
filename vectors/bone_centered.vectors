@@ -1,0 +1,850 @@
+yurecheck.vectors/1.0.0
+kind bone
+dt 0x1.1111111111111p-6
+joint 0x0.0p+0 0x1.8000000000000p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0 0x1.47ae147ae147bp-6 0x1.0000000000000p+0 0x1.3333333333333p-2 0x0.0p+0 -0x1.0000000000000p+0 0x0.0p+0 0x1.999999999999ap-2
+joint 0x0.0p+0 -0x1.eb851eb851eb8p-4 0x1.47ae147ae147bp-7 0x1.98eaecb8bcb2cp-4 0x0.0p+0 0x0.0p+0 0x1.fd712f9a817c1p-1 0x1.47ae147ae147bp-6 0x1.3333333333333p-1 0x1.999999999999ap-2 0x0.0p+0 -0x1.0000000000000p+0 0x0.0p+0 0x1.3333333333333p-2
+joint 0x0.0p+0 -0x1.999999999999ap-4 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0 0x1.eb851eb851eb8p-7 0x1.999999999999ap-3 0x1.0000000000000p-1 0x1.999999999999ap-4 -0x1.0000000000000p+0 0x0.0p+0 0x1.999999999999ap-3
+joint 0x0.0p+0 -0x1.47ae147ae147bp-4 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x0.0p+0 -0x1.0000000000000p+0 0x0.0p+0 0x0.0p+0
+tail 0x0.0p+0 0x1.6147ae147ae14p+0 0x1.47ae147ae147bp-7 0x0.0p+0 0x1.6147ae147ae14p+0 0x1.47ae147ae147bp-7
+tail 0x0.0p+0 0x1.4830b73681c5bp+0 -0x1.4351d571b3cb3p-7 0x0.0p+0 0x1.4830b73681c5bp+0 -0x1.4351d571b3cb3p-7
+tail 0x0.0p+0 0x1.341e581e87494p+0 -0x1.a60f484aaf204p-6 0x0.0p+0 0x1.341e581e87494p+0 -0x1.a60f484aaf204p-6
+step
+driver 0x1.123210068e123p-6 0x1.113be1d419812p-7 0x1.b4e81b4e81b4fp-10 0x0.0p+0 0x1.013b2ae52bc91p-6 0x0.0p+0 0x1.ffefd84123af4p-1
+center 0x1.123210068e123p-6 0x0.0p+0 0x1.b4e81b4e81b4fp-10 0x0.0p+0 0x1.013b2ae52bc91p-6 0x0.0p+0 0x1.ffefd84123af4p-1
+expect_rotation 0x1.e2be58fc675edp-9 -0x1.27f345c12d60cp-62 -0x1.bbece8a1c4111p-59 0x1.ffff1c6b78442p-1
+expect_rotation 0x1.4c4c1809e8978p-4 -0x1.6776b5c2c47ecp-59 0x1.bfd4b42496712p-56 0x1.fe4ff4411ed42p-1
+expect_rotation 0x1.1d62be748d19ep-7 0x0.0p+0 0x1.12601755c01e0p-8 0x1.fff9e150c46a5p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.123210068e123p-6 0x1.822277c3a8330p+0 0x1.b4e81b4e81b4fp-10
+expect_position 0x1.16e27cc6fb4a9p-6 0x1.636588a5f3e82p+0 0x1.612c3a88b09a6p-7
+expect_position 0x1.0e3132bbac001p-6 0x1.4a2a2ed0078a9p+0 -0x1.90907ec6f0c7cp-8
+expect_position 0x1.1180881253c76p-6 0x1.360b1945117bep+0 -0x1.585112ea0866ep-6
+expect_tail -0x1.ad20000000000p-61 0x1.636588a5f3e82p+0 0x1.2ab4e9e45eceep-7
+expect_tail 0x1.0bd3800000000p-58 0x1.4a2a2ed0078a9p+0 -0x1.fe0ae452f49d6p-8
+expect_tail 0x1.5f2f1e6b71e68p-11 0x1.360b1945117bep+0 -0x1.737640ec26f0fp-6
+step
+driver 0x1.113be1d419812p-5 0x1.0d6855a7f5adap-6 0x1.b4e81b4e81b4fp-9 0x0.0p+0 0x1.00d8d856ab72bp-5 0x0.0p+0 0x1.ffbf8f57c7cc1p-1
+center 0x1.113be1d419812p-5 0x0.0p+0 0x1.b4e81b4e81b4fp-9 0x0.0p+0 0x1.00d8d856ab72bp-5 0x0.0p+0 0x1.ffbf8f57c7cc1p-1
+expect_rotation 0x1.d83be7334205ep-8 0x1.e638326efa4a8p-65 0x1.6caa25d33bb7ep-61 0x1.fffc98e0285c2p-1
+expect_rotation 0x1.0375dc0f87c8dp-4 -0x1.1fb68ae7b91d7p-60 0x1.6671145c09ea0p-57 0x1.fef8c4a3b4561p-1
+expect_rotation 0x1.33f933eaf7a47p-7 0x0.0p+0 0x1.66dbf05a1bb8dp-7 0x1.fff259a3526bap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.113be1d419812p-5 0x1.8435a1569fd6bp+0 0x1.b4e81b4e81b4fp-9
+expect_position 0x1.157ad9f52d07fp-5 0x1.6574aeb5d12cep+0 0x1.7bac5b232dc57p-7
+expect_position 0x1.0e413efcac551p-5 0x1.4c1c4acaeec39p+0 -0x1.4217d233daabcp-9
+expect_position 0x1.16099e3de2aa5p-5 0x1.37e59bc85beabp+0 -0x1.f4cf56a1c21e3p-7
+expect_tail 0x1.6080000000000p-63 0x1.6574aeb5d12cep+0 0x1.0efab79518a9ap-7
+expect_tail 0x1.596c000000000p-59 0x1.4c1c4acaeec39p+0 -0x1.7c3f590ce7ab5p-8
+expect_tail 0x1.cb4ab7404e808p-10 0x1.37e59bc85beabp+0 -0x1.2fd1033f58eb2p-6
+step
+driver 0x1.9774194e33945p-5 0x1.8aa7116ffbaa8p-6 0x1.47ae147ae147cp-8 0x0.0p+0 0x1.804fee837d37ep-5 0x0.0p+0 0x1.ff6fafb04363bp-1
+center 0x1.9774194e33945p-5 0x0.0p+0 0x1.47ae147ae147cp-8 0x0.0p+0 0x1.804fee837d37ep-5 0x0.0p+0 0x1.ff6fafb04363bp-1
+expect_rotation 0x1.46f831b310183p-7 0x1.a7f18a815912ep-60 0x1.3df527e102ce1p-56 0x1.fff979811e079p-1
+expect_rotation 0x1.99dca4ac95dabp-5 0x1.2fdf5f27af437p-58 -0x1.7a92de1c0d812p-55 0x1.ff5bd8fe69471p-1
+expect_rotation 0x1.941232cdb508fp-12 0x0.0p+0 0x1.3022dd895444dp-6 0x1.ffe967d567c13p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.9774194e33945p-5 0x1.862a9c45bfeebp+0 0x1.47ae147ae147cp-8
+expect_position 0x1.9d4a8afe5be55p-5 0x1.6766c742a696dp+0 0x1.9be3a9ed309e6p-7
+expect_position 0x1.94185c8a45e50p-5 0x1.4dfc5b5ceb766p+0 0x1.523d3207f9c50p-11
+expect_position 0x1.a4ea824b0e81ap-5 0x1.39ab4ad89ccdep+0 -0x1.2e5c4cbdd1d6bp-7
+expect_tail 0x1.3358000000000p-58 0x1.6766c742a696dp+0 0x1.f24abcec4e660p-8
+expect_tail -0x1.b5c0000000000p-60 0x1.4dfc5b5ceb766p+0 -0x1.1ea9732b7b197p-8
+expect_tail 0x1.853a2b121f1b4p-9 0x1.39ab4ad89ccdep+0 -0x1.cb19faf9d5f57p-7
+step
+driver 0x1.0d6855a7f5adap-4 0x1.fcd821874a69dp-6 0x1.b4e81b4e81b4fp-8 0x0.0p+0 0x1.fea1ecfa77567p-5 0x0.0p+0 0x1.ff011e2a1c9d5p-1
+center 0x1.0d6855a7f5adap-4 0x0.0p+0 0x1.b4e81b4e81b4fp-8 0x0.0p+0 0x1.fea1ecfa77567p-5 0x0.0p+0 0x1.ff011e2a1c9d5p-1
+expect_rotation 0x1.838fc8106b492p-7 -0x1.d31a04edd56acp-60 -0x1.5e5383b260102p-56 0x1.fff6d4fade0f3p-1
+expect_rotation 0x1.59bac05de69d5p-5 0x1.30003ffbd8489p-59 -0x1.7abbd40d4fb5fp-56 0x1.ff8b3875f58b8p-1
+expect_rotation -0x1.07eba10d77167p-6 0x0.0p+0 0x1.a5eaf28d52a21p-6 0x1.ffc38524187f3p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.0d6855a7f5adap-4 0x1.87f360861d29ap+0 0x1.b4e81b4e81b4fp-8
+expect_position 0x1.110e542e4395bp-4 0x1.692dc183ec749p+0 0x1.c335e27880bccp-7
+expect_position 0x1.0b8ee28774fdap-4 0x1.4fba66a4d39d2p+0 0x1.91ddee599a6c0p-9
+expect_position 0x1.193609bbd4a54p-4 0x1.3b5585a949c6ap+0 -0x1.c486014f73cacp-9
+expect_tail -0x1.52a0000000000p-58 0x1.692dc183ec749p+0 0x1.d528fa2bbcb0ep-8
+expect_tail -0x1.d6b0000000000p-57 0x1.4fba66a4d39d2p+0 -0x1.dba47e1fea7d7p-9
+expect_tail 0x1.0de71c0449ebbp-8 0x1.3b5585a949c6ap+0 -0x1.3d4226be795fbp-7
+step
+driver 0x1.4d32db404e240p-4 0x1.3064620296567p-5 0x1.1111111111111p-7 0x0.0p+0 0x1.3db7a5b982391p-4 0x0.0p+0 0x1.fe75175f9bf34p-1
+center 0x1.4d32db404e240p-4 0x0.0p+0 0x1.1111111111111p-7 0x0.0p+0 0x1.3db7a5b982391p-4 0x0.0p+0 0x1.fe75175f9bf34p-1
+expect_rotation 0x1.a3e81dfa29284p-7 0x1.b96a61cc24acap-60 0x1.4b0fc9591b818p-56 0x1.fff53cdc78c1ap-1
+expect_rotation 0x1.423c75273de06p-5 0x1.a012775aff5f1p-58 -0x1.032d7cf9530b1p-54 0x1.ff9a8eea253d6p-1
+expect_rotation -0x1.27e9ec828f285p-5 0x0.0p+0 0x1.04221de9e68acp-5 0x1.ff6850f679af6p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.4d32db404e240p-4 0x1.8983231014b2bp+0 0x1.1111111111111p-7
+expect_position 0x1.519563e3dbd04p-4 0x1.6abc9adb7b5d2p+0 0x1.f123f66892d50p-7
+expect_position 0x1.4afc9119ce880p-4 0x1.5146a2327a597p+0 0x1.400de59ccc6bap-8
+expect_position 0x1.5de840035be95p-4 0x1.3cd8fbd0e2db4p+0 0x1.9de5fb74184b0p-10
+expect_tail 0x1.4000000000000p-58 0x1.6abc9adb7b5d2p+0 0x1.c59b28f456303p-8
+expect_tail -0x1.2440000000000p-58 0x1.5146a2327a597p+0 -0x1.c9aa589ad3b3bp-9
+expect_tail 0x1.4c95d3190f58fp-8 0x1.3cd8fbd0e2db4p+0 -0x1.8bfbc6fc37e87p-8
+step
+driver 0x1.8aa7116ffbaa8p-4 0x1.59d6332b68b9fp-5 0x1.47ae147ae147cp-7 0x0.0p+0 0x1.7b2d2994fbbc5p-4 0x0.0p+0 0x1.fdcd2be4eb90ep-1
+center 0x1.8aa7116ffbaa8p-4 0x0.0p+0 0x1.47ae147ae147cp-7 0x0.0p+0 0x1.7b2d2994fbbc5p-4 0x0.0p+0 0x1.fdcd2be4eb90ep-1
+expect_rotation 0x1.ad6cdc48e8103p-7 0x1.ad009a81979cdp-60 0x1.41c073e131b5ap-56 0x1.fff4be883161bp-1
+expect_rotation 0x1.494f51b13e202p-5 0x1.100872021f3d4p-58 -0x1.52e831cca2823p-55 0x1.ff960dcbb7b7bp-1
+expect_rotation -0x1.c8213262aabbfp-5 0x0.0p+0 0x1.2901e022eb4a8p-5 0x1.fede5b2a223b3p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.8aa7116ffbaa8p-4 0x1.8aceb1995b45dp+0 0x1.47ae147ae147cp-7
+expect_position 0x1.8fd3853e30fcdp-4 0x1.6c07e643ceaa0p+0 0x1.122c512d4084fp-6
+expect_position 0x1.87ca35964b3a6p-4 0x1.52938581fab0ap+0 0x1.9b285c4da7a88p-8
+expect_position 0x1.9f64aeb4caf69p-4 0x1.3e267292f8506p+0 0x1.6ef64d089995bp-8
+expect_tail 0x1.3700000000000p-58 0x1.6c07e643ceaa0p+0 0x1.c1074a9ea7dfdp-8
+expect_tail -0x1.3900000000000p-61 0x1.52938581fab0ap+0 -0x1.f0ebeb9fbadb6p-9
+expect_tail 0x1.7b544b77596c1p-8 0x1.3e267292f8506p+0 -0x1.bc8e81ecda2abp-9
+step
+driver 0x1.c5569e92d34d4p-4 0x1.79985b8befa84p-5 0x1.7e4b17e4b17e5p-7 0x0.0p+0 0x1.b783c3c6bf935p-4 0x0.0p+0 0x1.fd0b3b8c822fdp-1
+center 0x1.c5569e92d34d4p-4 0x0.0p+0 0x1.7e4b17e4b17e5p-7 0x0.0p+0 0x1.b783c3c6bf935p-4 0x0.0p+0 0x1.fd0b3b8c822fdp-1
+expect_rotation 0x1.a64413b8425afp-7 -0x1.8c3d636b0ffcep-59 -0x1.292e0a904bfdbp-55 0x1.fff51dd056a3dp-1
+expect_rotation 0x1.63c97e55a7a60p-5 -0x1.fff733f26e9a2p-58 0x1.3ee9457282e80p-54 0x1.ff8452f351e9cp-1
+expect_rotation -0x1.2626dce459d14p-4 0x0.0p+0 0x1.41b1dec7ede1ep-5 0x1.fe4835f204867p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.c5569e92d34d4p-4 0x1.8bccc2dc5f7d4p+0 0x1.7e4b17e4b17e5p-7
+expect_position 0x1.cb5f4df40d772p-4 0x1.6d0629f4269f0p+0 0x1.2da8dfcc3f368p-6
+expect_position 0x1.c18bfe8ed6b2bp-4 0x1.53961cc06dbcfp+0 0x1.e6d1235f3aa60p-8
+expect_position 0x1.dccb967bda10fp-4 0x1.3f2de613f3fc7p+0 0x1.17d7660687c1cp-7
+expect_tail -0x1.1f40000000000p-57 0x1.6d0629f4269efp+0 0x1.c478b5cb05dd5p-8
+expect_tail 0x1.5c00000000000p-62 0x1.53961cc06dbcfp+0 -0x1.1c5125c7b9f1ap-8
+expect_tail 0x1.9a634253c718dp-8 0x1.3f2de613f3fc7p+0 -0x1.e06cbaab5f13dp-10
+step
+driver 0x1.fcd821874a69dp-4 0x1.8ec725acaa4e1p-5 0x1.b4e81b4e81b4fp-7 0x0.0p+0 0x1.f28f03c1c4ba6p-4 0x0.0p+0 0x1.fc316fc202adcp-1
+center 0x1.fcd821874a69dp-4 0x0.0p+0 0x1.b4e81b4e81b4fp-7 0x0.0p+0 0x1.f28f03c1c4ba6p-4 0x0.0p+0 0x1.fc316fc202adcp-1
+expect_rotation 0x1.93e79a7c1a778p-7 -0x1.432bcd6abdd60p-56 -0x1.e4c1b4201cc11p-53 0x1.fff60adb2e7eep-1
+expect_rotation 0x1.880ba0ff41f8fp-5 -0x1.9ddf5969d7fc7p-55 0x1.01ceb6ca24dcap-51 0x1.ff69d111d8d6bp-1
+expect_rotation -0x1.53b41eb76a21fp-4 0x0.0p+0 0x1.4fee3fc7f3560p-5 0x1.fdcdd078932e8p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.fcd821874a69dp-4 0x1.8c76392d65527p+0 0x1.b4e81b4e81b4fp-7
+expect_position 0x1.01e7c4831e0a5p-3 0x1.6db0235bd26c1p+0 0x1.4a5c8a931d4d0p-6
+expect_position 0x1.f7ec4d0f1b15ap-4 0x1.5445fc1a1f34cp+0 0x1.16cc74ff0de93p-7
+expect_position 0x1.0ac3151c8ba1bp-3 0x1.3fe2296c38836p+0 0x1.57d967ffa1e76p-7
+expect_tail -0x1.d490000000000p-55 0x1.6db0235bd26c2p+0 0x1.cd4d23d3c22e2p-8
+expect_tail -0x1.5400000000000p-58 0x1.5445fc1a1f34cp+0 -0x1.45df30da7097fp-8
+expect_tail 0x1.ac259ed2d6230p-8 0x1.3fe2296c38836p+0 -0x1.54bfb8331ec44p-10
+step
+driver 0x1.1863f7740e676p-3 0x1.98caaffe9cfffp-5 0x1.eb851eb851eb8p-7 0x0.0p+0 0x1.1611f98d2c10dp-3 0x0.0p+0 0x1.fb42350fc6d9cp-1
+center 0x1.1863f7740e676p-3 0x0.0p+0 0x1.eb851eb851eb8p-7 0x0.0p+0 0x1.1611f98d2c10dp-3 0x0.0p+0 0x1.fb42350fc6d9cp-1
+expect_rotation 0x1.7a9e16b187518p-7 -0x1.2302c42be2b25p-55 -0x1.b4842641d40b9p-52 0x1.fff7400fe9b48p-1
+expect_rotation 0x1.af0b32d738ee0p-5 -0x1.71cc5a4eb8019p-54 0x1.ccb4b9ec97d9fp-51 0x1.ff4a6e20ae3f7p-1
+expect_rotation -0x1.6b6fe590a8cf7p-4 0x0.0p+0 0x1.562aa22c1d478p-5 0x1.fd882e26eaf6ap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.1863f7740e676p-3 0x1.8cc6557ff4e80p+0 0x1.eb851eb851eb8p-7
+expect_position 0x1.1c5effb718077p-3 0x1.6e00f85cbb893p+0 0x1.67c2d0c576304p-6
+expect_position 0x1.1550efbde11e4p-3 0x1.549d5048ad231p+0 0x1.3b6d509105e9dp-7
+expect_position 0x1.249ea84bcb6ecp-3 0x1.403b0d0646b41p+0 0x1.7df476f37b546p-7
+expect_tail -0x1.a5f0000000000p-54 0x1.6e00f85cbb893p+0 0x1.d975f229b676fp-8
+expect_tail -0x1.1f80000000000p-58 0x1.549d5048ad231p+0 -0x1.6dab194059997p-8
+expect_tail 0x1.b3dca97577ce5p-8 0x1.403b0d0646b41p+0 -0x1.a710a2a37c780p-10
+step
+driver 0x1.3064620296567p-3 0x1.975b2dd938639p-5 0x1.1111111111111p-6 0x0.0p+0 0x1.320c9e9dfed21p-3 0x0.0p+0 0x1.fa4033e5ee937p-1
+center 0x1.3064620296567p-3 0x0.0p+0 0x1.1111111111111p-6 0x0.0p+0 0x1.320c9e9dfed21p-3 0x0.0p+0 0x1.fa4033e5ee937p-1
+expect_rotation 0x1.5d775105c75f1p-7 -0x1.2ab9508cc3e14p-55 -0x1.c015f8d325d1fp-52 0x1.fff88bb7f1b6cp-1
+expect_rotation 0x1.d4578d399369dp-5 -0x1.3cc311c92ada4p-54 0x1.8aa1bb5f2b479p-51 0x1.ff299f0fdf81bp-1
+expect_rotation -0x1.6fe75680d2d16p-4 0x0.0p+0 0x1.56f031a7a5032p-5 0x1.fd7ad6c133e03p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.3064620296567p-3 0x1.8cbad96ec9c32p+0 0x1.1111111111111p-6
+expect_position 0x1.34e4db4ebcc67p-3 0x1.6df657287c965p+0 0x1.857e249e7c264p-6
+expect_position 0x1.2cb447a92328fp-3 0x1.549904bc8e381p+0 0x1.6361af04f1a4ep-7
+expect_position 0x1.3be5990f8851fp-3 0x1.403591015b6f8p+0 0x1.922a1ced9c29bp-7
+expect_tail -0x1.b120000000000p-54 0x1.6df657287c965p+0 0x1.e77a0bb49e6e1p-8
+expect_tail -0x1.30e0000000000p-55 0x1.549904bc8e381p+0 -0x1.8f56e3c902fa4p-8
+expect_tail 0x1.b4cce1d80ec4cp-8 0x1.403591015b6f8p+0 -0x1.4c8fe37a0842dp-9
+step
+driver 0x1.4642372d1e824p-3 0x1.8a82ea48342a7p-5 0x1.2c5f92c5f92c6p-6 0x0.0p+0 0x1.4d23a90ca4b6cp-3 0x0.0p+0 0x1.f92e48bbf9a56p-1
+center 0x1.4642372d1e824p-3 0x0.0p+0 0x1.2c5f92c5f92c6p-6 0x0.0p+0 0x1.4d23a90ca4b6cp-3 0x0.0p+0 0x1.f92e48bbf9a56p-1
+expect_rotation 0x1.3e86ee3fe33a8p-7 -0x1.48cf02f0f28adp-56 -0x1.ed3684696bd04p-53 0x1.fff9cea86d84ap-1
+expect_rotation 0x1.f599c247fbdf3p-5 -0x1.df8f5f601394cp-57 0x1.2ab9abfc3c490p-53 0x1.ff0a10230eb39p-1
+expect_rotation -0x1.65d5dd36bd839p-4 0x0.0p+0 0x1.547c7e530625bp-5 0x1.fd9929ed70aacp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.4642372d1e824p-3 0x1.8c54175241a15p+0 0x1.2c5f92c5f92c6p-6
+expect_position 0x1.4b4c3e9f4aaa6p-3 0x1.6d90844fb19efp+0 0x1.a35096d6b2f7ap-6
+expect_position 0x1.41fed05d548f9p-3 0x1.5438dc348a060p+0 0x1.8f7daa42b9166p-7
+expect_position 0x1.5095be7ff0cb0p-3 0x1.3fd2df9dff29dp+0 0x1.9c8bd6b71918ap-7
+expect_tail -0x1.dcc0000000000p-55 0x1.6d90844fb19efp+0 0x1.f659b24b42fb2p-8
+expect_tail -0x1.3860000000000p-54 0x1.5438dc348a060p+0 -0x1.a900b94dc58a1p-8
+expect_tail 0x1.b1c7317eeb9cap-8 0x1.3fd2df9dff29dp+0 -0x1.f4d237fdcd621p-9
+step
+driver 0x1.59d6332b68b9fp-3 0x1.729dfe3e34470p-5 0x1.47ae147ae147cp-6 0x0.0p+0 0x1.674441ce1b7e3p-3 0x0.0p+0 0x1.f80f7ba7a3d96p-1
+center 0x1.59d6332b68b9fp-3 0x0.0p+0 0x1.47ae147ae147cp-6 0x0.0p+0 0x1.674441ce1b7e3p-3 0x0.0p+0 0x1.f80f7ba7a3d96p-1
+expect_rotation 0x1.1f31423ef2954p-7 -0x1.bb771e76a0143p-58 -0x1.4c9956d8f80f2p-54 0x1.fffaf73bb9f3dp-1
+expect_rotation 0x1.08f5670969dfep-4 0x1.07b9661532453p-55 -0x1.488e4141959bcp-52 0x1.feed7b582f361p-1
+expect_rotation -0x1.52aeb46ce8570p-4 0x0.0p+0 0x1.5091229e45fb2p-5 0x1.fdd01cc07e761p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.59d6332b68b9fp-3 0x1.8b94eff1f1a24p+0 0x1.47ae147ae147cp-6
+expect_position 0x1.5f6beff7a11bdp-3 0x1.6cd25695f47d6p+0 0x1.c112632a2d933p-6
+expect_position 0x1.550f926ab4650p-3 0x1.537f69c7b2074p+0 0x1.bfbee05e60e8bp-7
+expect_position 0x1.62b63829cb625p-3 0x1.3f170d9ff08adp+0 0x1.a4367c7ae2b62p-7
+expect_tail -0x1.4180000000000p-56 0x1.6cd25695f47d6p+0 0x1.02b4c4a841304p-7
+expect_tail -0x1.9da0000000000p-54 0x1.537f69c7b2074p+0 -0x1.ba75f18c148f4p-8
+expect_tail 0x1.acf72764f8af9p-8 0x1.3f170d9ff08adp+0 -0x1.5740d432b76f0p-8
+step
+driver 0x1.6afd2e30a249ep-3 0x1.5057bc3d6284cp-5 0x1.62fc962fc9630p-6 0x0.0p+0 0x1.805c8edda1f5bp-3 0x0.0p+0 0x1.f6e6f784ec803p-1
+center 0x1.6afd2e30a249ep-3 0x0.0p+0 0x1.62fc962fc9630p-6 0x0.0p+0 0x1.805c8edda1f5bp-3 0x0.0p+0 0x1.f6e6f784ec803p-1
+expect_rotation 0x1.0071f1350a4ddp-7 0x1.cf76645f3cb8cp-63 0x1.5b98cb476d8a9p-59 0x1.fffbfc6ba4508p-1
+expect_rotation 0x1.149b25813e0acp-4 0x1.799195e693d9ap-55 -0x1.d662f926c6cb6p-52 0x1.fed4c9ab1d6e0p-1
+expect_rotation -0x1.3b8b3dbf8c69fp-4 0x0.0p+0 0x1.4c64784dc8fecp-5 0x1.fe0e38e0bff3dp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.6afd2e30a249ep-3 0x1.8a82bde1eb142p+0 0x1.62fc962fc9630p-6
+expect_position 0x1.711edb5d4410fp-3 0x1.6bc120a918b70p+0 0x1.dea95eefc6c82p-6
+expect_position 0x1.65c6aa19b6fd4p-3 0x1.5271eb632d6dep+0 0x1.f3ae1a143996cp-7
+expect_position 0x1.725103724997cp-3 0x1.3e083ccc8e002p+0 0x1.aec1a2c4d4b7ep-7
+expect_tail 0x1.5000000000000p-61 0x1.6bc120a918b70p+0 0x1.0a184cfdabef7p-7
+expect_tail -0x1.7fe0000000000p-54 0x1.5271eb632d6dep+0 -0x1.c475c462a4c94p-8
+expect_tail 0x1.a7d8b7b037155p-8 0x1.3e083ccc8e002p+0 -0x1.b0a57f0741a42p-8
+step
+driver 0x1.79985b8befa84p-3 0x1.24a5e3f4a7454p-5 0x1.7e4b17e4b17e5p-6 0x0.0p+0 0x1.985bbc9aabef4p-3 0x0.0p+0 0x1.f5b800cbe5943p-1
+center 0x1.79985b8befa84p-3 0x0.0p+0 0x1.7e4b17e4b17e5p-6 0x0.0p+0 0x1.985bbc9aabef4p-3 0x0.0p+0 0x1.f5b800cbe5943p-1
+expect_rotation 0x1.c623bf71413c3p-8 0x1.0a369a10ed8bcp-57 0x1.8f51e71964519p-54 0x1.fffcda5ab6223p-1
+expect_rotation 0x1.1de134821aef3p-4 0x1.17a9207e64dbcp-54 -0x1.5c68e7a7e8ee1p-51 0x1.fec05d0513b1dp-1
+expect_rotation -0x1.2487845c220dap-4 0x0.0p+0 0x1.48a76574e514ap-5 0x1.fe4781bd63e0bp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.79985b8befa84p-3 0x1.89252f1fa53a3p+0 0x1.7e4b17e4b17e5p-6
+expect_position 0x1.80443d6d10b33p-3 0x1.6a64896ac89a1p+0 0x1.fc0288575ba0cp-6
+expect_position 0x1.7406622adb223p-3 0x1.51180e8e449d3p+0 0x1.1553f3132b352p-6
+expect_position 0x1.7f6e2e68eac25p-3 0x1.3cae3e1a227f0p+0 0x1.c00fc56221312p-7
+expect_tail 0x1.8200000000000p-56 0x1.6a64896ac89a1p+0 0x1.11273059d3b89p-7
+expect_tail -0x1.7980000000000p-54 0x1.51180e8e449d3p+0 -0x1.c82197c6875f5p-8
+expect_tail 0x1.a34361fd1fc76p-8 0x1.3cae3e1a227f0p+0 -0x1.fdbe4360fd774p-8
+step
+driver 0x1.858d80f69dd99p-3 0x1.e183807222a32p-6 0x1.999999999999ap-6 0x0.0p+0 0x1.af320489c2eb3p-3 0x0.0p+0 0x1.f485ec311eeb7p-1
+center 0x1.858d80f69dd99p-3 0x0.0p+0 0x1.999999999999ap-6 0x0.0p+0 0x1.af320489c2eb3p-3 0x0.0p+0 0x1.f485ec311eeb7p-1
+expect_rotation 0x1.8f944508b0ae4p-8 0x1.48482ecad6e83p-57 0x1.ec6c4630425c5p-54 0x1.fffd904eff0f4p-1
+expect_rotation 0x1.24f15952f58eep-4 0x1.bd6fd9614d93ep-55 -0x1.15782e4b0483dp-51 0x1.feb05a84101cep-1
+expect_rotation -0x1.107e0bcc32569p-4 0x0.0p+0 0x1.4597ef93d7f5fp-5 0x1.fe75d566f674cp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.858d80f69dd99p-3 0x1.87860e01c88a9p+0 0x1.999999999999ap-6
+expect_position 0x1.8cbfc45df2a2fp-3 0x1.68c653f6d2864p+0 0x1.0c86f59c0e4efp-5
+expect_position 0x1.7fb4511a9041cp-3 0x1.4f7ba7b75a28bp+0 0x1.3204ed56b0fb7p-6
+expect_position 0x1.8a10f8fd0734ap-3 0x1.3b128487b4680p+0 0x1.da652877a05b9p-7
+expect_tail 0x1.dc00000000000p-56 0x1.68c653f6d2864p+0 0x1.17b4ffbaf3ed7p-7
+expect_tail -0x1.d100000000000p-55 0x1.4f7ba7b75a28bp+0 -0x1.c6a12d5fbd2c8p-8
+expect_tail 0x1.9f81a2022c36fp-8 0x1.3b128487b4680p+0 -0x1.1c81ce5f85db9p-7
+step
+driver 0x1.8ec725acaa4e1p-3 0x1.6c3ec16a66b2fp-6 0x1.b4e81b4e81b4fp-6 0x0.0p+0 0x1.c4d0b1959ea3ep-3 0x0.0p+0 0x1.f354152d46d49p-1
+center 0x1.8ec725acaa4e1p-3 0x0.0p+0 0x1.b4e81b4e81b4fp-6 0x0.0p+0 0x1.c4d0b1959ea3ep-3 0x0.0p+0 0x1.f354152d46d49p-1
+expect_rotation 0x1.5eab6a18ca3c0p-8 0x1.fb97eddf6c37cp-57 0x1.7cb1f2679129ep-53 0x1.fffe1fa5f5c8ep-1
+expect_rotation 0x1.29e864873f9c0p-4 0x1.bf6b5484f77bep-55 -0x1.16b44c6aff3f6p-51 0x1.fea4dd45fd93cp-1
+expect_rotation -0x1.0109b56aa899ep-4 0x0.0p+0 0x1.431adae03e7b8p-5 0x1.fe977960df3e1p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.8ec725acaa4e1p-3 0x1.85b0fb05a99adp+0 0x1.b4e81b4e81b4fp-6
+expect_position 0x1.9679b271da8fap-3 0x1.66f218fbadc4dp+0 0x1.1ade474f379cap-5
+expect_position 0x1.88ba3a3ddd6ebp-3 0x1.4da860f8c634ep+0 0x1.4fa457fe21ce8p-6
+expect_position 0x1.9236d8e837351p-3 0x1.394029b3c09c2p+0 0x1.fea9104a01494p-7
+expect_tail 0x1.7000000000000p-55 0x1.66f218fbadc4dp+0 0x1.1d94dc6a802d4p-7
+expect_tail -0x1.de00000000000p-56 0x1.4da860f8c634ep+0 -0x1.c0f4226a5889fp-8
+expect_tail 0x1.9c6fcb91ca3d9p-8 0x1.394029b3c09c2p+0 -0x1.2fef91a6305fep-7
+step
+driver 0x1.9534b8fb0fd59p-3 0x1.d98cb8e26f9b0p-7 0x1.d0369d0369d04p-6 0x0.0p+0 0x1.d92a21fa749d1p-3 0x0.0p+0 0x1.f225d487f50d5p-1
+center 0x1.9534b8fb0fd59p-3 0x0.0p+0 0x1.d0369d0369d04p-6 0x0.0p+0 0x1.d92a21fa749d1p-3 0x0.0p+0 0x1.f225d487f50d5p-1
+expect_rotation 0x1.34ea9c0a7adb4p-8 0x1.97973a6924bfcp-56 0x1.31b16bcedb8fdp-52 0x1.fffe8b3a19d13p-1
+expect_rotation 0x1.2cd101e89ffd7p-4 0x1.d9606280909cdp-55 -0x1.26df9ac35d392p-51 0x1.fe9e0b1f93613p-1
+expect_rotation -0x1.ed66fc5e8dd51p-5 0x0.0p+0 0x1.40d849f02b350p-5 0x1.fead4b273b136p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.9534b8fb0fd59p-3 0x1.83b31971c4df3p+0 0x1.d0369d0369d04p-6
+expect_position 0x1.9d5f0766a82ccp-3 0x1.64f4f35ad5c65p+0 0x1.28fff84a653a6p-5
+expect_position 0x1.8f069a5a7ecb6p-3 0x1.4bab627d4fc77p+0 0x1.6dfae44f21368p-6
+expect_position 0x1.97d805126b576p-3 0x1.3743d940ee383p+0 0x1.165c0b832b220p-6
+expect_tail 0x1.2780000000000p-54 0x1.64f4f35ad5c65p+0 0x1.22988b6938925p-7
+expect_tail 0x1.c600000000000p-57 0x1.4bab627d4fc77p+0 -0x1.b7e511b7633dep-8
+expect_tail 0x1.999ec4e5bc2bep-8 0x1.3743d940ee383p+0 -0x1.390cf588bbdc4p-7
+step
+driver 0x1.98caaffe9cfffp-3 0x1.9ab122f689310p-8 0x1.eb851eb851eb8p-6 0x0.0p+0 0x1.ec31c710d58e5p-3 0x0.0p+0 0x1.f0fe7700936d8p-1
+center 0x1.98caaffe9cfffp-3 0x0.0p+0 0x1.eb851eb851eb8p-6 0x0.0p+0 0x1.ec31c710d58e5p-3 0x0.0p+0 0x1.f0fe7700936d8p-1
+expect_rotation 0x1.13d1e4b7625c1p-8 0x1.c1a8be5ef774ep-57 0x1.513e8ec73997ap-53 0x1.fffed6d30c486p-1
+expect_rotation 0x1.2da81ca34fb30p-4 0x1.5f88fa82bf323p-58 -0x1.b5f400926a5c1p-55 0x1.fe9c0f850ca3bp-1
+expect_rotation -0x1.e26bc445d9ad6p-5 0x0.0p+0 0x1.3e5865eb60952p-5 0x1.feb9595ec04b6p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.98caaffe9cfffp-3 0x1.819ab122f6893p+0 0x1.eb851eb851eb8p-6
+expect_position 0x1.a161b22027c46p-3 0x1.62dd225a60cfbp+0 0x1.36e5497320979p-5
+expect_position 0x1.928ce2822f73ep-3 0x1.4992f54ce76c1p+0 0x1.8cdd5b9b9f160p-6
+expect_position 0x1.9ae907f61f195p-3 0x1.352b9402f267ap+0 0x1.31dabfd7d2bc8p-6
+expect_tail 0x1.4600000000000p-55 0x1.62dd225a60cfbp+0 0x1.2691feffb7348p-7
+expect_tail 0x1.00c0000000000p-54 0x1.4992f54ce76c1p+0 -0x1.ac12072776283p-8
+expect_tail 0x1.96776b8ecd276p-8 0x1.352b9402f267ap+0 -0x1.389effddafd3bp-7
+step
+driver 0x1.99829a5dea497p-3 -0x1.126fb05398fe9p-9 0x1.0369d0369d037p-5 0x0.0p+0 0x1.fddc23372afa0p-3 0x0.0p+0 0x1.efe1342f06b38p-1
+center 0x1.99829a5dea497p-3 0x0.0p+0 0x1.0369d0369d037p-5 0x0.0p+0 0x1.fddc23372afa0p-3 0x0.0p+0 0x1.efe1342f06b38p-1
+expect_rotation 0x1.f98ae5eb2d955p-9 0x1.669f9455c77cfp-58 0x1.0cf7af40559dbp-54 0x1.ffff066a708d5p-1
+expect_rotation 0x1.2c667c8c2ff93p-4 -0x1.a77183d5ad14cp-56 0x1.07c4f5ad040a8p-52 0x1.fe9f05f6eca89p-1
+expect_rotation -0x1.df8aff01752cfp-5 0x0.0p+0 0x1.3b1dcd4879a58p-5 0x1.febe0fd5db47ap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.99829a5dea497p-3 0x1.7f76c827d6338p+0 0x1.0369d0369d037p-5
+expect_position 0x1.a278c88ceabaap-3 0x1.60b9a3f4cca27p+0 0x1.448894a87c716p-5
+expect_position 0x1.9345741deb563p-3 0x1.476e20ff2d40cp+0 0x1.ac281b7f0a2e4p-6
+expect_position 0x1.9b5cdb1df4347p-3 0x1.33064ff8dd860p+0 0x1.5128ad00f0cf4p-6
+expect_tail 0x1.0400000000000p-56 0x1.60b9a3f4cca27p+0 0x1.2956820ece7d8p-7
+expect_tail 0x1.4180000000000p-54 0x1.476e20ff2d40cp+0 -0x1.9dff7f1e35738p-8
+expect_tail 0x1.925bb9f781df4p-8 0x1.33064ff8dd860p+0 -0x1.3000f2915393cp-7
+step
+driver 0x1.975b2dd938639p-3 -0x1.54a47bd01e0bdp-7 0x1.1111111111111p-5 0x0.0p+0 0x1.070f63106980bp-2 0x0.0p+0 0x1.eed125b4284c5p-1
+center 0x1.975b2dd938639p-3 0x0.0p+0 0x1.1111111111111p-5 0x0.0p+0 0x1.070f63106980bp-2 0x0.0p+0 0x1.eed125b4284c5p-1
+expect_rotation 0x1.e1d7ea5127652p-9 0x1.3e9f729d75098p-57 0x1.ddef2bec2f8e3p-54 0x1.ffff1d4488a41p-1
+expect_rotation 0x1.290c098fc4153p-4 -0x1.ff56d8545d56ep-57 0x1.3e8561c486754p-53 0x1.fea6debe95dccp-1
+expect_rotation -0x1.e2a831b431542p-5 0x0.0p+0 0x1.36bc067049f7dp-5 0x1.febdd03417397p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.975b2dd938639p-3 0x1.7d56b7085fc3fp+0 0x1.1111111111111p-5
+expect_position 0x1.a0a0c1558460bp-3 0x1.5e99ca047832ep+0 0x1.51e6050f0de82p-5
+expect_position 0x1.912d786966fc3p-3 0x1.454c4513bfae1p+0 0x1.cbba4e97e2c95p-6
+expect_position 0x1.9927260298d76p-3 0x1.30e382ab07aabp+0 0x1.737fdba0e941cp-6
+expect_tail 0x1.ce00000000000p-56 0x1.5e99ca047832ep+0 0x1.2ac2bf6e52b3dp-7
+expect_tail 0x1.41c0000000000p-54 0x1.454c4513bfae1p+0 -0x1.8e2d79845ebfbp-8
+expect_tail 0x1.8cc32f97546ddp-8 0x1.30e382ab07aabp+0 -0x1.20e4ad7ff2b02p-7
+step
+driver 0x1.9258489b73b33p-3 -0x1.2d91506ed540dp-6 0x1.1eb851eb851ebp-5 0x0.0p+0 0x1.0e7823ebe7012p-2 0x0.0p+0 0x1.edd13ed05ec3ap-1
+center 0x1.9258489b73b33p-3 0x0.0p+0 0x1.1eb851eb851ebp-5 0x0.0p+0 0x1.0e7823ebe7012p-2 0x0.0p+0 0x1.edd13ed05ec3ap-1
+expect_rotation 0x1.e217bce2cf97fp-9 0x1.fb96f2aac449fp-59 0x1.7cb1360013377p-55 0x1.ffff1d0874532p-1
+expect_rotation 0x1.23a9ef7a138f9p-4 -0x1.2f9e70b11178ep-56 0x1.7a41f9563dd5bp-53 0x1.feb3481d64721p-1
+expect_rotation -0x1.e98f03e99824fp-5 0x0.0p+0 0x1.30e898c4ae52cp-5 0x1.febac1774a5e2p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.9258489b73b33p-3 0x1.7b49babe44ab0p+0 0x1.1eb851eb851ebp-5
+expect_position 0x1.9bdba90c9f81dp-3 0x1.5c8ccd256676cp+0 0x1.5efc4869039a0p-5
+expect_position 0x1.8c46ae6f8ffccp-3 0x1.433caf2c79b9ep+0 0x1.eb7234f2f6e0ep-6
+expect_position 0x1.943e57d0d9974p-3 0x1.2ed2a399c79aep+0 0x1.98109f84f5624p-6
+expect_tail 0x1.7000000000000p-57 0x1.5c8ccd256676dp+0 0x1.2abeea8931051p-7
+expect_tail 0x1.a680000000000p-55 0x1.433caf2c79b9ep+0 -0x1.7d2889b9d3c4ap-8
+expect_tail 0x1.855084f87c370p-8 0x1.2ed2a399c79aep+0 -0x1.0d1f6dda222b2p-7
+step
+driver 0x1.8a82ea48342a7p-3 -0x1.a85e234bd8e82p-6 0x1.2c5f92c5f92c6p-5 0x0.0p+0 0x1.15242160ebf01p-2 0x0.0p+0 0x1.ece44474bc699p-1
+center 0x1.8a82ea48342a7p-3 0x0.0p+0 0x1.2c5f92c5f92c6p-5 0x0.0p+0 0x1.15242160ebf01p-2 0x0.0p+0 0x1.ece44474bc699p-1
+expect_rotation 0x1.fadaa83afe466p-9 -0x1.111b01688c57bp-58 -0x1.99a8821cd2839p-55 0x1.ffff051e7b95ap-1
+expect_rotation 0x1.1c69a12c8cac4p-4 -0x1.e769f3a815b69p-56 0x1.2f9e17a2f9b99p-52 0x1.fec3a3b9d3ec1p-1
+expect_rotation -0x1.f242a0d34cca8p-5 0x0.0p+0 0x1.2985d1ae20dc9p-5 0x1.feb6b2557043bp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.8a82ea48342a7p-3 0x1.795e8772d09c6p+0 0x1.2c5f92c5f92c6p-5
+expect_position 0x1.94314b6d84b77p-3 0x1.5aa16033ec358p+0 0x1.6bcd182e28bd9p-5
+expect_position 0x1.8497469b044fep-3 0x1.414e2ffc5f402p+0 0x1.05959b3fa6b87p-5
+expect_position 0x1.8c9d6da34220bp-3 0x1.2ce2b096c785dp+0 0x1.be0fba56168b4p-6
+expect_tail -0x1.8c00000000000p-57 0x1.5aa16033ec358p+0 0x1.294259984fda0p-7
+expect_tail 0x1.1f00000000000p-55 0x1.414e2ffc5f402p+0 -0x1.6b930e6728b02p-8
+expect_tail 0x1.7bdf4f6f8eb5fp-8 0x1.2ce2b096c785ep+0 -0x1.ed05135172a2ap-8
+step
+driver 0x1.7fe923d3322c0p-3 -0x1.0ba41dc778dc3p-5 0x1.3a06d3a06d3a0p-5 0x0.0p+0 0x1.1b0fa67dc929dp-2 0x0.0p+0 0x1.ec0cc5e110855p-1
+center 0x1.7fe923d3322c0p-3 0x0.0p+0 0x1.3a06d3a06d3a0p-5 0x0.0p+0 0x1.1b0fa67dc929dp-2 0x0.0p+0 0x1.ec0cc5e110855p-1
+expect_rotation 0x1.15c5d714a5ea8p-8 -0x1.0e58e5c40f6c0p-56 -0x1.958558a61721fp-53 0x1.fffed299eaf24p-1
+expect_rotation 0x1.138f80f6b0ebbp-4 -0x1.bf7e17b316111p-55 0x1.16bffc646a8d4p-51 0x1.fed70c4359974p-1
+expect_rotation -0x1.fb2d498efa9d8p-5 0x0.0p+0 0x1.20a6b1e0081d7p-5 0x1.feb302bdfff08p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.7fe923d3322c0p-3 0x1.77a2df11c4392p+0 0x1.3a06d3a06d3a0p-5
+expect_position 0x1.89af49028ec40p-3 0x1.58e5474cfde56p+0 0x1.785d80ca2dcf2p-5
+expect_position 0x1.7a29db4ce61e2p-3 0x1.3f8eb16334705p+0 0x1.155efc3ddd09cp-5
+expect_position 0x1.82454bbd5abdbp-3 0x1.2b21b9a946db6p+0 0x1.e4bfd2130fda0p-6
+expect_tail -0x1.8800000000000p-55 0x1.58e5474cfde56p+0 0x1.2655f63c2444ep-7
+expect_tail 0x1.8000000000000p-56 0x1.3f8eb16334705p+0 -0x1.5a24df9fd8dabp-8
+expect_tail 0x1.7088ea3edcb9dp-8 0x1.2b21b9a946db6p+0 -0x1.bd7da253e91d8p-8
+step
+driver 0x1.729dfe3e34470p-3 -0x1.3b9a2b5e2bcbcp-5 0x1.47ae147ae147cp-5 0x0.0p+0 0x1.203778ae0bc9ep-2 0x0.0p+0 0x1.eb4d15df537bcp-1
+center 0x1.729dfe3e34470p-3 0x0.0p+0 0x1.47ae147ae147cp-5 0x0.0p+0 0x1.203778ae0bc9ep-2 0x0.0p+0 0x1.eb4d15df537bcp-1
+expect_rotation 0x1.39318238cb9e1p-8 -0x1.c9efaefb9273bp-56 -0x1.5773c33cadd6cp-52 0x1.fffe80d5569dep-1
+expect_rotation 0x1.0978c5f35fb77p-4 -0x1.679f5189597d3p-54 0x1.c0074b849690fp-51 0x1.feec6a929be75p-1
+expect_rotation -0x1.019956256c79cp-4 0x0.0p+0 0x1.168c16ccc4bd3p-5 0x1.feb097c5283f1p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.729dfe3e34470p-3 0x1.76232ea50ea1ap+0 0x1.47ae147ae147cp-5
+expect_position 0x1.7c691293008a1p-3 0x1.5764f527013aep+0 0x1.84b5d717b4aa6p-5
+expect_position 0x1.6d0d8bc57cbf1p-3 0x1.3e0ad0ccba67bp+0 0x1.2501211046cf2p-5
+expect_position 0x1.753da13d12d94p-3 0x1.299c7744648d1p+0 0x1.05bbd4584e886p-5
+expect_tail -0x1.4c00000000000p-54 0x1.5764f527013aep+0 0x1.22150ea37aefap-7
+expect_tail 0x1.af00000000000p-56 0x1.3e0ad0ccba67bp+0 -0x1.49a1cce094c89p-8
+expect_tail 0x1.63a0c984545aep-8 0x1.299c7744648d1p+0 -0x1.8ea1ccde162f4p-8
+step
+driver 0x1.62b9586ad0a21p-3 -0x1.62b9586ad0a24p-5 0x1.5555555555556p-5 0x0.0p+0 0x1.2498d438795bbp-2 0x0.0p+0 0x1.eaa744aad44efp-1
+center 0x1.62b9586ad0a21p-3 0x0.0p+0 0x1.5555555555556p-5 0x0.0p+0 0x1.2498d438795bbp-2 0x0.0p+0 0x1.eaa744aad44efp-1
+expect_rotation 0x1.663bd58ee7dc0p-8 -0x1.03a8b79c6c335p-55 -0x1.857d136aa24cep-52 0x1.fffe0ab3a34f3p-1
+expect_rotation 0x1.fd2a1dcf942a9p-5 -0x1.73a558066dff0p-54 0x1.cf01fe35f20d0p-51 0x1.ff0295288b135p-1
+expect_rotation -0x1.04d55718dc26ep-4 0x0.0p+0 0x1.0b9beb7177dd1p-5 0x1.feafdff9409ccp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.62b9586ad0a21p-3 0x1.74ea353ca97afp+0 0x1.5555555555556p-5
+expect_position 0x1.6c77c60c4da0bp-3 0x1.562b317f95262p+0 0x1.90e1580b421a0p-5
+expect_position 0x1.5d5633865e30bp-3 0x1.3ccd815d524fep+0 0x1.346913045e303p-5
+expect_position 0x1.65955b4fe6a1cp-3 0x1.285dec6c4443fp+0 0x1.18d320351afccp-5
+expect_tail -0x1.7880000000000p-54 0x1.562b317f95262p+0 0x1.1cac4a96a7e24p-7
+expect_tail 0x1.4000000000000p-56 0x1.3ccd815d524fep+0 -0x1.3ac9206cdac10p-8
+expect_tail 0x1.55a9430c66334p-8 0x1.285dec6c4443fp+0 -0x1.62e99dedd5b01p-8
+step
+driver 0x1.5057bc3d6284cp-3 -0x1.7fe923d3322c0p-5 0x1.62fc962fc9630p-5 0x0.0p+0 0x1.283168df1709dp-2 0x0.0p+0 0x1.ea1d1a8f96488p-1
+center 0x1.5057bc3d6284cp-3 0x0.0p+0 0x1.62fc962fc9630p-5 0x0.0p+0 0x1.283168df1709dp-2 0x0.0p+0 0x1.ea1d1a8f96488p-1
+expect_rotation 0x1.9af7a85717be7p-8 -0x1.7c01e9aadf209p-56 -0x1.1d016f4027586p-52 0x1.fffd6c4020217p-1
+expect_rotation 0x1.e6b9b379b8fb6p-5 -0x1.0bc60fe141b46p-54 0x1.4d99c2fd93d61p-51 0x1.ff18723cacfc6p-1
+expect_rotation -0x1.07263d5bda4b4p-4 0x0.0p+0 0x1.0053eb153b9a5p-5 0x1.feb0e8c457c04p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.5057bc3d6284cp-3 0x1.7400b6e1666eap+0 0x1.62fc962fc9630p-5
+expect_position 0x1.59f9ebfeb47f1p-3 0x1.5540cb2fe03d0p+0 0x1.9ced7b8018f13p-5
+expect_position 0x1.4b1cae5972e4ep-3 0x1.3bdfb9925df8fp+0 0x1.4386d5f0f033cp-5
+expect_position 0x1.5362b7122490ap-3 0x1.276f165da20e0p+0 0x1.2b6add296a5c8p-5
+expect_tail -0x1.1380000000000p-54 0x1.5540cb2fe03d0p+0 0x1.1656cfd82c7cep-7
+expect_tail 0x1.5000000000000p-60 0x1.3bdfb9925df8fp+0 -0x1.2e41cfdefb624p-8
+expect_tail 0x1.4742c341a42b7p-8 0x1.276f165da20e0p+0 -0x1.3c3e4f4969574p-8
+step
+driver 0x1.3b9a2b5e2bcbcp-3 -0x1.9258489b73b33p-5 0x1.70a3d70a3d70bp-5 0x0.0p+0 0x1.2aff56c40566ap-2 0x0.0p+0 0x1.e9b0134c66b4dp-1
+center 0x1.3b9a2b5e2bcbcp-3 0x0.0p+0 0x1.70a3d70a3d70bp-5 0x0.0p+0 0x1.2aff56c40566ap-2 0x0.0p+0 0x1.e9b0134c66b4dp-1
+expect_rotation 0x1.d523668463433p-8 -0x1.a8d6a611f48fap-56 -0x1.3ea0fc8d776bbp-52 0x1.fffca44273a55p-1
+expect_rotation 0x1.d08d4be05a9c0p-5 -0x1.efa3320e98be9p-55 0x1.34bd7b174ab63p-51 0x1.ff2d146de865fp-1
+expect_rotation -0x1.08893ff88b860p-4 0x0.0p+0 0x1.ea743d9739e9fp-6 0x1.feb37e9776c81p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.3b9a2b5e2bcbcp-3 0x1.736d3dbb24626p+0 0x1.70a3d70a3d70bp-5
+expect_position 0x1.4513189f3255dp-3 0x1.54ac583838d58p+0 0x1.a8e90f3024946p-5
+expect_position 0x1.367f12beef3c4p-3 0x1.3b482fab879cfp+0 0x1.524f110612968p-5
+expect_position 0x1.3ec30701a53e7p-3 0x1.26d6ab966afccp+0 0x1.3d56a95f2333ep-5
+expect_tail -0x1.3400000000000p-54 0x1.54ac583838d58p+0 0x1.0f59ec85d643ep-7
+expect_tail -0x1.5300000000000p-56 0x1.3b482fab879cfp+0 -0x1.2487bda1da300p-8
+expect_tail 0x1.391825483bb50p-8 0x1.26d6ab966afccp+0 -0x1.1bf5670887bc5p-8
+step
+driver 0x1.24a5e3f4a7454p-3 -0x1.99829a5dea497p-5 0x1.7e4b17e4b17e5p-5 0x0.0p+0 0x1.2d012bb219dd0p-2 0x0.0p+0 0x1.e9615a406030fp-1
+center 0x1.24a5e3f4a7454p-3 0x0.0p+0 0x1.7e4b17e4b17e5p-5 0x0.0p+0 0x1.2d012bb219dd0p-2 0x0.0p+0 0x1.e9615a406030fp-1
+expect_rotation 0x1.092a5a6675dc4p-7 -0x1.1b752273dea7cp-56 -0x1.a92fb3adcdfbbp-53 0x1.fffbb5588c982p-1
+expect_rotation 0x1.bb7978f93c04bp-5 -0x1.ffaf3fb19585ep-56 0x1.3ebc7330ac117p-52 0x1.ff3fcc841a68bp-1
+expect_rotation -0x1.090f9fe6dad63p-4 0x0.0p+0 0x1.d59b19b65fe12p-6 0x1.feb74e093c049p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.24a5e3f4a7454p-3 0x1.7333eb2d10adbp+0 0x1.7e4b17e4b17e5p-5
+expect_position 0x1.2deb76be5fd7ap-3 0x1.547205b936478p+0 0x1.b4e337a48502fp-5
+expect_position 0x1.1fa0cb9fd1fedp-3 0x1.3b0b277d8444bp+0 0x1.60bc2b895398cp-5
+expect_position 0x1.27da41cdf61e7p-3 0x1.2698ec247ab5bp+0 0x1.4e793db586fffp-5
+expect_tail -0x1.9b00000000000p-55 0x1.547205b936478p+0 0x1.07ffdcc10e1adp-7
+expect_tail -0x1.0980000000000p-55 0x1.3b0b277d8444bp+0 -0x1.1dde38a648d26p-8
+expect_tail 0x1.2bcb471e5e526p-8 0x1.2698ec247ab5bp+0 -0x1.02d2ddc565d2cp-8
+step
+driver 0x1.0ba41dc778dc7p-3 -0x1.9534b8fb0fd59p-5 0x1.8bf258bf258c0p-5 0x0.0p+0 0x1.2e35e0e38646cp-2 0x0.0p+0 0x1.e931c76ad4b5cp-1
+center 0x1.0ba41dc778dc7p-3 0x0.0p+0 0x1.8bf258bf258c0p-5 0x0.0p+0 0x1.2e35e0e38646cp-2 0x0.0p+0 0x1.e931c76ad4b5cp-1
+expect_rotation 0x1.2812ba394da1cp-7 -0x1.e00504268d06fp-59 -0x1.6803c31ce9c53p-55 0x1.fffaa64b97d45p-1
+expect_rotation 0x1.a82abe1724171p-5 -0x1.ffbdcbfa7cb4cp-59 0x1.3ec5831aa03a1p-55 0x1.ff502e68be01dp-1
+expect_rotation -0x1.08d44f7835fb6p-4 0x0.0p+0 0x1.c2f2ddcfc533bp-6 0x1.febbfd3aa0075p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.0ba41dc778dc7p-3 0x1.73565a3827815p+0 0x1.8bf258bf258c0p-5
+expect_position 0x1.14af45739cc86p-3 0x1.5493795b3f66bp+0 0x1.c0ea78621f489p-5
+expect_position 0x1.06aa7f5cd6fa7p-3 0x1.3b2a53601b484p+0 0x1.6ece9e23b45c6p-5
+expect_position 0x1.0ed26ce0be02ap-3 0x1.26b784ae35e08p+0 0x1.5ec46590d70d8p-5
+expect_tail -0x1.5c00000000000p-57 0x1.5493795b3f66bp+0 0x1.00926425b3bd3p-7
+expect_tail -0x1.1900000000000p-56 0x1.3b2a53601b484p+0 -0x1.1a4ab896e01ecp-8
+expect_tail 0x1.1fe4cb5108e0ep-8 0x1.26b784ae35e08p+0 -0x1.e2231d04521f7p-9
+step
+driver 0x1.e183807222a32p-4 -0x1.858d80f69dd9ap-5 0x1.999999999999ap-5 0x0.0p+0 0x1.2e9cd95baba33p-2 0x0.0p+0 0x1.e921dd42f09bap-1
+center 0x1.e183807222a32p-4 0x0.0p+0 0x1.999999999999ap-5 0x0.0p+0 0x1.2e9cd95baba33p-2 0x0.0p+0 0x1.e921dd42f09bap-1
+expect_rotation 0x1.462e15cfa9e42p-7 0x1.c9f4273a7d7dap-59 0x1.57771d6bde1e4p-55 0x1.fff9818fd5afep-1
+expect_rotation 0x1.971d0c4a5d570p-5 0x1.dfce8d17e5d4fp-58 -0x1.2ae106d7627b9p-54 0x1.ff5e0b0a661c5p-1
+expect_rotation -0x1.07f6149b7191cp-4 0x0.0p+0 0x1.b3195c3e521eep-6 0x1.fec13945689bfp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.e183807222a32p-4 0x1.73d393f84b113p+0 0x1.999999999999ap-5
+expect_position 0x1.f31ca3a5388c1p-4 0x1.550fc51b742cfp+0 0x1.cd0be1e7e13c7p-5
+expect_position 0x1.d79378def15cdp-4 0x1.3ba4c8f42e69ep+0 0x1.7c8c678e8cd6dp-5
+expect_position 0x1.e7b5de4b95e02p-4 0x1.273184e2bb2d3p+0 0x1.6e383019ace79p-5
+expect_tail 0x1.4c00000000000p-57 0x1.550fc51b742cfp+0 0x1.f2abe59f14654p-8
+expect_tail 0x1.d000000000000p-59 0x1.3ba4c8f42e69ep+0 -0x1.1998eed955f67p-8
+expect_tail 0x1.15c941abf08f9p-8 0x1.273184e2bb2d3p+0 -0x1.cce3b7225f2bdp-9
+step
+driver 0x1.a85e234bd8e8cp-4 -0x1.6afd2e30a24a0p-5 0x1.a740da740da74p-5 0x0.0p+0 0x1.2e35e0e38646cp-2 0x0.0p+0 0x1.e931c76ad4b5cp-1
+center 0x1.a85e234bd8e8cp-4 0x0.0p+0 0x1.a740da740da74p-5 0x0.0p+0 0x1.2e35e0e38646cp-2 0x0.0p+0 0x1.e931c76ad4b5cp-1
+expect_rotation 0x1.628584cad5b57p-7 0x1.b3e3387fbbba4p-59 0x1.46ea6a5fcccbbp-55 0x1.fff8541b25f34p-1
+expect_rotation 0x1.889b0599e2688p-5 0x1.7fe15d51aa2a1p-59 -0x1.de3ff5c6d4fbap-56 0x1.ff6963112c378p-1
+expect_rotation -0x1.0695c4309a389p-4 0x0.0p+0 0x1.a66cf6a57f7edp-6 0x1.fec6b88c22918p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.a85e234bd8e8cp-4 0x1.74a8168e7aedbp+0 0x1.a740da740da74p-5
+expect_position 0x1.b976e992186aep-4 0x1.55e36dde79ce4p+0 0x1.d9527bef0ae3ep-5
+expect_position 0x1.9e60dff4d3fb6p-4 0x1.3c7709aa221a8p+0 0x1.89ffc3afaa5dep-5
+expect_position 0x1.ae4fa622b2540p-4 0x1.2803692c09d8dp+0 0x1.7ce13754bfc06p-5
+expect_tail 0x1.3c00000000000p-57 0x1.55e36dde79ce4p+0 0x1.e50bd2f1c9466p-8
+expect_tail 0x1.d400000000000p-57 0x1.3c7709aa221a8p+0 -0x1.1b6725fd86772p-8
+expect_tail 0x1.0db4cb9291413p-8 0x1.2803692c09d8dp+0 -0x1.c49d22a0968bep-9
+step
+driver 0x1.6c3ec16a66b2fp-4 -0x1.4642372d1e827p-5 0x1.b4e81b4e81b4fp-5 0x0.0p+0 0x1.2d012bb219dd0p-2 0x0.0p+0 0x1.e9615a406030fp-1
+center 0x1.6c3ec16a66b2fp-4 0x0.0p+0 0x1.b4e81b4e81b4fp-5 0x0.0p+0 0x1.2d012bb219dd0p-2 0x0.0p+0 0x1.e9615a406030fp-1
+expect_rotation 0x1.7c516171e9bf4p-7 0x1.cf7ac02096899p-59 0x1.5b9c101870e73p-55 0x1.fff72be5b7040p-1
+expect_rotation 0x1.7cc408b5da61fp-5 -0x1.3fecbb030c326p-59 0x1.8e926eb08b1c1p-56 0x1.ff7256c30a704p-1
+expect_rotation -0x1.04d707ea41339p-4 0x0.0p+0 0x1.9d0fa9aa0df4cp-6 0x1.fecc36474ba2ap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.6c3ec16a66b2fp-4 0x1.75cdee46970bfp+0 0x1.b4e81b4e81b4fp-5
+expect_position 0x1.7cd835447ff63p-4 0x1.57088491b78dbp+0 0x1.e5c6f6c47d963p-5
+expect_position 0x1.62286aa0bac82p-4 0x1.3d9b1e4b445f3p+0 0x1.97356a66020d8p-5
+expect_position 0x1.71e1f7df678c5p-4 0x1.292736d53020fp+0 0x1.8ad5fe0e6c852p-5
+expect_tail 0x1.5000000000000p-57 0x1.57088491b78dcp+0 0x1.d8a4a5016d116p-8
+expect_tail 0x1.5900000000000p-56 0x1.3d9b1e4b445f3p+0 -0x1.1f3824b0a48e1p-8
+expect_tail 0x1.07bd066b9f865p-8 0x1.292736d53020fp+0 -0x1.c76f08f186f0cp-9
+step
+driver 0x1.2d91506ed5411p-4 -0x1.1863f7740e673p-5 0x1.c28f5c28f5c2ap-5 0x0.0p+0 0x1.2aff56c405669p-2 0x0.0p+0 0x1.e9b0134c66b4ep-1
+center 0x1.2d91506ed5411p-4 0x0.0p+0 0x1.c28f5c28f5c2ap-5 0x0.0p+0 0x1.2aff56c405669p-2 0x0.0p+0 0x1.e9b0134c66b4ep-1
+expect_rotation 0x1.92fc69cbd0316p-7 0x1.19668d270c11fp-59 0x1.a619d3ba921aep-56 0x1.fff616709b22fp-1
+expect_rotation 0x1.7396cb8a330e3p-5 -0x1.0ff3d881a62fdp-57 0x1.52ce87e8ddb0dp-54 0x1.ff79169f05000p-1
+expect_rotation -0x1.02e1b05274c6cp-4 0x0.0p+0 0x1.96f1d84ee4a0ep-6 0x1.fed16ca9bc19ap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.2d91506ed5411p-4 0x1.773ce0445f8ccp+0 0x1.c28f5c28f5c2ap-5
+expect_position 0x1.3dafacd00b56cp-4 0x1.5876d112f38eep+0 0x1.f26fa243d7146p-5
+expect_position 0x1.235b2759c274bp-4 0x1.3f08c44aee17cp+0 0x1.a43aae62ce974p-5
+expect_position 0x1.32e2a600c6bd6p-4 0x1.2a94a96a0ce55p+0 0x1.9833958ea530cp-5
+expect_tail 0x1.9800000000000p-58 0x1.5876d112f38eep+0 0x1.cdbe3cbad76f8p-8
+expect_tail 0x1.9800000000000p-56 0x1.3f08c44aee17cp+0 -0x1.2486d3d3a401fp-8
+expect_tail 0x1.03d7e80883c92p-8 0x1.2a94a96a0ce55p+0 -0x1.d320bd50c83fap-9
+step
+driver 0x1.d98cb8e26f9b0p-5 -0x1.c5569e92d34d5p-6 0x1.d0369d0369d04p-5 0x0.0p+0 0x1.283168df1709dp-2 0x0.0p+0 0x1.ea1d1a8f96488p-1
+center 0x1.d98cb8e26f9b0p-5 0x0.0p+0 0x1.d0369d0369d04p-5 0x0.0p+0 0x1.283168df1709dp-2 0x0.0p+0 0x1.ea1d1a8f96488p-1
+expect_rotation 0x1.a62163f60291ep-7 0x1.8d463b85d87e3p-61 0x1.29f4aca4625ebp-57 0x1.fff51f9a052d8p-1
+expect_rotation 0x1.6cfdbfd43d2c1p-5 -0x1.4ff4ce20fbb16p-57 0x1.a28b69fc2299cp-54 0x1.ff7dd6cf46e72p-1
+expect_rotation -0x1.00e1e655d93edp-4 0x0.0p+0 0x1.93e1a60d902f7p-6 0x1.fed611b9d3348p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.d98cb8e26f9b0p-5 0x1.78eaa585b4b2dp+0 0x1.d0369d0369d04p-5
+expect_position 0x1.f8e00109c217bp-5 0x1.5a240d92c0480p+0 0x1.ff509ea1a9ee9p-5
+expect_position 0x1.c4dcfef6b94e2p-5 0x1.40b5ab4047c8dp+0 0x1.b11bd16408fbcp-5
+expect_position 0x1.e397cf12f8423p-5 0x1.2c416fd341765p+0 0x1.a519e7eab6d1fp-5
+expect_tail 0x1.2000000000000p-59 0x1.5a240d92c0480p+0 0x1.c489642b307d0p-8
+expect_tail 0x1.1000000000000p-56 0x1.40b5ab4047c8dp+0 -0x1.2ad7f0cf41c4cp-8
+expect_tail 0x1.01e586356f54cp-8 0x1.2c416fd341765p+0 -0x1.e561cae310113p-9
+step
+driver 0x1.54a47bd01e0c4p-5 -0x1.4d32db404e240p-6 0x1.ddddddddddddfp-5 0x0.0p+0 0x1.2498d438795bbp-2 0x0.0p+0 0x1.eaa744aad44efp-1
+center 0x1.54a47bd01e0c4p-5 0x0.0p+0 0x1.ddddddddddddfp-5 0x0.0p+0 0x1.2498d438795bbp-2 0x0.0p+0 0x1.eaa744aad44efp-1
+expect_rotation 0x1.b584cac23a415p-7 -0x1.0e5e721ec1bfep-58 -0x1.958dab2e229fdp-55 0x1.fff450e35a7d2p-1
+expect_rotation 0x1.68daaa7d6629bp-5 -0x1.0ff8e63c7f973p-56 0x1.52d4d3ad8732ep-53 0x1.ff80c642d873ap-1
+expect_rotation -0x1.fe0cc9a547e48p-5 0x0.0p+0 0x1.939b6dde9a62cp-6 0x1.fed9d897b482ep-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.54a47bd01e0c4p-5 0x1.7acb3492fec77p+0 0x1.ddddddddddddfp-5
+expect_position 0x1.731d6f04feb12p-5 0x1.5c0430b25e631p+0 0x1.06361a501b94dp-4
+expect_position 0x1.3fb5c6fd39490p-5 0x1.4295c09605497p+0 0x1.bde2cd71d7896p-5
+expect_position 0x1.5e358811db97cp-5 0x1.2e21777887646p+0 0x1.b1a81d4aa45e8p-5
+expect_tail -0x1.8800000000000p-57 0x1.5c0430b25e631p+0 0x1.bd22d52e63930p-8
+expect_tail 0x1.4600000000000p-57 0x1.4295c09605497p+0 -0x1.31c6fd4ec497dp-8
+expect_tail 0x1.01ba976518142p-8 0x1.2e21777887646p+0 -0x1.fc0682dccbe26p-9
+step
+driver 0x1.9ab122f689310p-6 -0x1.9774194e33955p-7 0x1.eb851eb851eb8p-5 0x0.0p+0 0x1.203778ae0bc9fp-2 0x0.0p+0 0x1.eb4d15df537bcp-1
+center 0x1.9ab122f689310p-6 0x0.0p+0 0x1.eb851eb851eb8p-5 0x0.0p+0 0x1.203778ae0bc9fp-2 0x0.0p+0 0x1.eb4d15df537bcp-1
+expect_rotation 0x1.c10c51182c542p-7 -0x1.bef042dd84b00p-58 -0x1.4f3432262383fp-54 0x1.fff3b1294cabep-1
+expect_rotation 0x1.670f8fb8b41b9p-5 -0x1.0ff9c15e5575ep-56 0x1.52d5e4adecea5p-53 0x1.ff820957c9f88p-1
+expect_rotation -0x1.faf9b1b7c86a0p-5 0x0.0p+0 0x1.95d8637d6e419p-6 0x1.fedc7697f450dp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.9ab122f689310p-6 0x1.7cd117cd6398dp+0 0x1.eb851eb851eb8p-5
+expect_position 0x1.d60e0faf4ddd1p-6 0x1.5e09c43a295e1p+0 0x1.0ce1a052b94d6p-4
+expect_position 0x1.706ac7900aa51p-6 0x1.449b8736c23a6p+0 0x1.ca96b28b7310bp-5
+expect_position 0x1.ad36a88a89462p-6 0x1.3027436fe1b48p+0 0x1.bdf9916783788p-5
+expect_tail -0x1.4400000000000p-56 0x1.5e09c43a295e2p+0 0x1.b7974baa972aep-8
+expect_tail 0x1.7000000000000p-60 0x1.449b8736c23a6p+0 -0x1.390d06d4d17d1p-8
+expect_tail 0x1.0329ca4b86ce6p-8 0x1.3027436fe1b48p+0 -0x1.0a9cc0f1aabaep-8
+step
+driver 0x1.126fb05399005p-7 -0x1.123210068e138p-8 0x1.f92c5f92c5f94p-5 0x0.0p+0 0x1.1b0fa67dc929dp-2 0x0.0p+0 0x1.ec0cc5e110855p-1
+center 0x1.126fb05399005p-7 0x0.0p+0 0x1.f92c5f92c5f94p-5 0x0.0p+0 0x1.1b0fa67dc929dp-2 0x0.0p+0 0x1.ec0cc5e110855p-1
+expect_rotation 0x1.c8b5f0a33d85ep-7 -0x1.08da72b1eb4cep-57 -0x1.8d47ac0ae0f35p-54 0x1.fff344b4cfac5p-1
+expect_rotation 0x1.67840e76decb0p-5 -0x1.17f95906fbf52p-56 0x1.5cccd8b264ea4p-53 0x1.ff81b783f8449p-1
+expect_rotation -0x1.f8da859780df1p-5 0x0.0p+0 0x1.9a59689fcbe42p-6 0x1.feddaa3c1c2b0p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position 0x1.126fb05399005p-7 0x1.7eedcdeff971fp+0 0x1.f92c5f92c5f94p-5
+expect_position 0x1.863cb6ae05bc5p-7 0x1.602645f252655p+0 0x1.13aacef6930d6p-4
+expect_position 0x1.7a95980230f66p-8 0x1.46b878c296d83p+0 0x1.d73b97302ef87p-5
+expect_position 0x1.371a18c04dec6p-7 0x1.32444d6edc015p+0 0x1.ca23b356c1b3ap-5
+expect_tail -0x1.8000000000000p-56 0x1.602645f252655p+0 0x1.b3e7d13d83ebap-8
+expect_tail -0x1.6400000000000p-57 0x1.46b878c296d83p+0 -0x1.40815788ce54ep-8
+expect_tail 0x1.060ab2b77c123p-8 0x1.32444d6edc015p+0 -0x1.17ce5e02185d5p-8
+step
+driver -0x1.126fb05398fe9p-7 0x1.123210068e11cp-8 0x1.0369d0369d037p-4 0x0.0p+0 0x1.15242160ebf01p-2 0x0.0p+0 0x1.ece44474bc699p-1
+center -0x1.126fb05398fe9p-7 0x0.0p+0 0x1.0369d0369d037p-4 0x0.0p+0 0x1.15242160ebf01p-2 0x0.0p+0 0x1.ece44474bc699p-1
+expect_rotation 0x1.cc8fd90c4ce68p-7 -0x1.71b1129fec694p-58 -0x1.1544cdf7f14efp-54 0x1.fff30d8104377p-1
+expect_rotation 0x1.6a27304a1b1b7p-5 -0x1.5ff602e63d105p-58 0x1.b67bd6adb2a15p-55 0x1.ff7fdb402a63ep-1
+expect_rotation -0x1.f7eafc814c315p-5 0x0.0p+0 0x1.a0ed442c6ac6ep-6 0x1.fedd41e298e68p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.126fb05398fe9p-7 0x1.81123210068e1p+0 0x1.0369d0369d037p-4
+expect_position -0x1.42b11fd42eec8p-8 0x1.624a8fe4f12aap+0 0x1.1a9141b909055p-4
+expect_position -0x1.67eaa9b4e74f8p-7 0x1.48dd6dac11c62p+0 0x1.e3d3007ec5507p-5
+expect_position -0x1.da6749ed81debp-8 0x1.34696de1cfb21p+0 0x1.d634fcb8c706cp-5
+expect_tail -0x1.0c00000000000p-56 0x1.624a8fe4f12aap+0 0x1.b20d9de0bbe78p-8
+expect_tail -0x1.4f00000000000p-56 0x1.48dd6dac11c62p+0 -0x1.4815449eb1acep-8
+expect_tail 0x1.0a3dc47647a10p-8 0x1.34696de1cfb21p+0 -0x1.252bbd5151396p-8
+step
+driver -0x1.9ab122f689302p-6 0x1.9774194e33948p-7 0x1.0a3d70a3d70a4p-4 0x0.0p+0 0x1.0e7823ebe7012p-2 0x0.0p+0 0x1.edd13ed05ec3ap-1
+center -0x1.9ab122f689302p-6 0x0.0p+0 0x1.0a3d70a3d70a4p-4 0x0.0p+0 0x1.0e7823ebe7012p-2 0x0.0p+0 0x1.edd13ed05ec3ap-1
+expect_rotation 0x1.ccb2171a86639p-7 -0x1.4b11344fe8fe8p-60 -0x1.f099ce77dd7dcp-57 0x1.fff30b940f730p-1
+expect_rotation 0x1.6eee58b5c1190p-5 0x1.4ff3ad2c42abbp-57 -0x1.a28a01fea836bp-54 0x1.ff7c7380d5fecp-1
+expect_rotation -0x1.f84be3372e1adp-5 0x0.0p+0 0x1.a97269bba1dc8p-6 0x1.fedb20b1c76fap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.9ab122f689302p-6 0x1.832ee8329c673p+0 0x1.0a3d70a3d70a4p-4
+expect_position -0x1.63699eece8eafp-6 0x1.6467451f49725p+0 0x1.219464cae8a15p-4
+expect_position -0x1.c576ec2912f5ap-6 0x1.4afb09762ed19p+0 0x1.f05c98acfb808p-5
+expect_position -0x1.874b52f11340bp-6 0x1.3687484d3ea65p+0 0x1.e234fb5eb1f5fp-5
+expect_tail -0x1.e000000000000p-59 0x1.6467451f49725p+0 0x1.b1fd258f73adap-8
+expect_tail -0x1.ad00000000000p-56 0x1.4afb09762ed19p+0 -0x1.4fcce8d62e656p-8
+expect_tail 0x1.0fad78e999d31p-8 0x1.3687484d3ea65p+0 -0x1.3289029b293fap-8
+step
+driver -0x1.54a47bd01e0bdp-5 0x1.4d32db404e23ap-6 0x1.1111111111111p-4 0x0.0p+0 0x1.070f63106980cp-2 0x0.0p+0 0x1.eed125b4284c5p-1
+center -0x1.54a47bd01e0bdp-5 0x0.0p+0 0x1.1111111111111p-4 0x0.0p+0 0x1.070f63106980cp-2 0x0.0p+0 0x1.eed125b4284c5p-1
+expect_rotation 0x1.c93a514087c6cp-7 -0x1.561a2e6a7d0ffp-60 -0x1.0093a2cfddcbep-56 0x1.fff33d523d654p-1
+expect_rotation 0x1.75d24b311d097p-5 0x1.5feeee30cf388p-57 -0x1.b6730459c1f58p-54 0x1.ff77762c5a169p-1
+expect_rotation -0x1.f9ffe89bd3720p-5 0x0.0p+0 0x1.b3d52c544edabp-6 0x1.fed741364b420p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.54a47bd01e0bdp-5 0x1.8534cb6d01389p+0 0x1.1111111111111p-4
+expect_position -0x1.399a1fb9e6346p-5 0x1.666d3fe9e5696p+0 0x1.28b38a577f667p-4
+expect_position -0x1.69f9e9738365fp-5 0x1.4d0228317cf52p+0 0x1.fcd708ac994f9p-5
+expect_position -0x1.4a4e0277b32ecp-5 0x1.388eb8f8faf16p+0 0x1.ee253e177b790p-5
+expect_tail -0x1.f000000000000p-59 0x1.666d3fe9e5696p+0 0x1.b3a825a4ad94cp-8
+expect_tail -0x1.9e00000000000p-56 0x1.4d0228317cf52p+0 -0x1.57b6a80f7004fp-8
+expect_tail 0x1.164d2aad5be8fp-8 0x1.388eb8f8faf16p+0 -0x1.3ff142befe699p-8
+step
+driver -0x1.d98cb8e26f9aap-5 0x1.c5569e92d34cfp-6 0x1.17e4b17e4b17fp-4 0x0.0p+0 0x1.fddc23372afa0p-3 0x0.0p+0 0x1.efe1342f06b38p-1
+center -0x1.d98cb8e26f9aap-5 0x0.0p+0 0x1.17e4b17e4b17fp-4 0x0.0p+0 0x1.fddc23372afa0p-3 0x0.0p+0 0x1.efe1342f06b38p-1
+expect_rotation 0x1.c249980a54ecdp-7 -0x1.b96bc5feefb4cp-63 -0x1.4b10d47f33c79p-59 0x1.fff39fbe76b8fp-1
+expect_rotation 0x1.7ecb3b7cfba5bp-5 0x1.1fedae6ee6415p-57 -0x1.66b5c5ea660c5p-54 0x1.ff70d3318244cp-1
+expect_rotation -0x1.fcebe9824cd54p-5 0x0.0p+0 0x1.c00b82fb22120p-6 0x1.fed1b5f696f63p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.d98cb8e26f9aap-5 0x1.87155a7a4b4d3p+0 0x1.17e4b17e4b17fp-4
+expect_position -0x1.bf1662d1e149cp-5 0x1.684dfe6516228p+0 0x1.2fedf24d9cddep-4
+expect_position -0x1.eec2d9d65d342p-5 0x1.4ee44a4682ea9p+0 0x1.04a06888e8458p-4
+expect_position -0x1.ce5494eb4d0b5p-5 0x1.3a7140dc437c8p+0 0x1.fa02db3beb64cp-5
+expect_tail -0x1.4000000000000p-61 0x1.684dfe6516228p+0 0x1.b6feb27f62f58p-8
+expect_tail -0x1.3d00000000000p-56 0x1.4ee44a4682ea9p+0 -0x1.5fe2ff70fe0a5p-8
+expect_tail 0x1.1e1663751accbp-8 0x1.3a7140dc437c8p+0 -0x1.4d98382552ba2p-8
+step
+driver -0x1.2d91506ed540dp-4 0x1.1863f7740e671p-5 0x1.1eb851eb851ebp-4 0x0.0p+0 0x1.ec31c710d58e5p-3 0x0.0p+0 0x1.f0fe7700936d8p-1
+center -0x1.2d91506ed540dp-4 0x0.0p+0 0x1.1eb851eb851ebp-4 0x0.0p+0 0x1.ec31c710d58e5p-3 0x0.0p+0 0x1.f0fe7700936d8p-1
+expect_rotation 0x1.b8040d385f4bep-7 -0x1.4007630449fecp-61 -0x1.e00b14866efe2p-58 0x1.fff42ea55fb78p-1
+expect_rotation 0x1.89cca4b229adap-5 -0x1.ffd6287462eb0p-62 0x1.3ed4afe67907dp-58 0x1.ff687816480dcp-1
+expect_rotation -0x1.006cfadf37dafp-4 0x0.0p+0 0x1.ce0f7ee886735p-6 0x1.fecaa8a9f0146p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.2d91506ed540dp-4 0x1.88c31fbba0734p+0 0x1.1eb851eb851ebp-4
+expect_position -0x1.209f46db9d940p-4 0x1.69fc0a82638e7p+0 0x1.3742c5f8df0aep-4
+expect_position -0x1.38137e65f9402p-4 0x1.5093fb9af333cp+0 0x1.0acc8527ddcc0p-4
+expect_position -0x1.27668d4e3929fp-4 0x1.3c216ccfb0d3ap+0 0x1.02e4204d7adcfp-4
+expect_tail -0x1.d000000000000p-60 0x1.69fc0a82638e7p+0 0x1.bbef62c89350cp-8
+expect_tail -0x1.a000000000000p-59 0x1.5093fb9af333cp+0 -0x1.685d9909b91dap-8
+expect_tail 0x1.2705545015d0ep-8 0x1.3c216ccfb0d3ap+0 -0x1.5bca0bbaf19c1p-8
+step
+driver -0x1.6c3ec16a66b2cp-4 0x1.4642372d1e824p-5 0x1.258bf258bf259p-4 0x0.0p+0 0x1.d92a21fa749d4p-3 0x0.0p+0 0x1.f225d487f50d5p-1
+center -0x1.6c3ec16a66b2cp-4 0x0.0p+0 0x1.258bf258bf259p-4 0x0.0p+0 0x1.d92a21fa749d4p-3 0x0.0p+0 0x1.f225d487f50d5p-1
+expect_rotation 0x1.aa920926586e9p-7 -0x1.b96aadcbba674p-62 -0x1.4b100258cbcd8p-58 0x1.fff4e4b7c2306p-1
+expect_rotation 0x1.96c159c5abfa2p-5 0x0.0p+0 0x0.0p+0 0x1.ff5e5402dc24fp-1
+expect_rotation -0x1.02beee418d64cp-4 0x0.0p+0 0x1.ddd95861b4c82p-6 0x1.fec258d4c397cp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.6c3ec16a66b2cp-4 0x1.8a3211b968f41p+0 0x1.258bf258bf259p-4
+expect_position -0x1.5f96f0bdeecc1p-4 0x1.6b6b5a73a7c03p+0 0x1.3eb10951b6787p-4
+expect_position -0x1.769e295bc4f85p-4 0x1.520533333721bp+0 0x1.10f0006468838p-4
+expect_position -0x1.6568a6d84f23cp-4 0x1.3d933528dbe23p+0 0x1.08b782fde425ap-4
+expect_tail -0x1.4000000000000p-60 0x1.6b6b5a73a7c03p+0 0x1.c266c2e05fdeep-8
+expect_tail -0x1.4000000000000p-59 0x1.520533333721bp+0 -0x1.71280c79b8e94p-8
+expect_tail 0x1.31150b11c12b0p-8 0x1.3d933528dbe23p+0 -0x1.6adb9a9f14524p-8
+step
+driver -0x1.a85e234bd8e82p-4 0x1.6afd2e30a249cp-5 0x1.2c5f92c5f92c6p-4 0x0.0p+0 0x1.c4d0b1959ea41p-3 0x0.0p+0 0x1.f354152d46d49p-1
+center -0x1.a85e234bd8e82p-4 0x0.0p+0 0x1.2c5f92c5f92c6p-4 0x0.0p+0 0x1.c4d0b1959ea41p-3 0x0.0p+0 0x1.f354152d46d49p-1
+expect_rotation 0x1.9a2261ab61533p-7 -0x1.e85069b09f87fp-59 -0x1.6e3c4f4477a5fp-55 0x1.fff5bb9d0fa3fp-1
+expect_rotation 0x1.a588014815e15p-5 -0x1.0fddea2b16fecp-57 0x1.52b335654a54ep-54 0x1.ff525c6740a33p-1
+expect_rotation -0x1.053d0a202bab5p-4 0x0.0p+0 0x1.ef59a988321a7p-6 0x1.feb91a6194f7cp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.a85e234bd8e82p-4 0x1.8b57e97185125p+0 0x1.2c5f92c5f92c6p-4
+expect_position -0x1.9c03c4cb5b39ep-4 0x1.6c91a6dd7dda1p+0 0x1.4637841276f3ap-4
+expect_position -0x1.b28fd9dc426ecp-4 0x1.532da89da4d92p+0 0x1.170bd56b4491dp-4
+expect_position -0x1.a0c106f88cadep-4 0x1.3ebc53132d5c5p+0 0x1.0e78c7b7d731fp-4
+expect_tail -0x1.6200000000000p-57 0x1.6c91a6dd7dda1p+0 0x1.ca4e3d29f84adp-8
+expect_tail -0x1.5c00000000000p-58 0x1.532da89da4d92p+0 -0x1.7a364aa00dd3cp-8
+expect_tail 0x1.3c3bc5f22a236p-8 0x1.3ebc53132d5c5p+0 -0x1.7b1cd886b5548p-8
+step
+driver -0x1.e183807222a2fp-4 0x1.858d80f69dd99p-5 0x1.3333333333334p-4 0x0.0p+0 0x1.af320489c2eb4p-3 0x0.0p+0 0x1.f485ec311eeb7p-1
+center -0x1.e183807222a2fp-4 0x0.0p+0 0x1.3333333333334p-4 0x0.0p+0 0x1.af320489c2eb4p-3 0x0.0p+0 0x1.f485ec311eeb7p-1
+expect_rotation 0x1.86ed7c297913bp-7 -0x1.230e2157c9726p-58 -0x1.b4953203ae2bap-55 0x1.fff6ac0874cd7p-1
+expect_rotation 0x1.b5f005d604b62p-5 0x1.1fd4e1d3f74aap-58 -0x1.6696e0a118a2dp-55 0x1.ff44925c6b1cap-1
+expect_rotation -0x1.07b216fa50e30p-4 0x0.0p+0 0x1.013a1481943a0p-5 0x1.feaf547da5142p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.e183807222a2fp-4 0x1.8c2c6c07b4eedp+0 0x1.3333333333334p-4
+expect_position -0x1.d57c15b180012p-4 0x1.6d66b463243b7p+0 0x1.4dd4a49a2e510p-4
+expect_position -0x1.eb7b3b01768f4p-4 0x1.54051cb963109p+0 0x1.1d21fe1c89392p-4
+expect_position -0x1.d90465351c7f6p-4 0x1.3f94893b919ddp+0 0x1.1426320334f04p-4
+expect_tail -0x1.a600000000000p-57 0x1.6d66b463243b7p+0 0x1.d38aa0d2daa94p-8
+expect_tail -0x1.0480000000000p-55 0x1.54051cb963109p+0 -0x1.836c779cf3073p-8
+expect_tail 0x1.486799e37fe18p-8 0x1.3f94893b919ddp+0 -0x1.8cce0d15ad896p-8
+step
+driver -0x1.0ba41dc778dc3p-3 0x1.9534b8fb0fd58p-5 0x1.3a06d3a06d3a0p-4 0x0.0p+0 0x1.985bbc9aabef5p-3 0x0.0p+0 0x1.f5b800cbe5943p-1
+center -0x1.0ba41dc778dc3p-3 0x0.0p+0 0x1.3a06d3a06d3a0p-4 0x0.0p+0 0x1.985bbc9aabef5p-3 0x0.0p+0 0x1.f5b800cbe5943p-1
+expect_rotation 0x1.7138dbba41cb6p-7 -0x1.08279a72aeef1p-56 -0x1.8c3b67ac0666ap-53 0x1.fff7addad8953p-1
+expect_rotation 0x1.c7b6f9b7477b9p-5 -0x1.3fc800bb5cd32p-57 0x1.8e64ad0aba6c5p-54 0x1.ff3508c99f7c7p-1
+expect_rotation -0x1.09e44494be354p-4 0x0.0p+0 0x1.0b7d84daa0d6cp-5 0x1.fea5809b28103p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.0ba41dc778dc3p-3 0x1.8ca9a5c7d87ebp+0 0x1.3a06d3a06d3a0p-4
+expect_position -0x1.05cdd7e0c2802p-3 0x1.6de48e7c24f51p+0 0x1.55865eae80432p-4
+expect_position -0x1.107c08d569508p-3 0x1.548593c7616bfp+0 0x1.23358d9c27cf8p-4
+expect_position -0x1.06e649eb69ab8p-3 0x1.4015ddbc6e06cp+0 0x1.19bf99091d880p-4
+expect_tail -0x1.7f00000000000p-55 0x1.6de48e7c24f51p+0 0x1.ddfa6d3c08046p-8
+expect_tail -0x1.0de0000000000p-54 0x1.548593c7616bfp+0 -0x1.8c9deb061f6a3p-8
+expect_tail 0x1.557b832aea9d3p-8 0x1.4015ddbc6e06cp+0 -0x1.a017e882c23aep-8
+step
+driver -0x1.24a5e3f4a7453p-3 0x1.99829a5dea497p-5 0x1.40da740da740ep-4 0x0.0p+0 0x1.805c8edda1f5ap-3 0x0.0p+0 0x1.f6e6f784ec803p-1
+center -0x1.24a5e3f4a7453p-3 0x0.0p+0 0x1.40da740da740ep-4 0x0.0p+0 0x1.805c8edda1f5ap-3 0x0.0p+0 0x1.f6e6f784ec803p-1
+expect_rotation 0x1.595add55eb707p-7 -0x1.b88aad7940690p-56 -0x1.4a68021af04ebp-52 0x1.fff8b85a9cf20p-1
+expect_rotation 0x1.da867ad17f925p-5 -0x1.0dc9e30c33f76p-55 0x1.501c645eb05afp-52 0x1.ff23eb21aae3fp-1
+expect_rotation -0x1.0b96c1118da6bp-4 0x0.0p+0 0x1.16558b448d3f6p-5 0x1.fe9c290f45defp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.24a5e3f4a7453p-3 0x1.8ccc14d2ef525p+0 0x1.40da740da740ep-4
+expect_position -0x1.1f0243a309fb2p-3 0x1.6e07b1edad612p+0 0x1.5d4a086e1138ep-4
+expect_position -0x1.29520d0486478p-3 0x1.54ab7f250f90ap+0 0x1.294abc867e9aap-4
+expect_position -0x1.1f5cb47069388p-3 0x1.403cc3a47050bp+0 0x1.1f46c4141ce9cp-4
+expect_tail -0x1.3f60000000000p-54 0x1.6e07b1edad612p+0 0x1.e97407b594bc7p-8
+expect_tail -0x1.2a40000000000p-54 0x1.54ab7f250f90ap+0 -0x1.958d25dd72469p-8
+expect_tail 0x1.634cee38274f4p-8 0x1.403cc3a47050bp+0 -0x1.b505ed01f68dbp-8
+step
+driver -0x1.3b9a2b5e2bcbcp-3 0x1.9258489b73b32p-5 0x1.47ae147ae147cp-4 0x0.0p+0 0x1.674441ce1b7e4p-3 0x0.0p+0 0x1.f80f7ba7a3d96p-1
+center -0x1.3b9a2b5e2bcbcp-3 0x0.0p+0 0x1.47ae147ae147cp-4 0x0.0p+0 0x1.674441ce1b7e4p-3 0x0.0p+0 0x1.f80f7ba7a3d96p-1
+expect_rotation 0x1.3fbe4b552484cp-7 -0x1.5e3067ec27038p-56 -0x1.06a44df11d42ap-52 0x1.fff9c2870f1c1p-1
+expect_rotation 0x1.edf2c3d4a65a3p-5 -0x1.9fa24b7768227p-57 0x1.02e79d6870d83p-53 0x1.ff11843a4a2b9p-1
+expect_rotation -0x1.0c8b5bfe9756bp-4 0x0.0p+0 0x1.219457739bffap-5 0x1.fe93e66476a39p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.3b9a2b5e2bcbcp-3 0x1.8c92c244db9dap+0 0x1.47ae147ae147cp-4
+expect_position -0x1.362faacbfb68ap-3 0x1.6dcf25b7a38a9p+0 0x1.651c384f8a724p-4
+expect_position -0x1.4011f1fd2ab0cp-3 0x1.5475d59292294p+0 0x1.2f66e532b9133p-4
+expect_position -0x1.35b8d917f5a21p-3 0x1.400832f2dc28dp+0 0x1.24bfa7fd03cd7p-4
+expect_tail -0x1.fbc0000000000p-55 0x1.6dcf25b7a38a9p+0 0x1.f5c4054609069p-8
+expect_tail -0x1.63e0000000000p-54 0x1.5475d59292294p+0 -0x1.9decb858764e9p-8
+expect_tail 0x1.71a1ceba86ef2p-8 0x1.400832f2dc28dp+0 -0x1.cb827a4717302p-8
+step
+driver -0x1.5057bc3d62849p-3 0x1.7fe923d3322c3p-5 0x1.4e81b4e81b4e8p-4 0x0.0p+0 0x1.4d23a90ca4b6fp-3 0x0.0p+0 0x1.f92e48bbf9a56p-1
+center -0x1.5057bc3d62849p-3 0x0.0p+0 0x1.4e81b4e81b4e8p-4 0x0.0p+0 0x1.4d23a90ca4b6fp-3 0x0.0p+0 0x1.f92e48bbf9a56p-1
+expect_rotation 0x1.24e560528a789p-7 -0x1.1ac51948cea9ap-57 -0x1.a827a5ed35fe9p-54 0x1.fffac388e03d3p-1
+expect_rotation 0x1.00bd1eebca934p-4 0x1.5fa86f2275f54p-57 -0x1.b61b30c6dc515p-54 0x1.fefe4457dd75ep-1
+expect_rotation -0x1.0c849d48a425bp-4 0x0.0p+0 0x1.2cfef47390189p-5 0x1.fe8d5a46692e7p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.5057bc3d62849p-3 0x1.8bff491e99916p+0 0x1.4e81b4e81b4e8p-4
+expect_position -0x1.4b2e11481a559p-3 0x1.6d3c81c501406p+0 0x1.6cf8a7d7204bcp-4
+expect_position -0x1.5491d54bd752dp-3 0x1.53e61973e6983p+0 0x1.35906bd997b1ep-4
+expect_position -0x1.49d214d5e7543p-3 0x1.3f79ae718d724p+0 0x1.2a308b448eedap-4
+expect_tail -0x1.9a00000000000p-56 0x1.6d3c81c501406p+0 0x1.0155dd3d36467p-7
+expect_tail -0x1.1700000000000p-54 0x1.53e61973e6983p+0 -0x1.a5613e8884b8bp-8
+expect_tail 0x1.802f6f14051e7p-8 0x1.3f79ae718d724p+0 -0x1.e353e06629d14p-8
+step
+driver -0x1.62b9586ad0a24p-3 0x1.62b9586ad0a20p-5 0x1.5555555555556p-4 0x0.0p+0 0x1.320c9e9dfed21p-3 0x0.0p+0 0x1.fa4033e5ee937p-1
+center -0x1.62b9586ad0a24p-3 0x0.0p+0 0x1.5555555555556p-4 0x0.0p+0 0x1.320c9e9dfed21p-3 0x0.0p+0 0x1.fa4033e5ee937p-1
+expect_rotation 0x1.096bbb06f257fp-7 -0x1.89ce577d0ff7dp-59 -0x1.275ac19dcbf9ep-55 0x1.fffbb33a868a9p-1
+expect_rotation 0x1.0a4343afb4edep-4 0x1.df7e422da285fp-57 -0x1.2aaf02dee839dp-53 0x1.feeac5178833cp-1
+expect_rotation -0x1.0b48b42e59f99p-4 0x0.0p+0 0x1.384d22b7722dbp-5 0x1.fe892704dcc73p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.62b9586ad0a24p-3 0x1.8b15cac356851p+0 0x1.5555555555556p-4
+expect_position -0x1.5dd95c594fa2ap-3 0x1.6c53e3342ac0ep+0 0x1.74da1f9caa355p-4
+expect_position -0x1.66ac1176de9f4p-3 0x1.53004d0f0d92fp+0 0x1.3bce8c8ab14a1p-4
+expect_position -0x1.5b842f7b17565p-3 0x1.3e95376922cd8p+0 0x1.2fa212e613d89p-4
+expect_tail -0x1.1d80000000000p-57 0x1.6c53e3342ac0ep+0 0x1.07f026f044cd3p-7
+expect_tail -0x1.9cc0000000000p-55 0x1.53004d0f0d92fp+0 -0x1.ab84bc511177bp-8
+expect_tail 0x1.8e9a3ae8241dep-8 0x1.3e95376922cd8p+0 -0x1.fc1a2e4a6aa53p-8
+step
+driver -0x1.729dfe3e3446fp-3 0x1.3b9a2b5e2bcbfp-5 0x1.5c28f5c28f5c3p-4 0x0.0p+0 0x1.1611f98d2c10ep-3 0x0.0p+0 0x1.fb42350fc6d9cp-1
+center -0x1.729dfe3e3446fp-3 0x0.0p+0 0x1.5c28f5c28f5c3p-4 0x0.0p+0 0x1.1611f98d2c10ep-3 0x0.0p+0 0x1.fb42350fc6d9cp-1
+expect_rotation 0x1.dc0d60008c187p-8 -0x1.7d63adeb94c18p-58 -0x1.1e0ac270af912p-54 0x1.fffc8abb44f61p-1
+expect_rotation 0x1.1337bbf57cd70p-4 -0x1.ef7085abee3d3p-58 0x1.349dea64d9119p-54 0x1.fed7c9868b2aep-1
+expect_rotation -0x1.08a580d533ff2p-4 0x0.0p+0 0x1.432a40f8a4cd1p-5 0x1.fe87e32c61848p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.729dfe3e3446fp-3 0x1.89dcd15af15e6p+0 0x1.5c28f5c28f5c3p-4
+expect_position -0x1.6e1181bbbe68dp-3 0x1.6b1bce92dce86p+0 0x1.7cba721359fc0p-4
+expect_position -0x1.763f9e4a258d9p-3 0x1.51cad5588c680p+0 0x1.4229085fd4992p-4
+expect_position -0x1.6aafc6505c8f1p-3 0x1.3d612fbef1118p+0 0x1.351f3487dc104p-4
+expect_tail -0x1.1480000000000p-56 0x1.6b1bce92dce86p+0 0x1.0e8549cbc2985p-7
+expect_tail -0x1.0e40000000000p-56 0x1.51cad5588c680p+0 -0x1.afebab5de50ebp-8
+expect_tail 0x1.9c76dbd5d2d17p-8 0x1.3d612fbef1118p+0 -0x1.0aa6f03ddc07bp-7
+step
+driver -0x1.7fe923d3322c0p-3 0x1.0ba41dc778dc8p-5 0x1.62fc962fc9630p-4 0x0.0p+0 0x1.f28f03c1c4ba3p-4 0x0.0p+0 0x1.fc316fc202adcp-1
+center -0x1.7fe923d3322c0p-3 0x0.0p+0 0x1.62fc962fc9630p-4 0x0.0p+0 0x1.f28f03c1c4ba3p-4 0x0.0p+0 0x1.fc316fc202adcp-1
+expect_rotation 0x1.a706b8441d11dp-8 0x1.16481ad5e3462p-58 0x1.a16c2840d4e93p-55 0x1.fffd44f6edaf2p-1
+expect_rotation 0x1.1b404f7090a0bp-4 -0x1.1fa816b2dc6e2p-58 0x1.665f12877b5aep-55 0x1.fec63899e8921p-1
+expect_rotation -0x1.0475bd69d1f3fp-4 0x0.0p+0 0x1.4d378e3b09460p-5 0x1.fe8a09aa248f6p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.7fe923d3322c0p-3 0x1.885d20ee3bc6ep+0 0x1.62fc962fc9630p-4
+expect_position -0x1.7bbaac40c3613p-3 0x1.699d00ed96d39p+0 0x1.84928aeed0591p-4
+expect_position -0x1.833066759c81cp-3 0x1.504e4c616073fp+0 0x1.48a7ad05b9f95p-4
+expect_position -0x1.773aa792edad6p-3 0x1.3be62b9654953p+0 0x1.3ab504e994b5ep-4
+expect_tail 0x1.9380000000000p-57 0x1.699d00ed96d39p+0 0x1.14e3fe7baced3p-7
+expect_tail 0x1.f540000000000p-56 0x1.504e4c616073fp+0 -0x1.b22bf86256076p-8
+expect_tail 0x1.a94d06525df3fp-8 0x1.3be62b9654953p+0 -0x1.1720080f49caap-7
+step
+driver -0x1.8a82ea48342a6p-3 0x1.a85e234bd8e88p-6 0x1.69d0369d0369dp-4 0x0.0p+0 0x1.b783c3c6bf93dp-4 0x0.0p+0 0x1.fd0b3b8c822fdp-1
+center -0x1.8a82ea48342a6p-3 0x0.0p+0 0x1.69d0369d0369dp-4 0x0.0p+0 0x1.b783c3c6bf93dp-4 0x0.0p+0 0x1.fd0b3b8c822fdp-1
+expect_rotation 0x1.7583cc7948ca6p-8 0x1.423f22098c37fp-57 0x1.e35eb30e5253ep-54 0x1.fffddf0588414p-1
+expect_rotation 0x1.2200c883a404cp-4 -0x1.977e4ab3b13b2p-57 0x1.fbaaea47baec3p-54 0x1.feb7109019773p-1
+expect_rotation -0x1.fd4dec19023f8p-5 0x0.0p+0 0x1.561001b80ea1ep-5 0x1.fe8fe84062e5ap-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.8a82ea48342a6p-3 0x1.86a1788d2f63ap+0 0x1.69d0369d0369dp-4
+expect_position -0x1.86bd57209c556p-3 0x1.67e2310f728c3p+0 0x1.8c5a989d8e069p-4
+expect_position -0x1.8d678ddf246bcp-3 0x1.4e9544e37c574p+0 0x1.4f51b5f17b405p-4
+expect_position -0x1.811019c2fc719p-3 0x1.3a2eb407a19fcp+0 0x1.407254c46cb82p-4
+expect_tail 0x1.d340000000000p-56 0x1.67e2310f728c3p+0 0x1.1ad670d6ae04bp-7
+expect_tail 0x1.3d70000000000p-54 0x1.4e9544e37c574p+0 -0x1.b1e5f2f2c4317p-8
+expect_tail 0x1.b49c4590c0752p-8 0x1.3a2eb407a19fcp+0 -0x1.230e97cfebcecp-7
+step
+driver -0x1.9258489b73b33p-3 0x1.2d91506ed5414p-6 0x1.70a3d70a3d70bp-4 0x0.0p+0 0x1.7b2d2994fbbc7p-4 0x0.0p+0 0x1.fdcd2be4eb90ep-1
+center -0x1.9258489b73b33p-3 0x0.0p+0 0x1.70a3d70a3d70bp-4 0x0.0p+0 0x1.7b2d2994fbbc7p-4 0x0.0p+0 0x1.fdcd2be4eb90ep-1
+expect_rotation 0x1.495b11863bfe4p-8 0x1.34a5695e43f38p-56 0x1.cef81e0d65ed4p-53 0x1.fffe58441d37ep-1
+expect_rotation 0x1.272081948b4bap-4 0x1.5f8ce0337256dp-59 -0x1.b5f8db86608b8p-56 0x1.feab52ba0d3b2p-1
+expect_rotation -0x1.ee7f35570fde9p-5 0x0.0p+0 0x1.5d4dd10123baep-5 0x1.fe998f6b15e14p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.9258489b73b33p-3 0x1.84b64541bb550p+0 0x1.70a3d70a3d70bp-4
+expect_position -0x1.8f06622ba2088p-3 0x1.65f7c2c08f9ffp+0 0x1.940a53bfab406p-4
+expect_position -0x1.94d3a360cbbb8p-3 0x1.4cac00b3d375dp+0 0x1.562d0d8124e78p-4
+expect_position -0x1.8821096166194p-3 0x1.3846fcdf33252p+0 0x1.46670c547a30ap-4
+expect_tail 0x1.bf88000000000p-55 0x1.65f7c2c08f9ffp+0 0x1.20242988c4fdbp-7
+expect_tail 0x1.83a8000000000p-54 0x1.4cac00b3d375dp+0 -0x1.aeced56601952p-8
+expect_tail 0x1.bde2e9f787b3cp-8 0x1.3846fcdf33252p+0 -0x1.2df9d369e2f7ep-7
+step
+driver -0x1.975b2dd938638p-3 0x1.54a47bd01e0f0p-7 0x1.7777777777778p-4 0x0.0p+0 0x1.3db7a5b982397p-4 0x0.0p+0 0x1.fe75175f9bf34p-1
+center -0x1.975b2dd938638p-3 0x0.0p+0 0x1.7777777777778p-4 0x0.0p+0 0x1.3db7a5b982397p-4 0x0.0p+0 0x1.fe75175f9bf34p-1
+expect_rotation 0x1.24629ae66638dp-8 0x1.d2d0a33b1ae9fp-57 0x1.5e1c7a6c542f8p-53 0x1.fffeb20e7bbfep-1
+expect_rotation 0x1.2a511ab04f863p-4 -0x1.e95d0d39aec52p-56 0x1.30d4fd40bb4f2p-52 0x1.fea3e8c05dd94p-1
+expect_rotation -0x1.dcc828ec8d445p-5 0x0.0p+0 0x1.6291807a57873p-5 0x1.fea6c7b21f3adp-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.975b2dd938638p-3 0x1.82a948f7a03c2p+0 0x1.7777777777778p-4
+expect_position -0x1.948721cfd7735p-3 0x1.63eb6e323430ep+0 0x1.9b99658387cf2p-4
+expect_position -0x1.9968b8d764fe5p-3 0x1.4aa01c086813fp+0 0x1.5d3d7d3db7702p-4
+expect_position -0x1.8c64178cbc100p-3 0x1.363c8f9991c80p+0 0x1.4ca3382b95370p-4
+expect_tail 0x1.5270000000000p-55 0x1.63eb6e323430ep+0 0x1.2494c1e2af5edp-7
+expect_tail 0x1.1289000000000p-53 0x1.4aa01c086813fp+0 -0x1.a8bc110d54d5ep-8
+expect_tail 0x1.c4a6f3c461f8ep-8 0x1.363c8f9991c80p+0 -0x1.375fce46b1f5ap-7
+step
+driver -0x1.99829a5dea497p-3 0x1.126fb05398fbbp-9 0x1.7e4b17e4b17e5p-4 0x0.0p+0 0x1.fea1ecfa77567p-5 0x0.0p+0 0x1.ff011e2a1c9d5p-1
+center -0x1.99829a5dea497p-3 0x0.0p+0 0x1.7e4b17e4b17e5p-4 0x0.0p+0 0x1.fea1ecfa77567p-5 0x0.0p+0 0x1.ff011e2a1c9d5p-1
+expect_rotation 0x1.0853b69745f6dp-8 0x1.5cce84f808c1fp-56 0x1.059ae3ba06918p-52 0x1.fffeef12f349fp-1
+expect_rotation 0x1.2b55cea95e857p-4 -0x1.4393b2823cd60p-56 0x1.931f3e18e65b2p-53 0x1.fea1867e5f724p-1
+expect_rotation -0x1.c8b306f2f08a8p-5 0x0.0p+0 0x1.658a0b6243b24p-5 0x1.feb710311e2c5p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.99829a5dea497p-3 0x1.808937d829cc8p+0 0x1.7e4b17e4b17e5p-4
+expect_position -0x1.97356e5c6e327p-3 0x1.61cbde1545f16p+0 0x1.a2ffe96e35901p-4
+expect_position -0x1.9b205dcef8d00p-3 0x1.48802f8cb9b39p+0 0x1.6483e61594650p-4
+expect_position -0x1.8dd5845e5a020p-3 0x1.341dedf39aa4ep+0 0x1.5335c2460e091p-4
+expect_tail 0x1.f9c4000000000p-55 0x1.61cbde1545f16p+0 0x1.27f34a8cb5b90p-7
+expect_tail 0x1.353d000000000p-53 0x1.48802f8cb9b39p+0 -0x1.9fae09ac2a896p-8
+expect_tail 0x1.c8806ffb99e73p-8 0x1.341dedf39aa4ep+0 -0x1.3ebe6897c4420p-7
+step
+driver -0x1.98caaffe9cfffp-3 -0x1.9ab122f6892c2p-8 0x1.851eb851eb852p-4 0x0.0p+0 0x1.804fee837d383p-5 0x0.0p+0 0x1.ff6fafb04363bp-1
+center -0x1.98caaffe9cfffp-3 0x0.0p+0 0x1.851eb851eb852p-4 0x0.0p+0 0x1.804fee837d383p-5 0x0.0p+0 0x1.ff6fafb04363bp-1
+expect_rotation 0x1.ed55229a6f9e6p-9 0x1.13cbf2c904095p-55 0x1.9db1ec2d860e0p-52 0x1.ffff125387f02p-1
+expect_rotation 0x1.2a0a943ddc58fp-4 0x1.2f9b0c3c60879p-59 -0x1.7a3dbf63593dfp-56 0x1.fea48d7a85cb4p-1
+expect_rotation -0x1.b3097f930600ap-5 0x0.0p+0 0x1.65fd5b0dab827p-5 0x1.fec9a87953b47p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.98caaffe9cfffp-3 0x1.7e654edd0976dp+0 0x1.851eb851eb852p-4
+expect_position -0x1.970bb5cc7e1bcp-3 0x1.5fa847100079ep+0 0x1.aa3701b5dffe6p-4
+expect_position -0x1.99f97bf9004bap-3 0x1.465b6b40ec1b5p+0 0x1.6bfda16d42ee4p-4
+expect_position -0x1.8c76f18317f90p-3 0x1.31fa2e673bbdep+0 0x1.5a2ae16fc777bp-4
+expect_tail 0x1.8fe7000000000p-54 0x1.5fa847100079ep+0 0x1.2a122b38c52c5p-7
+expect_tail 0x1.5bc8800000000p-53 0x1.465b6b40ec1b5p+0 -0x1.93d87f1147302p-8
+expect_tail 0x1.c9244eaa0484ep-8 0x1.31fa2e673bbdep+0 -0x1.439f43c694e98p-7
+step
+driver -0x1.9534b8fb0fd59p-3 -0x1.d98cb8e26f997p-7 0x1.8bf258bf258c0p-4 0x0.0p+0 0x1.00d8d856ab737p-5 0x0.0p+0 0x1.ffbf8f57c7cc1p-1
+center -0x1.9534b8fb0fd59p-3 0x0.0p+0 0x1.8bf258bf258c0p-4 0x0.0p+0 0x1.00d8d856ab737p-5 0x0.0p+0 0x1.ffbf8f57c7cc1p-1
+expect_rotation 0x1.e109e2ba0ff9ep-9 0x1.24dc92e98070bp-55 0x1.b74adc5e40a91p-52 0x1.ffff1e0644899p-1
+expect_rotation 0x1.2669ffd131142p-4 0x1.bd6eb06bf9217p-57 -0x1.157775502b801p-53 0x1.feacf81d0ed7ep-1
+expect_rotation -0x1.9cc914393b7ccp-5 0x0.0p+0 0x1.63cffb67ee8fap-5 0x1.fedda516a8d28p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.9534b8fb0fd59p-3 0x1.7c4ce68e3b20dp+0 0x1.8bf258bf258c0p-4
+expect_position -0x1.9409127d5d908p-3 0x1.5d8ffb6b417c3p+0 0x1.b1396fd9e59a4p-4
+expect_position -0x1.95f818c12aa51p-3 0x1.44412c30b832fp+0 0x1.73a42f78192a3p-4
+expect_position -0x1.884efcd43d451p-3 0x1.2fe094d35e18ap+0 0x1.618a5e15bd7acp-4
+expect_tail 0x1.a8a5800000000p-54 0x1.5d8ffb6b417c3p+0 0x1.2acf1deb6dc5bp-7
+expect_tail 0x1.4603d00000000p-53 0x1.44412c30b832fp+0 -0x1.85a6b263b05fcp-8
+expect_tail 0x1.c66e564dd8138p-8 0x1.2fe094d35e18ap+0 -0x1.45a60d9493af0p-7
+step
+driver -0x1.8ec725acaa4e2p-3 -0x1.6c3ec16a66b23p-6 0x1.92c5f92c5f92cp-4 0x0.0p+0 0x1.013b2ae52bcb5p-6 0x0.0p+0 0x1.ffefd84123af4p-1
+center -0x1.8ec725acaa4e2p-3 0x0.0p+0 0x1.92c5f92c5f92cp-4 0x0.0p+0 0x1.013b2ae52bcb5p-6 0x0.0p+0 0x1.ffefd84123af4p-1
+expect_rotation 0x1.ed080c960baf9p-9 0x1.9e081607d21e5p-56 0x1.36861085dd96bp-52 0x1.ffff129dc8c99p-1
+expect_rotation 0x1.2090ca0a2f2e5p-4 -0x1.0bab81a6faabdp-57 0x1.4d78ad8d032aap-54 0x1.feba5252e9573p-1
+expect_rotation -0x1.870d2284ab60bp-5 0x0.0p+0 0x1.5f0ad33c17b0fp-5 0x1.fef20ae0c7fb7p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.8ec725acaa4e2p-3 0x1.7a4f04fa56653p+0 0x1.92c5f92c5f92cp-4
+expect_position -0x1.8e31678264598p-3 0x1.5b91fde0d153ap+0 0x1.b8041ed19e026p-4
+expect_position -0x1.8f25041db221ap-3 0x1.42408f4520c38p+0 0x1.7b6d539b4ad24p-4
+expect_position -0x1.8168b7ee7718dp-3 0x1.2de029637ab14p+0 0x1.6955e373b8902p-4
+expect_tail 0x1.2c2bb80000000p-54 0x1.5b91fde0d153ap+0 0x1.2a16cbfaec718p-7
+expect_tail 0x1.2f93ae0000000p-53 0x1.42408f4520c38p+0 -0x1.75b9838f04feap-8
+expect_tail 0x1.c0689eb33c2edp-8 0x1.2de029637ab14p+0 -0x1.449f9c13a685bp-7
+step
+driver -0x1.858d80f69dd9ap-3 -0x1.e183807222a2cp-6 0x1.999999999999ap-4 0x0.0p+0 0x1.52dc7707ed4d5p-55 0x0.0p+0 0x1.0000000000000p+0
+center -0x1.858d80f69dd9ap-3 0x0.0p+0 0x1.999999999999ap-4 0x0.0p+0 0x1.52dc7707ed4d5p-55 0x0.0p+0 0x1.0000000000000p+0
+expect_rotation 0x1.08b5b3c931245p-8 0x1.58aa33353e9fep-57 0x1.027fa667eef7fp-53 0x1.fffeee48730f1p-1
+expect_rotation 0x1.18be09091db5ap-4 -0x1.1f6916659a96bp-55 0x1.66109565e9871p-52 0x1.fecbc2f66f40bp-1
+expect_rotation -0x1.72f00f0a745aap-5 0x0.0p+0 0x1.57ddb54f5b9ecp-5 0x1.ff05eb42c2457p-1
+expect_rotation 0x0.0p+0 0x0.0p+0 0x0.0p+0 0x1.0000000000000p+0
+expect_position -0x1.858d80f69dd9ap-3 0x1.7879f1fe37757p+0 0x1.999999999999ap-4
+expect_position -0x1.858d80f69dd99p-3 0x1.59bc96763c18cp+0 0x1.be968a659818ep-4
+expect_position -0x1.858d80f69dd96p-3 0x1.406803d6890b1p+0 0x1.834bb2e1e59f8p-4
+expect_position -0x1.77d308a369eddp-3 0x1.2c074fa720f39p+0 0x1.7187a8b891b97p-4
+expect_tail 0x1.f3c28be04062ap-56 0x1.59bc96763c18cp+0 0x1.27e7865ff3fa8p-7
+expect_tail 0x1.00ec307f7dc46p-53 0x1.406803d6890b1p+0 -0x1.64de6b7b3fa20p-8
+expect_tail 0x1.b74f0a667d7a1p-8 0x1.2c074fa720f39p+0 -0x1.408f87083f018p-7
