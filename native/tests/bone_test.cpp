@@ -126,6 +126,7 @@ int main(int argc, char **argv) {
     if (words.size() != 3) {
         return 1;
     }
-    const auto *const found = std::ranges::find(cases, words.at(1), &Case::first);
-    return found != cases.end() && found->second(words.at(2)) ? 0 : 1;
+    const bool passed = std::ranges::any_of(
+        cases, [&words](const Case &entry) { return entry.first == words.at(1) && entry.second(words.at(2)); });
+    return passed ? 0 : 1;
 }

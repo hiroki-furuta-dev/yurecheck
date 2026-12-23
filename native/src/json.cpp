@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -27,9 +28,9 @@ struct Digits {
 
 Digits digits(double magnitude) {
     std::array<char, LONGEST_NUMBER> buffer{};
-    const std::to_chars_result found =
-        std::to_chars(buffer.begin(), buffer.end(), magnitude, std::chars_format::scientific);
-    const std::string written(buffer.begin(), found.ptr);
+    const std::to_chars_result found = std::to_chars(buffer.data(), std::next(buffer.data(), std::ssize(buffer)),
+                                                     magnitude, std::chars_format::scientific);
+    const std::string written(buffer.data(), found.ptr);
     const std::size_t mark = written.find('e');
     std::string shortest = written.substr(0, mark);
     std::erase(shortest, '.');

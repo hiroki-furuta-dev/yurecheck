@@ -100,8 +100,7 @@ constexpr std::array<Case, 5> cases = {
 };
 
 bool passes(std::string_view name) {
-    const auto *const found = std::ranges::find(cases, name, &Case::first);
-    return found != cases.end() && found->second();
+    return std::ranges::any_of(cases, [name](const Case &entry) { return entry.first == name && entry.second(); });
 }
 
 }
