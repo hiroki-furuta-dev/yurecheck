@@ -70,11 +70,18 @@ def standing(shift: float = 0.0) -> Poses:
     return placed(Rigid((shift, offset(0)[1], 0.0), IDENTITY))
 
 
+def wave(turns: float) -> float:
+    phase = turns % 1.0
+    if phase < 0.5:
+        return 16.0 * phase * (0.5 - phase)
+    return 16.0 * (phase - 0.5) * (phase - 1.0)
+
+
 def swaying(frame: int) -> Poses:
     time = frame / FPS
-    half = 0.25 * math.sin(2.0 * math.pi * time)
-    place = (0.2 * math.sin(2.0 * math.pi * 1.5 * time), 1.0 + 0.05 * math.sin(2.0 * math.pi * 2.0 * time), 0.3 * time)
-    return placed(Rigid(place, (0.0, math.sin(half), 0.0, math.cos(half))))
+    turn = 0.25 * wave(time)
+    place = (0.2 * wave(1.5 * time), 1.0 + 0.05 * wave(2.0 * time), 0.3 * time)
+    return placed(Rigid(place, (0.0, turn, 0.0, math.sqrt(1.0 - turn * turn))))
 
 
 def chain(spring: Spring) -> tuple[ChainJoint, ...]:

@@ -134,7 +134,9 @@ def license_file(machine: Machine) -> Item:
     legacy = shared is not None and (shared / "Unity" / "Unity_lic.ulf").is_file()
     entitled = own is not None and any((own / "Unity" / "licenses").glob("*.xml"))
     if legacy or entitled:
-        return Item(name, State.PRESENT, "ファイルがある。有効かは Unity を起動するまで分からない")
+        return Item(
+            name, State.UNKNOWN, "ファイルはあるが、期限は見ていない。Unity Hub で期限が切れていないかを確かめる"
+        )
     return Item(name, State.UNKNOWN, "ファイルが決まった場所に無い。Unity Hub にサインインして有効化を確かめる")
 
 
