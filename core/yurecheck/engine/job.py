@@ -1,0 +1,108 @@
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+
+from yurecheck.ext import tokens
+from yurecheck.ext.jsonvalue import Json
+from yurecheck.ruler.bone import Joint, Rigid
+from yurecheck.trace.manifest import Rejected
+
+FORMAT = "yurecheck.job/1.0.0"
+
+
+class Tool(StrEnum):
+    OFF = "off"
+    REFERENCE = "reference"
+    UNIVRM = "univrm"
+
+
+@dataclass(frozen=True)
+class JobBone:
+    name: str
+    parent: int
+
+
+@dataclass(frozen=True)
+class ChainJoint:
+    bone: int
+    joint: Joint
+
+
+@dataclass(frozen=True)
+class Tick:
+    poses: Mapping[int, Rigid]
+    reset: bool = False
+    teleport: bool = False
+
+
+@dataclass(frozen=True)
+class Job:
+    sections: Mapping[str, Mapping[str, Json]]
+    asset_file: str
+    asset_sha256: str
+    tool: Tool
+    dt_num: int
+    dt_den: int
+    bones: Sequence[JobBone]
+    chain: Sequence[ChainJoint]
+    ticks: Sequence[Tick]
+
+
+def doubles(*values: float) -> str:
+    return " ".join(map(tokens.bits, values))
+
+
+def joint_line(found: ChainJoint) -> str:
+    joint = found.joint
+    numbers = doubles(
+        *joint.translation,
+        *joint.rotation,
+        joint.hit_radius,
+        joint.stiffness,
+        joint.gravity_power,
+        *joint.gravity_dir,
+        joint.drag_force,
+    )
+    return f"joint {found.bone} {numbers}"
+
+
+def tick_lines(tick: Tick) -> list[str]:
+    marks = [name for name, wanted in (("reset", tick.reset), ("teleport", tick.teleport)) if wanted]
+    poses = [f"pose {bone} {doubles(*pose.position, *pose.rotation)}" for bone, pose in sorted(tick.poses.items())]
+    return [" ".join(("tick", *marks)), *poses]
+
+
+def problem(job: Job) -> str | None:
+    names = [bone.name for bone in job.bones]
+    if len(set(names)) != len(names):
+        return "同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする"
+    count = len(names)
+    used = {bone for tick in job.ticks for bone in tick.poses} | {found.bone for found in job.chain}
+    if any(not 0 <= bone < count for bone in used):
+        return f"骨の番号が 0〜{count - 1} の外にある。直し方: 骨の一覧にある番号を書く"
+    if not job.ticks:
+        return "刻みが無い。直し方: 刻みを1つ以上書く"
+    if (job.tool is Tool.REFERENCE) != bool(job.chain):
+        return "参照の道具と鎖の有無が合わない。直し方: 鎖は、参照の道具の仕事にだけ書く"
+    return None
+
+
+def text(job: Job) -> str:
+    trouble = problem(job)
+    if trouble is not None:
+        raise Rejected(f"仕事のファイルを書けない: {trouble}")
+    lines = [FORMAT]
+    for name, members in job.sections.items():
+        lines.extend((f"section {name}", *tokens.bit_words(members)))
+    lines.extend(
+        (
+            f"asset {tokens.named(job.asset_file)} {job.asset_sha256}",
+            f"tool {job.tool}",
+            f"dt {job.dt_num} {job.dt_den}",
+            *(f"bone {tokens.named(bone.name)} {bone.parent}" for bone in job.bones),
+            *map(joint_line, job.chain),
+        )
+    )
+    for tick in job.ticks:
+        lines.extend(tick_lines(tick))
+    return "\n".join(lines) + "\n"

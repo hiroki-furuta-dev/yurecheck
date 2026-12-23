@@ -1,0 +1,91 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from yurecheck.engine import job
+from yurecheck.engine.job import ChainJoint, JobBone, Tick, Tool
+from yurecheck.ext import tokens
+from yurecheck.ruler.bone import Joint, Rigid
+from yurecheck.ruler.rot import IDENTITY
+from yurecheck.synthetic import jobs
+from yurecheck.trace import store
+from yurecheck.trace.manifest import Rejected
+from yurecheck.trace.verdict import Status
+
+JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0, 13.0), 14.0)
+
+
+def test_仕事のファイルは版と欄と素材と道具と刻みと骨の順に並べる() -> None:
+    small = replace(
+        jobs.moving(),
+        sections={"run": {"kind": "trace", "seed": 0.5}},
+        asset_file="a.vrm",
+        asset_sha256="ab" * 32,
+        tool=Tool.REFERENCE,
+        bones=(JobBone("root", -1), JobBone("tip", 0)),
+        chain=(ChainJoint(1, JOINT),),
+        ticks=(Tick({}), Tick({1: Rigid((1.0, 0.0, -2.0), IDENTITY), 0: Rigid((0.0, 0.0, 0.0), IDENTITY)}, True, True)),
+    )
+    zero, one = "0000000000000000", "3ff0000000000000"
+    assert job.text(small).splitlines() == [
+        "yurecheck.job/1.0.0",
+        "section run",
+        "table",
+        "key x6b696e64",
+        "text x7472616365",
+        "key x73656564",
+        "double 3fe0000000000000",
+        "end",
+        f"asset x612e76726d {'ab' * 32}",
+        "tool reference",
+        "dt 1 60",
+        "bone x726f6f74 -1",
+        "bone x746970 0",
+        f"joint 1 {job.doubles(*map(float, range(1, 15)))}",
+        "tick",
+        "tick reset teleport",
+        f"pose 0 {zero} {zero} {zero} {zero} {zero} {zero} {one}",
+        f"pose 1 {one} {zero} c000000000000000 {zero} {zero} {zero} {one}",
+    ]
+
+
+def test_仕事のファイルの数はビット列で書く_読み手に10進の丸めを持ち込まない() -> None:
+    assert tokens.bits(-0.0) == "8000000000000000"
+    assert tokens.bit_words([0.1, 2, "number 1"]) == [
+        "list",
+        "double 3fb999999999999a",
+        "integer 2",
+        "text x6e756d6265722031",
+        "end",
+    ]
+
+
+def test_流せない仕事はファイルにしない() -> None:
+    good = jobs.moving()
+    for broken, problem in (
+        (replace(good, bones=(*good.bones[:3], JobBone("left", 0))), "同じ名前の骨がある"),
+        (replace(good, ticks=(Tick({4: Rigid((0.0, 0.0, 0.0), IDENTITY)}),)), "骨の番号が 0〜3 の外にある"),
+        (replace(good, tool=Tool.REFERENCE, chain=(ChainJoint(-1, JOINT),)), "骨の番号が 0〜3 の外にある"),
+        (replace(good, ticks=()), "刻みが無い"),
+        (replace(good, tool=Tool.REFERENCE), "参照の道具と鎖の有無が合わない"),
+        (replace(good, chain=(ChainJoint(1, JOINT),)), "参照の道具と鎖の有無が合わない"),
+    ):
+        with pytest.raises(Rejected, match=problem):
+            job.text(broken)
+
+
+def test_仕事の答えの軌跡は計測成立と読む_壊れた答えに受け口を合わせない(tmp_path: Path) -> None:
+    store.write(tmp_path, jobs.recording())
+    found = store.read(tmp_path)
+    assert found.status is Status.ESTABLISHED
+    assert found.manifest.frames == 4
+    assert [row["reset"] for row in found.ticks] == [True, False, True, False]
+    assert [row["teleport"] for row in found.ticks] == [False, True, False, False]
+
+
+def test_受け口が埋める欄は仕事のファイルに書かない_先に決めた値を実測と取り違えない() -> None:
+    planned = jobs.sections()
+    for name, members in jobs.RECEIVED.items():
+        assert set(members).isdisjoint(planned[name])
+    assert planned["machine"] == {}
+    assert planned["tool"]["enabled"] is False

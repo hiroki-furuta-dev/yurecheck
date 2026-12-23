@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Yurecheck.Trace
+{
+    public sealed class JobRunner
+    {
+        private const int AffineCells = 12;
+
+        private readonly Job job;
+        private readonly IRig rig;
+        private readonly ISpringTool? tool;
+        private readonly List<double> primary = new List<double>();
+        private readonly List<double> final = new List<double>();
+        private readonly List<float> positions = new List<float>();
+        private readonly List<float> rotations = new List<float>();
+        private readonly List<JsonValue> ticks = new List<JsonValue>();
+
+        private JobRunner(Job job, IRig rig, ISpringTool? tool)
+        {
+            this.job = job;
+            this.rig = rig;
+            this.tool = tool;
+        }
+
+        public static Recording Run(
+            Job job,
+            IRig rig,
+            ISpringTool? tool,
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received)
+        {
+            if (job is null)
+            {
+                throw new ArgumentNullException(nameof(job));
+            }
+
+            if (received is null)
+            {
+                throw new ArgumentNullException(nameof(received));
+            }
+
+            if (rig is null || rig.Count != job.BoneNames.Count)
+            {
+                throw new ArgumentException("骨の数が仕事と違う。直し方: 仕事の骨の一覧と同じ順で骨を渡す", nameof(rig));
+            }
+
+            if ((tool is null) != (job.Tool == "off"))
+            {
+                throw new ArgumentException("道具の有無が仕事と違う。直し方: 仕事の tool の行のとおりに道具を渡す", nameof(tool));
+            }
+
+            var runner = new JobRunner(job, rig, tool);
+            for (int index = 0; index < job.Ticks.Count; index++)
+            {
+                runner.Advance(index, job.Ticks[index]);
+            }
+
+            return runner.Finished(received);
+        }
+
+        private void Advance(int index, JobTick tick)
+        {
+            foreach (KeyValuePair<int, RigidPose> pose in tick.Poses)
+            {
+                rig.Place(pose.Key, pose.Value.AcrossUnity());
+            }
+
+            bool reset = tick.Reset || index == 0;
+            if (reset)
+            {
+                tool?.Reset();
+            }
+
+            double[] before = Affines();
+            JsonValue[] inner = tool is null
+                ? Array.Empty<JsonValue>()
+                : new[] { JsonValue.Number(tool.Advance(job.Dt)) };
+            primary.AddRange(before);
+            final.AddRange(Affines());
+            foreach (RigidPose world in Enumerable.Range(0, rig.Count).Select(bone => rig.World(bone).AcrossUnity()))
+            {
+                positions.AddRange(new[]
+                {
+                    (float)world.Position.X, (float)world.Position.Y, (float)world.Position.Z,
+                });
+                rotations.AddRange(new[]
+                {
+                    (float)world.Rotation.X, (float)world.Rotation.Y, (float)world.Rotation.Z, (float)world.Rotation.W,
+                });
+            }
+
+            ticks.Add(JsonValue.Table(new Dictionary<string, JsonValue>
+            {
+                ["tick"] = JsonValue.Whole(index),
+                ["primary_sample"] = JsonValue.Whole(index),
+                ["primary_sha256"] = JsonValue.Text(ArrayBlock.Of(new long[] { before.Length }, before).Digest()),
+                ["outer_dt"] = JsonValue.Number(job.Dt),
+                ["inner_dts"] = JsonValue.List(inner),
+                ["inner_missing_reason"] = JsonValue.Null,
+                ["solver_update"] = JsonValue.Whole(index),
+                ["skipped"] = JsonValue.Truth(false),
+                ["interpolated"] = JsonValue.Truth(false),
+                ["discarded"] = JsonValue.Truth(false),
+                ["transform_committed"] = JsonValue.Truth(true),
+                ["render_submitted"] = JsonValue.Truth(false),
+                ["readback_source_tick"] = JsonValue.Null,
+                ["readback_complete"] = JsonValue.Truth(true),
+                ["lod"] = JsonValue.Whole(0),
+                ["reset"] = JsonValue.Truth(reset),
+                ["teleport"] = JsonValue.Truth(tick.Teleport),
+            }));
+        }
+
+        private double[] Affines() =>
+            Enumerable.Range(0, rig.Count).SelectMany(bone => rig.Local(bone).AcrossUnity().ToAffine()).ToArray();
+
+        private Recording Finished(IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received)
+        {
+            int frames = job.Ticks.Count;
+            double[] dt = Enumerable.Repeat(job.Dt, frames).ToArray();
+            var affineShape = new long[] { frames, rig.Count, AffineCells / 4, 4 };
+            var arrays = new Dictionary<string, ArrayBlock>
+            {
+                ["dt"] = ArrayBlock.Of(new long[] { frames }, dt),
+                ["frame_tags"] = ArrayBlock.Of(new long[] { frames }, new byte[frames]),
+                ["bones/primary"] = ArrayBlock.Of(affineShape, primary.ToArray()),
+                ["bones/final"] = ArrayBlock.Of(affineShape, final.ToArray()),
+                ["bones/pos"] = ArrayBlock.Of(new long[] { frames, rig.Count, 3 }, positions.ToArray()),
+                ["bones/rot"] = ArrayBlock.Of(new long[] { frames, rig.Count, 4 }, rotations.ToArray()),
+            };
+            var header = new Dictionary<string, JsonValue> { ["schema"] = JsonValue.Text("yurecheck.trace/1.0.0") };
+            foreach (string name in job.Sections.Keys.Union(received.Keys))
+            {
+                header.Add(name, JsonValue.Table(Planned(name).Concat(Given(received, name))));
+            }
+
+            JsonValue summary = TraceSummary.Count(
+                frames,
+                rig.Count,
+                positions,
+                new IReadOnlyList<double>[] { dt, primary, final },
+                new IReadOnlyList<float>[] { positions, rotations });
+            return new Recording(header, arrays, ticks, Array.Empty<JsonValue>(), summary);
+        }
+
+        private IEnumerable<KeyValuePair<string, JsonValue>> Planned(string name) =>
+            job.Sections.TryGetValue(name, out var found) ? found : Enumerable.Empty<KeyValuePair<string, JsonValue>>();
+
+        private static IEnumerable<KeyValuePair<string, JsonValue>> Given(
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received,
+            string name) =>
+            received.TryGetValue(name, out var found) ? found : Enumerable.Empty<KeyValuePair<string, JsonValue>>();
+    }
+}
