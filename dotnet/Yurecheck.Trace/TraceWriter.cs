@@ -75,7 +75,7 @@ namespace Yurecheck.Trace
             ["bytes"] = JsonValue.Whole(data.Length),
         });
 
-        private static string Digest(byte[] data)
+        internal static string Digest(byte[] data)
         {
             using SHA256 algorithm = SHA256.Create();
             return string.Concat(algorithm.ComputeHash(data).Select(part => $"{part:x2}"));

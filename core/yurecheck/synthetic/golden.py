@@ -7,7 +7,8 @@ from collections.abc import Mapping, Sequence
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
-from yurecheck.synthetic import scene
+from yurecheck.ext.tokens import hexed, words
+from yurecheck.synthetic import jobs, scene
 from yurecheck.trace import layout, npy, store, summary
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Recording
@@ -68,23 +69,6 @@ NESTED: tuple[Json, ...] = (
     {"b": 1, "a": {"d": [1, 2.0], "c": None}, "B": True, "": "empty key"},
     {"\U0001f600": 1, "\uff5e": 2, "z": 3, "\u00e9": 4, "\n": 5},
 )
-
-
-def hexed(data: bytes) -> str:
-    return f"x{data.hex()}"
-
-
-def words(value: Json) -> list[str]:
-    if isinstance(value, Mapping):
-        inner = [word for key, item in value.items() for word in (f"key {hexed(key.encode('utf-8'))}", *words(item))]
-        return ["table", *inner, "end"]
-    if isinstance(value, str):
-        return [f"text {hexed(value.encode('utf-8'))}"]
-    if isinstance(value, Sequence):
-        return ["list", *(word for item in value for word in words(item)), "end"]
-    if value is None or isinstance(value, bool):
-        return [jsonvalue.canonical(value).strip()]
-    return [f"number {value.hex()}" if isinstance(value, float) else f"integer {value}"]
 
 
 def json_text(values: Sequence[Json]) -> str:
@@ -156,6 +140,7 @@ def broken() -> Recording:
 
 def texts() -> Mapping[str, str]:
     return {
+        "job_moving": jobs.vector_text(FORMAT),
         "json_nested": json_text((*TEXTS, *NESTED)),
         "json_numbers": json_text(number_values()),
         "sha256": digest_text(),

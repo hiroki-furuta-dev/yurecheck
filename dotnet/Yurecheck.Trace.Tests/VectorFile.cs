@@ -74,6 +74,33 @@ namespace Yurecheck.Trace.Tests
             return (new Recording(header, arrays, ticks, events, summary), expect);
         }
 
+        public static JobVector Job(string name)
+        {
+            var file = new VectorFile(name, "job");
+            var lines = new List<string>();
+            var received = new Dictionary<string, IReadOnlyDictionary<string, JsonValue>>();
+            var expect = new Dictionary<string, byte[]>();
+            while (file.rows.TryDequeue(out string[]? row))
+            {
+                switch (row[0])
+                {
+                    case "line":
+                        lines.Add(string.Join(' ', row.Skip(1)));
+                        break;
+                    case "received":
+                        received.Add(row[1], new Dictionary<string, JsonValue>(file.Parsed().Members));
+                        break;
+                    case "expect":
+                        expect.Add(row[1], Bytes(row[2]));
+                        break;
+                    default:
+                        throw Unknown(row[0]);
+                }
+            }
+
+            return new JobVector(lines, received, expect);
+        }
+
         private static InvalidDataException Unknown(string word) => new($"試験ベクトルに知らない行がある: {word}");
 
         private static byte[] Bytes(string word) => Convert.FromHexString(word.AsSpan(1));
