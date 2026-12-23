@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from yurecheck.ext import tokens
@@ -7,7 +7,7 @@ from yurecheck.ext.jsonvalue import Json
 from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.trace.manifest import Rejected
 
-FORMAT = "yurecheck.job/1.0.0"
+FORMAT = "yurecheck.job/1.1.0"
 
 
 class Tool(StrEnum):
@@ -33,6 +33,7 @@ class Tick:
     poses: Mapping[int, Rigid]
     reset: bool = False
     teleport: bool = False
+    knobs: Mapping[int, Joint] = field(default_factory=dict[int, Joint])
 
 
 @dataclass(frozen=True)
@@ -52,8 +53,7 @@ def doubles(*values: float) -> str:
     return " ".join(map(tokens.bits, values))
 
 
-def joint_line(found: ChainJoint) -> str:
-    joint = found.joint
+def joint_line(word: str, bone: int, joint: Joint) -> str:
     numbers = doubles(
         *joint.translation,
         *joint.rotation,
@@ -63,13 +63,14 @@ def joint_line(found: ChainJoint) -> str:
         *joint.gravity_dir,
         joint.drag_force,
     )
-    return f"joint {found.bone} {numbers}"
+    return f"{word} {bone} {numbers}"
 
 
 def tick_lines(tick: Tick) -> list[str]:
     marks = [name for name, wanted in (("reset", tick.reset), ("teleport", tick.teleport)) if wanted]
     poses = [f"pose {bone} {doubles(*pose.position, *pose.rotation)}" for bone, pose in sorted(tick.poses.items())]
-    return [" ".join(("tick", *marks)), *poses]
+    knobs = [joint_line("knob", bone, joint) for bone, joint in sorted(tick.knobs.items())]
+    return [" ".join(("tick", *marks)), *poses, *knobs]
 
 
 def problem(job: Job) -> str | None:
@@ -77,13 +78,15 @@ def problem(job: Job) -> str | None:
     if len(set(names)) != len(names):
         return "同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする"
     count = len(names)
-    used = {bone for tick in job.ticks for bone in tick.poses} | {found.bone for found in job.chain}
+    used = {bone for tick in job.ticks for bone in (*tick.poses, *tick.knobs)} | {found.bone for found in job.chain}
     if any(not 0 <= bone < count for bone in used):
         return f"骨の番号が 0〜{count - 1} の外にある。直し方: 骨の一覧にある番号を書く"
     if not job.ticks:
         return "刻みが無い。直し方: 刻みを1つ以上書く"
     if (job.tool is Tool.REFERENCE) != bool(job.chain):
         return "参照の道具と鎖の有無が合わない。直し方: 鎖は、参照の道具の仕事にだけ書く"
+    if job.tool is Tool.OFF and any(tick.knobs for tick in job.ticks):
+        return "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
     return None
 
 
@@ -100,7 +103,7 @@ def text(job: Job) -> str:
             f"tool {job.tool}",
             f"dt {job.dt_num} {job.dt_den}",
             *(f"bone {tokens.named(bone.name)} {bone.parent}" for bone in job.bones),
-            *map(joint_line, job.chain),
+            *(joint_line("joint", found.bone, found.joint) for found in job.chain),
         )
     )
     for tick in job.ticks:

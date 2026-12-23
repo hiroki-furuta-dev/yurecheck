@@ -18,7 +18,8 @@ namespace Yurecheck.Unity
 
         public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> For(Job job)
         {
-            bool drawn = SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+            string shown = Application.isBatchMode ? "offscreen" : "normal";
+            string render = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ? "none" : shown;
             string mode = JobsUtility.JobWorkerCount > 0 ? "job" : "single";
             return new Dictionary<string, IReadOnlyDictionary<string, JsonValue>>
             {
@@ -30,7 +31,7 @@ namespace Yurecheck.Unity
                 ["engine"] = new Dictionary<string, JsonValue>
                 {
                     ["version"] = JsonValue.Text(Application.unityVersion),
-                    ["render"] = JsonValue.Text(drawn ? "offscreen" : "none"),
+                    ["render"] = JsonValue.Text(render),
                     ["rhi"] = JsonValue.Text(SystemInfo.graphicsDeviceType.ToString()),
                     ["job_workers"] = JsonValue.Whole(JobsUtility.JobWorkerCount),
                 },

@@ -6,8 +6,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from yurecheck.engine import preflight, suite
+from yurecheck.engine import preflight, rounds, suite
 from yurecheck.engine.preflight import Machine, State
+from yurecheck.engine.rounds import HEADLESS, Round
 from yurecheck.judge import thresholds
 from yurecheck.trace import manifest
 from yurecheck.trace.manifest import Rejected
@@ -36,8 +37,8 @@ class Layout:
         return self.root / "build" / "station"
 
     @property
-    def run(self) -> Path:
-        return self.work / "run"
+    def results(self) -> Path:
+        return self.work / "results"
 
     @property
     def player(self) -> Path:
@@ -47,9 +48,8 @@ class Layout:
     def editor_log(self) -> Path:
         return self.work / "editor.log"
 
-    @property
-    def player_log(self) -> Path:
-        return self.work / "player.log"
+    def player_log(self, name: str) -> Path:
+        return self.work / f"player-{name}.log"
 
 
 @dataclass(frozen=True)
@@ -81,30 +81,32 @@ def library_steps(layout: Layout) -> tuple[Step, ...]:
     )
 
 
-def engine_steps(layout: Layout, editor: Path) -> tuple[Step, ...]:
-    quiet = ("-batchmode", "-nographics")
-    return (
-        Step(
-            "Unity の Player のビルド",
-            (
-                str(editor),
-                *quiet,
-                "-projectPath",
-                str(layout.host),
-                "-executeMethod",
-                BUILD_METHOD,
-                "-yurecheckPlayer",
-                str(layout.player),
-                "-logFile",
-                str(layout.editor_log),
-            ),
-            layout.editor_log,
+def build_step(layout: Layout, editor: Path) -> Step:
+    return Step(
+        "Unity の Player のビルド",
+        (
+            str(editor),
+            *HEADLESS,
+            "-projectPath",
+            str(layout.host),
+            "-executeMethod",
+            BUILD_METHOD,
+            "-yurecheckPlayer",
+            str(layout.player),
+            "-logFile",
+            str(layout.editor_log),
         ),
-        Step(
-            "仕事を流す",
-            (str(layout.player), *quiet, "-yurecheck", str(layout.run), "-logFile", str(layout.player_log)),
-            layout.player_log,
-        ),
+        layout.editor_log,
+    )
+
+
+def flow_step(layout: Layout, found: Round) -> Step:
+    log = layout.player_log(found.name)
+    target = str(layout.results / found.name)
+    return Step(
+        f"仕事を流す({found.name})",
+        (str(layout.player), *found.flags, "-yurecheck", target, "-logFile", str(log)),
+        log,
     )
 
 
@@ -123,9 +125,10 @@ def prepare(layout: Layout, commit: str) -> None:
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
-    if layout.run.exists():
-        shutil.rmtree(layout.run)
-    suite.write(layout.run, suite.cases())
+    if layout.results.exists():
+        shutil.rmtree(layout.results)
+    for found in rounds.rounds():
+        suite.write(layout.results / found.name, found.cases)
 
 
 def committed(machine: Machine, layout: Layout) -> str:
@@ -156,8 +159,8 @@ def perform(steps: Sequence[Step], execute: Execute) -> None:
             raise Rejected(f"「{step.name}」が終了コード {code} で失敗した。直し方: 上の出力を読んで直す{tail(step)}")
 
 
-def failures(layout: Layout) -> str:
-    path = layout.run / "failures.txt"
+def failures(directory: Path) -> str:
+    path = directory / "failures.txt"
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
@@ -166,19 +169,22 @@ def operate(layout: Layout, machine: Machine, execute: Execute) -> int:
     if any(item.state is State.MISSING for item in items):
         raise Rejected(f"要る道具が足りない。直し方: 表の「足りない」を入れる\n{preflight.report(items)}")
     commit = committed(machine, layout)
+    sys.stdout.write(f"== 仕事の番号の照合\n{rounds.same_ids().detail}\n")
     perform(library_steps(layout), execute)
     prepare(layout, commit)
     editor = preflight.editors(machine)[preflight.UNITY] / "Editor" / "Unity.exe"
-    try:
-        perform(engine_steps(layout, editor), execute)
-    except Rejected as error:
-        raise Rejected(f"{error}\n{failures(layout)}") from error
-    return concluded(layout, suite.judge(layout.run, suite.cases(), thresholds.load()))
+    perform([build_step(layout, editor)], execute)
+    for found in rounds.rounds():
+        try:
+            perform([flow_step(layout, found)], execute)
+        except Rejected as error:
+            raise Rejected(f"{error}\n{failures(layout.results / found.name)}") from error
+    return concluded(layout, rounds.judge(layout.results, rounds.rounds(), thresholds.load()))
 
 
 def concluded(layout: Layout, judged: Sequence[Judgment]) -> int:
     text = suite.report(judged)
-    (layout.run / "report.md").write_text(text, encoding="utf-8", newline="\n")
+    (layout.results / "report.md").write_text(text, encoding="utf-8", newline="\n")
     sys.stdout.write(text)
     return 0 if all(entry.outcome is Outcome.PASS for entry in judged) else 1
 

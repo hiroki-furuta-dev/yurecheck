@@ -6,6 +6,8 @@ namespace Yurecheck.Trace
     {
         void Reset();
 
+        void Adjust(int bone, ReferenceJoint joint);
+
         double Advance(double dt);
     }
 }

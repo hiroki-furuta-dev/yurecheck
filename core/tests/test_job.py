@@ -24,11 +24,14 @@ def test_仕事のファイルは版と欄と素材と道具と刻みと骨の�
         tool=Tool.REFERENCE,
         bones=(JobBone("root", -1), JobBone("tip", 0)),
         chain=(ChainJoint(1, JOINT),),
-        ticks=(Tick({}), Tick({1: Rigid((1.0, 0.0, -2.0), IDENTITY), 0: Rigid((0.0, 0.0, 0.0), IDENTITY)}, True, True)),
+        ticks=(
+            Tick({}, knobs={1: JOINT}),
+            Tick({1: Rigid((1.0, 0.0, -2.0), IDENTITY), 0: Rigid((0.0, 0.0, 0.0), IDENTITY)}, True, True),
+        ),
     )
     zero, one = "0000000000000000", "3ff0000000000000"
     assert job.text(small).splitlines() == [
-        "yurecheck.job/1.0.0",
+        "yurecheck.job/1.1.0",
         "section run",
         "table",
         "key x6b696e64",
@@ -43,6 +46,7 @@ def test_仕事のファイルは版と欄と素材と道具と刻みと骨の�
         "bone x746970 0",
         f"joint 1 {job.doubles(*map(float, range(1, 15)))}",
         "tick",
+        f"knob 1 {job.doubles(*map(float, range(1, 15)))}",
         "tick reset teleport",
         f"pose 0 {zero} {zero} {zero} {zero} {zero} {zero} {one}",
         f"pose 1 {one} {zero} c000000000000000 {zero} {zero} {zero} {one}",
@@ -69,6 +73,8 @@ def test_流せない仕事はファイルにしない() -> None:
         (replace(good, ticks=()), "刻みが無い"),
         (replace(good, tool=Tool.REFERENCE), "参照の道具と鎖の有無が合わない"),
         (replace(good, chain=(ChainJoint(1, JOINT),)), "参照の道具と鎖の有無が合わない"),
+        (replace(good, ticks=(Tick({}, knobs={1: JOINT}),)), "道具の無い仕事につまみがある"),
+        (replace(good, tool=Tool.UNIVRM, ticks=(Tick({}, knobs={4: JOINT}),)), "骨の番号が 0〜3 の外にある"),
     ):
         with pytest.raises(Rejected, match=problem):
             job.text(broken)

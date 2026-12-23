@@ -1,89 +1,19 @@
 import hashlib
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from yurecheck.assets import skeleton
-from yurecheck.assets.skeleton import Affine
 from yurecheck.engine import job, suite
-from yurecheck.engine.job import Job, Tool
-from yurecheck.engine.suite import Case
-from yurecheck.ext import arrays
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import receiver, thresholds
-from yurecheck.ruler import bone, rot
-from yurecheck.ruler.bone import Chain, Rigid
-from yurecheck.synthetic import header, humanoid, scene
+from yurecheck.synthetic import humanoid, player
 from yurecheck.trace import store, summary
-from yurecheck.trace.canonical import Vector
 from yurecheck.trace.manifest import Rejected
-from yurecheck.trace.store import Recording
+from yurecheck.trace.store import Recording, Trace
 from yurecheck.trace.verdict import Judgment, Outcome
-
-PARENTS = [found.parent for found in humanoid.BONES]
-HEAD = humanoid.BONES[humanoid.CHAIN[0]].parent
-
-
-def affine(pose: Rigid) -> Affine:
-    axes: tuple[Vector, ...] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-    columns = [rot.rotate(pose.rotation, axis) for axis in axes]
-    return tuple((*(column[row] for column in columns), pose.position[row]) for row in range(3))
-
-
-def world(found: Sequence[Rigid]) -> list[Rigid]:
-    placed: list[Rigid] = []
-    for parent, own in zip(PARENTS, found, strict=True):
-        above = placed[parent] if parent >= 0 else bone.WORLD
-        placed.append(Rigid(bone.to_world(above, own.position), rot.multiply(above.rotation, own.rotation)))
-    return placed
-
-
-def simulated(found: Job, spring: suite.Spring) -> Recording:
-    chain = Chain(tuple(entry.joint for entry in suite.chain(spring)))
-    poses = [Rigid(suite.offset(index), rot.IDENTITY) for index in range(len(PARENTS))]
-    tails: bone.Tails | None = None
-    primary: list[list[Affine]] = []
-    final: list[list[Affine]] = []
-    shown: list[list[Rigid]] = []
-    ticks: list[dict[str, Json]] = []
-    fps = found.dt_den
-    for index, tick in enumerate(found.ticks):
-        for place, pose in tick.poses.items():
-            poses[place] = pose
-        primary.append([affine(pose) for pose in poses])
-        if found.tool is not Tool.OFF:
-            head = world(poses)[HEAD]
-            if tails is None or tick.reset:
-                tails = bone.start(chain, head, bone.WORLD)
-            tails, moved = bone.step(chain, tails, head, bone.WORLD, (), 1.0 / fps)
-            for place, turn in zip(humanoid.CHAIN, moved.rotations, strict=True):
-                poses[place] = Rigid(suite.offset(place), turn)
-        final.append([affine(pose) for pose in poses])
-        shown.append(world(poses))
-        ticks.append({**scene.tick_row(index, fps, primary[-1], tick.teleport), "reset": tick.reset or index == 0})
-    loaded = {
-        "dt": arrays.of([1.0 / fps] * len(ticks), "<f8"),
-        "frame_tags": arrays.of([0.0] * len(ticks), "|u1"),
-        "bones/primary": arrays.of([scene.nested(found_) for found_ in primary], "<f8"),
-        "bones/final": arrays.of([scene.nested(found_) for found_ in final], "<f8"),
-        "bones/pos": arrays.of([[list(pose.position) for pose in row] for row in shown], "<f4"),
-        "bones/rot": arrays.of([[list(pose.rotation) for pose in row] for row in shown], "<f4"),
-    }
-    whole = header.header("unity", len(ticks), fps)
-    sections: dict[str, Json] = {"schema": "yurecheck.trace/1.0.0"}
-    for name, members in found.sections.items():
-        given = whole[name]
-        assert isinstance(given, Mapping)
-        sections[name] = {**members, **{key: given[key] for key in suite.RECEIVED.get(name, ())}}
-    return Recording(sections, loaded, ticks, [], summary.count(loaded, ticks))
-
-
-def spring_of(entry: Case) -> suite.Spring:
-    if entry.name.endswith(("still", "struck")):
-        return suite.STILL
-    return suite.HANGING if entry.name.endswith("hang") else suite.SWAYING
 
 
 @pytest.fixture(scope="module")
@@ -91,7 +21,7 @@ def ran(tmp_path_factory: pytest.TempPathFactory) -> Path:
     directory = tmp_path_factory.mktemp("suite")
     suite.write(directory, suite.cases())
     for entry in suite.cases():
-        store.write(directory / "results" / entry.name, simulated(entry.job, spring_of(entry)))
+        store.write(directory / "results" / entry.name, player.simulated(entry.job, player.spring_of(entry)))
     return directory
 
 
@@ -102,15 +32,15 @@ def test_物差しで流した仕事は約束の試験に全部合格する_正�
     for tool in ("reference", "univrm"):
         names += [f"{tool}: P03 刻み(道具に渡した値)"] * 4
         names += [f"{tool}: {name}" for name in ("P04 静止", "P05 重力", "P06 リセット", "P07 決定性")]
-        names.append(f"{tool}: P13 遅れ(揺れの鎖)")
+        names += [f"{tool}: {name}" for name in ("P13 遅れ(揺れの鎖)", "P10 つまみの適用値", "P10 つまみの反映の時点")]
     assert [entry.name for entry in judged] == names
-    assert suite.report(judged).endswith("\n\n合格 21 / 21\n")
+    assert suite.report(judged).endswith("\n\n合格 25 / 25\n")
 
 
 def test_仕事と素材は受け口が読む場所に書く_素材の名前は中身のhash(ran: Path) -> None:
     names = {entry.name for entry in suite.cases()}
     assert {path.stem for path in (ran / "jobs").iterdir()} == names
-    assert len(names) == 22
+    assert len(names) == 28
     for path in (ran / "assets").iterdir():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == path.stem
     loaded = next(entry for entry in suite.cases() if entry.name == "loaded")
@@ -124,7 +54,7 @@ def test_反復は同じ実行のIDで試行の番号だけが違い設定が違
     assert len({str(sections["run"]["run_id"]) for sections in repeats}) == 1
     assert [sections["run"]["attempt_id"] for sections in repeats] == ["0001", "0002", "0003"]
     assert [sections["repeat"]["index"] for sections in repeats] == [0, 1, 2]
-    assert len({str(sections["run"]["run_id"]) for sections in found.values()}) == 22 - 2 * 2
+    assert len({str(sections["run"]["run_id"]) for sections in found.values()}) == 28 - 2 * 2
 
 
 def test_実行のIDは実行と反復の欄を除いた仕事のhash_反復だけの違いで別の実行にしない() -> None:
@@ -140,7 +70,7 @@ def test_重力の判定は鎖の根元から先端までを見る_途中の骨�
             (tmp_path / "results").mkdir(exist_ok=True)
             (tmp_path / "results" / path.name).symlink_to(path)
     hang = next(entry for entry in suite.cases() if entry.name == "reference-hang")
-    recording = simulated(hang.job, suite.HANGING)
+    recording = player.simulated(hang.job, suite.HANGING)
     points = recording.arrays["bones/pos"].copy()
     points[-1, humanoid.CHAIN[0], 2] += 0.1
     loaded = {**recording.arrays, "bones/pos": points}
@@ -168,11 +98,11 @@ def test_入口は仕事を書き結果を判定し足りなければ失敗で�
     ran: Path, tmp_path: Path, capfdbinary: pytest.CaptureFixture[bytes]
 ) -> None:
     assert suite.main(["write", str(tmp_path)]) == 0
-    assert len(list((tmp_path / "jobs").iterdir())) == 22
+    assert len(list((tmp_path / "jobs").iterdir())) == 28
     assert suite.main(["judge", str(tmp_path)]) == 1
     assert "目録を読めない" in capfdbinary.readouterr().err.decode("utf-8")
     assert suite.main(["judge", str(ran)]) == 0
-    assert "合格 21 / 21" in capfdbinary.readouterr().out.decode("utf-8")
+    assert "合格 25 / 25" in capfdbinary.readouterr().out.decode("utf-8")
     assert suite.main(["other", str(ran)]) == 2
     assert suite.main(["judge"]) == 2
     usage = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ>\n"
@@ -181,7 +111,7 @@ def test_入口は仕事を書き結果を判定し足りなければ失敗で�
 
 def test_揺れない鎖は瞬間移動への反応を合格にしない_動かした腰を反応と数えない(tmp_path: Path) -> None:
     struck = next(entry for entry in suite.cases() if entry.name == "reference-struck")
-    recording = simulated(struck.job, suite.STILL)
+    recording = player.simulated(struck.job, suite.STILL)
     frozen = recording.arrays["bones/primary"]
     loaded = {**recording.arrays, "bones/final": frozen}
     header_ = recording.header
@@ -196,7 +126,7 @@ def test_揺れない鎖は瞬間移動への反応を合格にしない_動か�
 
 def test_鎖の反応が目録の遅れと違うか瞬間移動の前から動いていれば合格にしない(tmp_path: Path) -> None:
     struck = next(entry for entry in suite.cases() if entry.name == "reference-struck")
-    recording = simulated(struck.job, suite.STILL)
+    recording = player.simulated(struck.job, suite.STILL)
     lines = thresholds.load()
     late = {**recording.header, "tool": {**struck.job.sections["tool"], **late_tool(recording)}}
     store.write(tmp_path / "late", Recording(late, recording.arrays, recording.ticks, [], recording.summary))
@@ -210,11 +140,11 @@ def test_鎖の反応が目録の遅れと違うか瞬間移動の前から動�
     store.write(tmp_path / "early", early)
     assert "前から鎖が動いている" in receiver.reaction(store.read(tmp_path / "early"), humanoid.CHAIN, lines).detail
     off = next(entry for entry in suite.cases() if entry.name == "off-sway")
-    store.write(tmp_path / "off", simulated(off.job, suite.SWAYING))
+    store.write(tmp_path / "off", player.simulated(off.job, suite.SWAYING))
     switched = receiver.reaction(store.read(tmp_path / "off"), humanoid.CHAIN, lines)
     assert switched.outcome is Outcome.NOT_APPLICABLE
     sway = next(entry for entry in suite.cases() if entry.name == "reference-sway-0")
-    store.write(tmp_path / "sway", simulated(sway.job, suite.SWAYING))
+    store.write(tmp_path / "sway", player.simulated(sway.job, suite.SWAYING))
     assert "瞬間移動の刻みが []" in receiver.reaction(store.read(tmp_path / "sway"), humanoid.CHAIN, lines).detail
 
 
@@ -252,3 +182,38 @@ def test_揺れの波は正弦に近く四則だけで作る_OSの三角関数�
         0.0,
         1.0,
     ]
+
+
+@pytest.mark.parametrize(
+    ("frame", "applied", "timely"),
+    [
+        (None, "フレーム 0 から違う", "最後まで出ない"),
+        (1, "フレーム 0 から違う", "フレーム 1 から出た"),
+    ],
+)
+def test_つまみが捨てられるか遅れて入れば合格にしない(
+    ran: Path, tmp_path: Path, frame: int | None, applied: str, timely: str
+) -> None:
+    known = {entry.name: entry for entry in suite.cases()}
+
+    def traced(name: str) -> Trace:
+        return store.read(ran / "results" / name)
+
+    ticks = [
+        replace(tick, knobs=suite.knobs(suite.STIFF) if index == frame else {})
+        for index, tick in enumerate(known["univrm-knob-first"].job.ticks)
+    ]
+    late = player.simulated(replace(known["univrm-knob-first"].job, ticks=ticks), suite.SWAYING)
+    store.write(tmp_path, late)
+    turned, plain = store.read(tmp_path), traced("univrm-sway-0")
+    found = receiver.applied(turned, traced("univrm-stiff"), plain)
+    assert found.outcome is Outcome.FAIL
+    assert applied in found.detail
+    when = receiver.timely(turned, plain, suite.RESTART)
+    assert when.outcome is Outcome.FAIL
+    assert timely in when.detail
+    assert receiver.applied(turned, plain, plain).outcome is Outcome.NOT_OBSERVED
+    assert receiver.parting(plain, plain) is None
+    missing = replace(plain, arrays={})
+    assert receiver.applied(missing, plain, plain).detail.endswith("直し方: 受け口の書き出しに足す")
+    assert receiver.timely(missing, plain, suite.RESTART).outcome is Outcome.NOT_OBSERVED

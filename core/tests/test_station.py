@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-from yurecheck.engine import preflight, station, suite
+from yurecheck.engine import preflight, rounds, station, suite
 from yurecheck.engine.preflight import Machine
 from yurecheck.engine.station import Layout, Step
 from yurecheck.trace.manifest import Rejected
@@ -69,30 +69,41 @@ def test_DLLを試験ベクトルと照合してからUnityをビルドし仕事
 ) -> None:
     with pytest.raises(Rejected, match="目録を読めない"):
         station.operate(bench.layout, bench.machine, bench.execute)
-    assert names(bench.commands) == ["cmake", "cmake", "ctest", "dotnet", "Unity.exe", "yurecheck.exe"]
-    build, flow = bench.commands[-2:]
+    assert names(bench.commands) == ["cmake", "cmake", "ctest", "dotnet", "Unity.exe", *["yurecheck.exe"] * 5]
+    build, flow, _, offscreen, window, soak = bench.commands[-6:]
     assert build[build.index("-projectPath") + 1] == str(bench.layout.host)
     assert build[build.index("-executeMethod") + 1] == "Yurecheck.Unity.Builder.Build"
     assert build[build.index("-yurecheckPlayer") + 1] == flow[0]
-    assert flow[flow.index("-yurecheck") + 1] == str(bench.layout.run)
+    assert flow[flow.index("-yurecheck") + 1] == str(bench.layout.results / "run")
+    assert soak[soak.index("-yurecheck") + 1] == str(bench.layout.results / "soak")
+    assert "-batchmode" in offscreen
+    assert "-nographics" not in offscreen
+    assert "-batchmode" not in window
+    assert window[window.index("-screen-fullscreen") + 1] == "0"
     commit = bench.layout.host / "Assets" / "StreamingAssets" / "commit.txt"
     assert commit.read_text(encoding="utf-8") == f"{COMMIT}\n"
     assert "-quit" not in build
     assert build[build.index("-logFile") + 1] == str(bench.layout.work / "editor.log")
-    assert flow[flow.index("-logFile") + 1] == str(bench.layout.work / "player.log")
+    assert flow[flow.index("-logFile") + 1] == str(bench.layout.work / "player-run.log")
     assert capsys.readouterr().out.splitlines() == [
+        "== 仕事の番号の照合",
+        "28 本とも、別の機械で記録した番号と同じ",
         "== DLL のビルドの用意",
         "== DLL のビルド",
         "== DLL の試験ベクトルとの照合",
         "== Yurecheck.Trace のビルド",
         "== Unity の Player のビルド",
-        "== 仕事を流す",
+        "== 仕事を流す(run)",
+        "== 仕事を流す(reversed)",
+        "== 仕事を流す(offscreen)",
+        "== 仕事を流す(window)",
+        "== 仕事を流す(soak)",
     ]
     assert {"-batchmode", "-nographics"} <= set(build) & set(flow)
 
 
 def test_台のプロジェクトにDLLとcommitとUnityの版を置き仕事を書き直す(bench: Bench) -> None:
-    touch(bench.layout.run / "results" / "old" / "manifest.json")
+    touch(bench.layout.results / "run" / "results" / "old" / "manifest.json")
     touch(bench.layout.work / "native" / "Release" / station.LIBRARY)
     touch(bench.layout.work / "trace" / station.MANAGED)
     station.prepare(bench.layout, COMMIT)
@@ -102,8 +113,11 @@ def test_台のプロジェクトにDLLとcommitとUnityの版を置き仕事を
     assert (assets / "StreamingAssets" / "commit.txt").read_text(encoding="utf-8") == f"{COMMIT}\n"
     version = bench.layout.host / "ProjectSettings" / "ProjectVersion.txt"
     assert version.read_text(encoding="utf-8") == "m_EditorVersion: 6000.3.18f1\n"
-    assert not (bench.layout.run / "results").exists()
-    assert len(list((bench.layout.run / "jobs").iterdir())) == len(suite.cases())
+    assert not (bench.layout.results / "run" / "results").exists()
+    assert len(list((bench.layout.results / "run" / "jobs").iterdir())) == len(suite.cases())
+    assert sorted(found.name for found in bench.layout.results.iterdir()) == sorted(
+        found.name for found in rounds.rounds()
+    )
 
 
 def test_途中の失敗はそこで止めて名前とログの終わりを出す(bench: Bench) -> None:
@@ -124,11 +138,11 @@ def test_流せなかった仕事の理由を失敗の文に添える(bench: Ben
     def execute(command: Sequence[str]) -> int:
         code = bench.execute(command)
         if Path(command[0]).name == "yurecheck.exe":
-            (bench.layout.run / "failures.txt").write_text("loaded: 骨 head が 0 本ある", encoding="utf-8")
+            (bench.layout.results / "run" / "failures.txt").write_text("loaded: 骨 head が 0 本ある", encoding="utf-8")
             return 1
         return code
 
-    with pytest.raises(Rejected, match=r"(?s)「仕事を流す」が終了コード 1 で失敗した.*骨 head が 0 本ある"):
+    with pytest.raises(Rejected, match=r"(?s)「仕事を流す\(run\)」が終了コード 1 で失敗した.*骨 head が 0 本ある"):
         station.operate(bench.layout, bench.machine, execute)
 
 
@@ -153,12 +167,12 @@ def test_道具が足りないかcommitしていない変更があれば何も�
 def test_判定の表を画面とファイルに出し1つでも合格でなければ失敗で終わる(
     bench: Bench, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    bench.layout.run.mkdir(parents=True)
+    bench.layout.results.mkdir(parents=True)
     good = Judgment("P01 向き", Outcome.PASS, "一致")
     assert station.concluded(bench.layout, [good]) == 0
     text = capsys.readouterr().out
     assert text.endswith("合格 1 / 1\n")
-    assert (bench.layout.run / "report.md").read_text(encoding="utf-8") == text
+    assert (bench.layout.results / "report.md").read_text(encoding="utf-8") == text
     assert station.concluded(bench.layout, [good, Judgment("P02 単位", Outcome.NOT_OBSERVED, "無い")]) == 1
 
 

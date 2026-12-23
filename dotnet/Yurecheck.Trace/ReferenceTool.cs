@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 
 namespace Yurecheck.Trace
 {
@@ -24,6 +24,9 @@ namespace Yurecheck.Trace
             bone.Read();
             Write();
         }
+
+        public void Adjust(int bone, ReferenceJoint joint) =>
+            this.bone.SetJoint(job.ChainBones.ToList().IndexOf(bone), joint);
 
         public double Advance(double dt)
         {

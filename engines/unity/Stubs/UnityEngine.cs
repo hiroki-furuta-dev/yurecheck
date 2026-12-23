@@ -108,6 +108,8 @@ namespace UnityEngine
 
     public static class Application
     {
+        public static bool isBatchMode { get; }
+
         public static string unityVersion { get; } = string.Empty;
 
         public static string dataPath { get; } = string.Empty;

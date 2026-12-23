@@ -1,6 +1,6 @@
 {
   "name": "Yurecheck.Runner",
   "rootNamespace": "Yurecheck.Unity",
-  "references": ["UniGLTF", "UniGLTF.Utils", "VRM10"],
+  "references": ["SpringBoneJobs", "UniGLTF", "UniGLTF.Utils", "Unity.Mathematics", "VRM10"],
   "autoReferenced": true
 }

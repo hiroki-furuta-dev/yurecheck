@@ -1,6 +1,18 @@
 {
   "schema": "yurecheck.thresholds/1.0.0",
   "entries": {
+    "D.run_p95_s": {
+      "value": 12.0,
+      "unit": "s",
+      "state": "provisional",
+      "basis": "賭けD の反証の線(5 動作の 1 試行が 60 秒を超える)を 1 動作に割った値。60 刻みの短い動きで測るので、実際の動きの長さで測ってから決め直す"
+    },
+    "D.memory_growth_bytes": {
+      "value": 1000000.0,
+      "unit": "byte",
+      "state": "provisional",
+      "basis": "続けて流したときに、1 本あたり増えてよいメモリの量。200 本ごとに作り直す案で 200 MB に収まる値を置いた。エンジンの実測で決め直す"
+    },
     "P03.dt_abs_s": {
       "value": 1e-09,
       "unit": "s",

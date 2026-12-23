@@ -14,6 +14,31 @@ namespace UniGLTF
     }
 }
 
+namespace UniGLTF.SpringBoneJobs
+{
+    public sealed class FastSpringBoneBufferCombiner
+    {
+        public Unity.Jobs.JobHandle ReconstructIfDirty(Unity.Jobs.JobHandle handle)
+        {
+            GC.KeepAlive(this);
+            return handle;
+        }
+    }
+}
+
+namespace UniGLTF.SpringBoneJobs.Blittables
+{
+    public readonly struct BlittableJointMutable
+    {
+        public BlittableJointMutable(
+            float stiffnessForce = 0,
+            float gravityPower = 0,
+            Unity.Mathematics.float3 gravityDir = default,
+            float dragForce = 0,
+            float radius = 0) => GC.KeepAlive((stiffnessForce, gravityPower, gravityDir, dragForce, radius));
+    }
+}
+
 namespace UniVRM10
 {
     public enum ControlRigGenerationOption
@@ -29,8 +54,16 @@ namespace UniVRM10
         void Process(float deltaTime);
     }
 
-    public sealed class Vrm10FastSpringboneRuntimeStandalone : IVrm10SpringBoneRuntime
+    internal sealed class Vrm10FastSpringboneRuntimeStandalone : IVrm10SpringBoneRuntime
     {
+        public UniGLTF.SpringBoneJobs.FastSpringBoneBufferCombiner m_bufferCombiner { get; } =
+            new UniGLTF.SpringBoneJobs.FastSpringBoneBufferCombiner();
+
+        public void SetJointLevel(
+            UnityEngine.Transform joint,
+            UniGLTF.SpringBoneJobs.Blittables.BlittableJointMutable jointSettings) =>
+            GC.KeepAlive((this, joint, jointSettings));
+
         public void RestoreInitialTransform() => GC.KeepAlive(this);
 
         public void Process(float deltaTime) => GC.KeepAlive(this);
