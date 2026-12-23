@@ -53,7 +53,7 @@ def encoded(name: str, values: Values) -> bytes:
     return npy.encode(arrays.block(values, found.descr))
 
 
-def write(directory: Path, recording: Recording) -> None:
+def files(recording: Recording) -> Mapping[str, bytes]:
     payload = {f"{name}.npy": encoded(name, values) for name, values in sorted(recording.arrays.items())}
     listed: dict[str, Json] = {
         name: {
@@ -75,10 +75,14 @@ def write(directory: Path, recording: Recording) -> None:
         EVENTS_FILE: lines(recording.events),
         SUMMARY_FILE: jsonvalue.canonical(recording.summary).encode("utf-8"),
     }
-    files: dict[str, Json] = {name: {"sha256": digest(data), "bytes": len(data)} for name, data in side.items()}
-    text = jsonvalue.canonical({**recording.header, "arrays": listed, "files": files})
+    recorded: dict[str, Json] = {name: {"sha256": digest(data), "bytes": len(data)} for name, data in side.items()}
+    text = jsonvalue.canonical({**recording.header, "arrays": listed, "files": recorded})
     manifest.load(text)
-    for name, data in {**payload, **side, MANIFEST_FILE: text.encode("utf-8")}.items():
+    return {**payload, **side, MANIFEST_FILE: text.encode("utf-8")}
+
+
+def write(directory: Path, recording: Recording) -> None:
+    for name, data in files(recording).items():
         path = directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)

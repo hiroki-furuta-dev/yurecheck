@@ -1,0 +1,97 @@
+yurecheck.vectors/1.0.0
+kind json
+case
+text x
+expect x22220a
+case
+text x4153434949206f6e6c79
+expect x224153434949206f6e6c79220a
+case
+text xe9abaae381aee68fbae3828c
+expect x22e9abaae381aee68fbae3828c220a
+case
+text x71756f74652022206261636b736c617368205c20736c617368202f
+expect x2271756f7465205c22206261636b736c617368205c5c20736c617368202f220a
+case
+text x08090a0c0d
+expect x225c625c745c6e5c665c72220a
+case
+text x00011f7fc280
+expect x225c75303030305c75303030315c75303031667fc280220a
+case
+text xe280a8e280a9
+expect x22e280a8e280a9220a
+case
+text xf09f9880
+expect x22f09f9880220a
+case
+null
+expect x6e756c6c0a
+case
+true
+expect x747275650a
+case
+false
+expect x66616c73650a
+case
+integer 0
+expect x300a
+case
+integer -9223372036854775808
+expect x2d393232333337323033363835343737353830380a
+case
+integer 9223372036854775807
+expect x393232333337323033363835343737353830370a
+case
+list
+end
+expect x5b5d0a
+case
+table
+end
+expect x7b7d0a
+case
+list
+list
+end
+table
+end
+list
+null
+end
+end
+expect x5b5b5d2c7b7d2c5b6e756c6c5d5d0a
+case
+table
+key x62
+integer 1
+key x61
+table
+key x64
+list
+integer 1
+number 0x1.0000000000000p+1
+end
+key x63
+null
+end
+key x42
+true
+key x
+text x656d707479206b6579
+end
+expect x7b22223a22656d707479206b6579222c2242223a747275652c2261223a7b2263223a6e756c6c2c2264223a5b312c322e305d7d2c2262223a317d0a
+case
+table
+key xf09f9880
+integer 1
+key xefbd9e
+integer 2
+key x7a
+integer 3
+key xc3a9
+integer 4
+key x0a
+integer 5
+end
+expect x7b225c6e223a352c227a223a332c22c3a9223a342c22efbd9e223a322c22f09f9880223a317d0a

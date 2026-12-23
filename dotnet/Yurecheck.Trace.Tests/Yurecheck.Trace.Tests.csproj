@@ -11,6 +11,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.4.5" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\vectors\*.vectors" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Yurecheck.Trace\Yurecheck.Trace.csproj" />
   </ItemGroup>
 </Project>
