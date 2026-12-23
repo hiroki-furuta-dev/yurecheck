@@ -27,8 +27,8 @@ struct Pin {
 struct Ribbon {
     std::vector<double> inverse_mass;
     std::vector<Distance> constraints;
-    Vec3 gravity;
-    std::uint32_t iterations;
+    Vec3 gravity{};
+    std::uint32_t iterations{};
 };
 
 struct RibbonState {
