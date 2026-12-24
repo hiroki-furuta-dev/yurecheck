@@ -49,6 +49,18 @@
       "state": "provisional",
       "basis": "同じ参照の DLL を両エンジンから呼んだとき、骨のワールドの向きが離れてよい角度。設計の受け入れの線。エンジンの実測で決め直す"
     },
+    "J03.adapter_lines": {
+      "value": 400.0,
+      "unit": "line",
+      "state": "provisional",
+      "basis": "Unity の接着(engines/unity/com.yurecheck.runner)の C# の行数の上限。約束の試験を P13 まで足した形が約 330 行なので、道具を1つ足せる余裕を見て置いた。段2の後に決め直す"
+    },
+    "J03.adapter_functions": {
+      "value": 30.0,
+      "unit": "function",
+      "state": "provisional",
+      "basis": "Unity の接着の関数の数の上限。約束の試験を P13 まで足した形が 22 個なので、道具を1つ足せる余裕を見て置いた。段2の後に決め直す"
+    },
     "P01.probe_volume_rel": {
       "value": 0.001,
       "unit": "ratio",
