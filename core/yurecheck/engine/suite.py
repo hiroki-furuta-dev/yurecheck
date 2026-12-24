@@ -6,13 +6,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from yurecheck.engine import job
-from yurecheck.engine.job import ChainJoint, Job, JobBone, Tick, Tool
+from yurecheck.engine.job import ChainJoint, Job, JobBone, JobMesh, Tick, Tool
 from yurecheck.ext.jsonvalue import Json
-from yurecheck.judge import promises, receiver, thresholds
+from yurecheck.judge import deform, promises, receiver, thresholds
 from yurecheck.judge.thresholds import Thresholds
 from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.ruler.rot import IDENTITY
-from yurecheck.synthetic import header, humanoid
+from yurecheck.synthetic import dress, header, humanoid
 from yurecheck.trace import inspect, store
 from yurecheck.trace.canonical import Vector
 from yurecheck.trace.manifest import Rejected
@@ -26,6 +26,9 @@ RESTART = 30
 STRUCK = 5
 RATES = (30, 90, 120)
 REPEATS = 3
+CHECK_EVERY = 10
+BENT = ((1, 0.25), (2, -0.375), (9, 0.5))
+MESHES = (JobMesh("body", dress.BODY.name), JobMesh("spring", dress.SPRING.name))
 SPRUNG = (Tool.REFERENCE, Tool.UNIVRM)
 RECEIVED: Mapping[str, tuple[str, ...]] = {
     "run": ("created_at",),
@@ -86,6 +89,12 @@ def swaying(frame: int) -> Poses:
     return placed(Rigid(place, (0.0, turn, 0.0, math.sqrt(1.0 - turn * turn))))
 
 
+def bending(frame: int) -> Poses:
+    turns = {bone: reach * wave(frame / FPS + 0.125) for bone, reach in BENT}
+    bent = {bone: Rigid(offset(bone), (turn, 0.0, 0.0, math.sqrt(1.0 - turn * turn))) for bone, turn in turns.items()}
+    return {**swaying(frame), **bent}
+
+
 def chain(spring: Spring) -> tuple[ChainJoint, ...]:
     return tuple(
         ChainJoint(
@@ -116,11 +125,30 @@ def planned(tool: Tool, frames: int, fps: int, asset: str) -> dict[str, dict[str
 
 def case(name: str, tool: Tool, spring: Spring, ticks: Sequence[Tick], fps: int = FPS, repeat: int = 0) -> Case:
     asset = humanoid.glb(spring.stiffness, spring.gravity_power, spring.drag_force)
+    return packed(name, tool, spring, ticks, fps, repeat, asset, ())
+
+
+def deforming() -> Case:
+    ticks = [Tick(bending(frame), check=frame % CHECK_EVERY == 0) for frame in range(FRAMES)]
+    asset = dress.glb(SWAYING.stiffness, SWAYING.gravity_power, SWAYING.drag_force)
+    return packed("univrm-deform", Tool.UNIVRM, SWAYING, ticks, FPS, 0, asset, MESHES)
+
+
+def packed(
+    name: str,
+    tool: Tool,
+    spring: Spring,
+    ticks: Sequence[Tick],
+    fps: int,
+    repeat: int,
+    asset: bytes,
+    meshes: Sequence[JobMesh],
+) -> Case:
     digest = hashlib.sha256(asset).hexdigest()
     sections = planned(tool, len(ticks), fps, digest)
     bones = tuple(JobBone(bone.name, bone.parent) for bone in humanoid.BONES)
     joints = chain(spring) if tool is Tool.REFERENCE else ()
-    whole = Job(sections, f"{digest}.vrm", digest, tool, 1, fps, bones, joints, ticks)
+    whole = Job(sections, f"{digest}.vrm", digest, tool, 1, fps, bones, joints, ticks, meshes)
     fixed = replace(whole, sections={key: value for key, value in sections.items() if key not in ("run", "repeat")})
     sections["run"] = {
         "run_id": hashlib.sha256(job.text(fixed).encode("utf-8")).hexdigest(),
@@ -157,6 +185,7 @@ def cases() -> tuple[Case, ...]:
         case("loaded", Tool.OFF, SWAYING, [Tick({})] * 3),
         case("off-sway", Tool.OFF, SWAYING, moving),
         *(found for tool in SPRUNG for found in sprung(tool)),
+        deforming(),
     )
 
 
@@ -201,11 +230,14 @@ def reader(directory: Path, found: Sequence[Case], lines: Thresholds) -> Read:
 def judge(directory: Path, found: Sequence[Case], lines: Thresholds) -> list[Judgment]:
     read = reader(directory, found, lines)
     loaded = read("loaded")
+    bent = read("univrm-deform")
     return [
         receiver.facing(loaded, humanoid.SKELETON, lines),
         receiver.unit(loaded, humanoid.RULER, 1.0, lines),
         promises.rigid_follow(read("off-sway"), lines),
         *(entry for tool in SPRUNG for entry in judged_tool(tool, read, lines)),
+        deform.deform(bent, "body", dress.BODY, humanoid.SKELETON, lines),
+        deform.deform(bent, "spring", dress.SPRING, humanoid.SKELETON, lines),
     ]
 
 

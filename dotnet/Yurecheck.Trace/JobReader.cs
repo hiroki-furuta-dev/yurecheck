@@ -20,6 +20,7 @@ namespace Yurecheck.Trace
         private readonly List<int> chainBones = new List<int>();
         private readonly List<ReferenceJoint> chainJoints = new List<ReferenceJoint>();
         private readonly List<JobTick> ticks = new List<JobTick>();
+        private readonly List<KeyValuePair<string, string>> meshes = new List<KeyValuePair<string, string>>();
 
         public JobReader(IEnumerable<string> lines)
         {
@@ -64,6 +65,8 @@ namespace Yurecheck.Trace
         public IReadOnlyList<ReferenceJoint> ChainJoints => chainJoints;
 
         public IReadOnlyList<JobTick> Ticks => ticks;
+
+        public IReadOnlyList<KeyValuePair<string, string>> Meshes => meshes;
 
         private static InvalidDataException Unknown(string word) =>
             new InvalidDataException($"仕事のファイルに知らない行がある: {word}。直し方: 受け口と Python の commit をそろえる");
@@ -121,8 +124,11 @@ namespace Yurecheck.Trace
                     chainBones.Add(Whole(row[1]));
                     chainJoints.Add(Joint(Cells(row)));
                     break;
+                case "mesh":
+                    meshes.Add(KeyValuePair.Create(row[1], Text(row[2])));
+                    break;
                 case "tick":
-                    ticks.Add(new JobTick(row.Contains("reset"), row.Contains("teleport"), Poses(), Knobs()));
+                    ticks.Add(new JobTick(row.Contains("reset"), row.Contains("teleport"), row.Contains("check"), Poses(), Knobs()));
                     break;
                 default:
                     throw Unknown(row[0]);

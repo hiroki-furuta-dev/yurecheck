@@ -38,6 +38,11 @@ namespace UnityEditor
         public static bool runInBackground { get; set; }
     }
 
+    internal static class AssetDatabase
+    {
+        public static void CreateAsset(UnityEngine.Object asset, string path) => GC.KeepAlive((asset, path));
+    }
+
     public static class EditorApplication
     {
         public static void Exit(int returnValue) => Environment.ExitCode = returnValue;

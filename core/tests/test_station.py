@@ -87,7 +87,7 @@ def test_DLLを試験ベクトルと照合してからUnityをビルドし仕事
     assert flow[flow.index("-logFile") + 1] == str(bench.layout.work / "player-run.log")
     assert capsys.readouterr().out.splitlines() == [
         "== 仕事の番号の照合",
-        "28 本とも、別の機械で記録した番号と同じ",
+        "29 本とも、別の機械で記録した番号と同じ",
         "== DLL のビルドの用意",
         "== DLL のビルド",
         "== DLL の試験ベクトルとの照合",
@@ -110,6 +110,7 @@ def test_台のプロジェクトにDLLとcommitとUnityの版を置き仕事を
     assets = bench.layout.host / "Assets"
     assert (assets / "Plugins" / "x86_64" / "yurecheck_refsolver.dll").is_file()
     assert (assets / "Plugins" / "Yurecheck.Trace.dll").is_file()
+    assert (assets / "Resources").is_dir()
     assert (assets / "StreamingAssets" / "commit.txt").read_text(encoding="utf-8") == f"{COMMIT}\n"
     version = bench.layout.host / "ProjectSettings" / "ProjectVersion.txt"
     assert version.read_text(encoding="utf-8") == "m_EditorVersion: 6000.3.18f1\n"

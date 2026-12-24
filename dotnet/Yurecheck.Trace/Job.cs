@@ -17,6 +17,7 @@ namespace Yurecheck.Trace
             ChainBones = found.ChainBones;
             ChainJoints = found.ChainJoints;
             Ticks = found.Ticks;
+            Meshes = found.Meshes;
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<KeyValuePair<string, JsonValue>>> Sections { get; }
@@ -42,6 +43,8 @@ namespace Yurecheck.Trace
         public IReadOnlyList<ReferenceJoint> ChainJoints { get; }
 
         public IReadOnlyList<JobTick> Ticks { get; }
+
+        public IReadOnlyList<KeyValuePair<string, string>> Meshes { get; }
 
         public static Job Parse(IEnumerable<string> lines) => new Job(new JobReader(lines));
     }

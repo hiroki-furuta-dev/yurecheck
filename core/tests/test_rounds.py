@@ -59,7 +59,7 @@ def failed(found: Sequence[Judgment]) -> list[str]:
 def test_同じ軌跡を書いた条件どうしは全部合格する(whole: Path) -> None:
     found = rounds.judge(whole, PLANNED, LINES)
     assert failed(found) == []
-    assert len(found) == 1 + 25 + 4 + 4
+    assert len(found) == 1 + 27 + 4 + 4
     assert found[-1].detail == "11 本目から最後まで、1 本あたり 0 バイト増えた(線は 1e+06 バイト)"
 
 
@@ -116,7 +116,7 @@ def test_条件ごとに順と描画と本数を変えて同じ仕事を流す()
 
 
 def test_仕事の番号は記録した番号と同じ_別の機械で結果を判定し直せる(tmp_path: Path) -> None:
-    assert rounds.same_ids() == Judgment("仕事の番号", Outcome.PASS, "28 本とも、別の機械で記録した番号と同じ")
+    assert rounds.same_ids() == Judgment("仕事の番号", Outcome.PASS, "29 本とも、別の機械で記録した番号と同じ")
     other = {**rounds.run_ids(), "loaded": "0" * 64}
     path = tmp_path / "ids.json"
     path.write_text(json.dumps(other), encoding="utf-8")
@@ -173,7 +173,7 @@ def test_入口は番号を書き直し結果を判定し使い方が違えば�
     assert rounds.main(["ids"]) == 0
     assert rounds.same_ids(tmp_path / "ids.json").outcome is Outcome.PASS
     assert rounds.main(["judge", str(whole)]) == 0
-    assert capsys.readouterr().out.endswith("合格 34 / 34\n")
+    assert capsys.readouterr().out.endswith("合格 36 / 36\n")
     assert rounds.main(["judge", str(tmp_path / "none")]) == 1
     assert "目録を読めない" in capsys.readouterr().err
     assert rounds.main([]) == 2

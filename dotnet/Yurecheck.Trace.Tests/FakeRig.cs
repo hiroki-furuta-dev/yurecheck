@@ -34,6 +34,9 @@ namespace Yurecheck.Trace.Tests
                 own.Rotation);
         }
 
+        public IReadOnlyList<Vector3d> Vertices(string mesh) =>
+            new[] { new Vector3d(mesh.Length, Placed.Count, 0.5), locals[0].Position };
+
         public void Place(int bone, RigidPose local)
         {
             Placed.Add(bone);
