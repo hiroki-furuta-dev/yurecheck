@@ -97,6 +97,20 @@ def twist_deg(first: Values, second: Values) -> tuple[float, int]:
     return worst(np.degrees(4.0 * np.arctan2(np.minimum(minus, plus), np.maximum(minus, plus))))
 
 
+def skinned(points: Values, joints: Values, weights: Values, matrices: Values) -> Values:
+    chosen = matrices.astype(np.float64)[joints.astype(np.int64)]
+    ones = np.ones((*shape(points)[:1], 1))
+    whole = np.concatenate([points.astype(np.float64), ones], axis=1)
+    moved = np.sum(chosen * whole[:, None, None, :], axis=-1)
+    return np.sum(weights.astype(np.float64)[:, :, None] * moved, axis=1)
+
+
+def apart(first: Values, second: Values) -> tuple[float, ...]:
+    gaps = first.astype(np.float64) - second.astype(np.float64)
+    lengths = np.sqrt(np.sum(gaps * gaps, axis=-1))
+    return numbers(np.where(np.isfinite(lengths), lengths, np.inf))
+
+
 def off_unit(rotations: Values, line: float) -> tuple[int, ...]:
     parts = rotations.astype(np.float64)
     lengths = np.sqrt(np.sum(parts * parts, axis=-1))
@@ -107,6 +121,10 @@ def off_unit(rotations: Values, line: float) -> tuple[int, ...]:
 def path(points: Values, column: int) -> tuple[tuple[float, float, float], ...]:
     flat = numbers(columns(points, (column,)))
     return tuple((flat[index], flat[index + 1], flat[index + 2]) for index in range(0, len(flat), 3))
+
+
+def beside(first: Values, second: Values) -> Values:
+    return np.concatenate([first, second], axis=-1)
 
 
 def rows(values: Values, first: int, count: int) -> Values:
