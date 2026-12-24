@@ -3,7 +3,9 @@ import struct
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from yurecheck.assets import mesh as shapes
 from yurecheck.assets import skeleton
+from yurecheck.assets.mesh import Mesh
 from yurecheck.assets.skeleton import Bone, Skeleton
 from yurecheck.ext import jsonvalue
 from yurecheck.ext.jsonvalue import Json
@@ -14,6 +16,9 @@ MAGIC = b"glTF"
 CONTAINER = 2
 JSON_CHUNK = b"JSON"
 BINARY_CHUNK = b"BIN\0"
+UNSIGNED_SHORT = 5123
+UNSIGNED_INT = 5125
+FLOAT = 5126
 UNTURNED = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 REQUIRED = (
     "hips",
@@ -118,8 +123,103 @@ def document(found: Skeleton, spring: Sequence[SpringJoint]) -> dict[str, Json]:
     }
 
 
-def glb(found: Skeleton, spring: Sequence[SpringJoint]) -> bytes:
-    text = jsonvalue.canonical(document(found, spring)).strip().encode("utf-8")
+@dataclass(frozen=True)
+class Block:
+    data: bytes
+    component: int
+    kind: str
+    count: int
+    limits: Mapping[str, Json]
+
+
+def packed(code: str, rows: Sequence[Sequence[float]] | Sequence[Sequence[int]]) -> bytes:
+    return b"".join(struct.pack(f"<{len(row)}{code}", *row) for row in rows)
+
+
+def limits(points: Sequence[Vector]) -> dict[str, Json]:
+    stored = [struct.unpack("<3f", struct.pack("<3f", *point)) for point in points]
+    return {
+        "min": [float(min(point[axis] for point in stored)) for axis in range(3)],
+        "max": [float(max(point[axis] for point in stored)) for axis in range(3)],
+    }
+
+
+def unbound(found: Skeleton) -> list[list[float]]:
+    return [
+        [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -point[0], -point[1], -point[2], 1.0]
+        for point in skeleton.rest_positions(found)
+    ]
+
+
+def blocks(mesh: Mesh) -> tuple[Block, ...]:
+    points = [vertex.point for vertex in mesh.vertices]
+    count = len(points)
+    return (
+        Block(packed("f", points), FLOAT, "VEC3", count, limits(points)),
+        Block(packed("H", [vertex.joints for vertex in mesh.vertices]), UNSIGNED_SHORT, "VEC4", count, {}),
+        Block(packed("f", [vertex.weights for vertex in mesh.vertices]), FLOAT, "VEC4", count, {}),
+        Block(packed("I", mesh.triangles), UNSIGNED_INT, "SCALAR", 3 * len(mesh.triangles), {}),
+    )
+
+
+def dressed(root: Mapping[str, Json], found: Skeleton, given: Sequence[Mesh]) -> tuple[dict[str, Json], bytes]:
+    for mesh in given:
+        trouble = shapes.problem(mesh, len(found.bones))
+        if trouble is not None:
+            raise Rejected(f"メッシュ {mesh.name} が使えない: {trouble}")
+    bind = Block(packed("f", unbound(found)), FLOAT, "MAT4", len(found.bones), {})
+    laid = [bind, *(block for mesh in given for block in blocks(mesh))]
+    starts = [sum(len(block.data) for block in laid[:index]) for index in range(len(laid))]
+    data = b"".join(block.data for block in laid)
+    first = len(found.bones)
+    roots = [index for index, bone in enumerate(found.bones) if bone.parent < 0]
+    return {
+        **root,
+        "scenes": [{"nodes": [*roots, *range(first, first + len(given))]}],
+        "nodes": [
+            *(node(found.bones, index) for index in range(first)),
+            *({"name": mesh.name, "mesh": index, "skin": 0} for index, mesh in enumerate(given)),
+        ],
+        "meshes": [
+            {
+                "name": mesh.name,
+                "primitives": [
+                    {
+                        "attributes": {
+                            "POSITION": 1 + index * 4,
+                            "JOINTS_0": 2 + index * 4,
+                            "WEIGHTS_0": 3 + index * 4,
+                        },
+                        "indices": 4 + index * 4,
+                    }
+                ],
+            }
+            for index, mesh in enumerate(given)
+        ],
+        "skins": [{"joints": list(range(first)), "inverseBindMatrices": 0}],
+        "accessors": [
+            {
+                "bufferView": index,
+                "componentType": block.component,
+                "type": block.kind,
+                "count": block.count,
+                **block.limits,
+            }
+            for index, block in enumerate(laid)
+        ],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": starts[index], "byteLength": len(block.data)}
+            for index, block in enumerate(laid)
+        ],
+        "buffers": [{"byteLength": len(data)}],
+    }, data
+
+
+def glb(found: Skeleton, spring: Sequence[SpringJoint], given: Sequence[Mesh] = ()) -> bytes:
+    root, data = document(found, spring), b""
+    if given:
+        root, data = dressed(root, found, given)
+    text = jsonvalue.canonical(root).strip().encode("utf-8")
     body = text + b" " * (-len(text) % 4)
-    chunks = struct.pack("<I", len(body)) + JSON_CHUNK + body + struct.pack("<I", 0) + BINARY_CHUNK
+    chunks = struct.pack("<I", len(body)) + JSON_CHUNK + body + struct.pack("<I", len(data)) + BINARY_CHUNK + data
     return MAGIC + struct.pack("<II", CONTAINER, 12 + len(chunks)) + chunks

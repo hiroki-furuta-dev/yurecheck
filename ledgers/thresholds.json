@@ -79,6 +79,12 @@
       "state": "provisional",
       "basis": "約束の試験 P04 の設計の値。重力 0 で動かしていないときに、骨の局所の変換が動いてよい幅。エンジンの実測で決め直す"
     },
+    "P12.vertex_p99_m": {
+      "value": 0.001,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "約束の試験 P12 の設計の値(1 mm)。エンジンが変形した頂点と、Python の線形ブレンドスキニングの差の 99 % 点。エンジンの実測で決め直す"
+    },
     "P05.hang_deg": {
       "value": 1.0,
       "unit": "deg",
