@@ -1,6 +1,6 @@
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from yurecheck.trace.canonical import Vector
 
@@ -23,6 +23,8 @@ class Mesh:
     name: str
     vertices: tuple[Vertex, ...]
     triangles: tuple[tuple[int, int, int], ...]
+    offset: Vector = (0.0, 0.0, 0.0)
+    scale: float = 1.0
 
 
 def problem(mesh: Mesh, bones: int) -> str | None:
@@ -41,7 +43,7 @@ def strongest(mesh: Mesh) -> Mesh:
         joint = vertex.joints[max(range(INFLUENCES), key=lambda place: vertex.weights[place])]
         return Vertex(vertex.point, (joint, joint, joint, joint), (1.0, 0.0, 0.0, 0.0))
 
-    return Mesh(mesh.name, tuple(map(only, mesh.vertices)), mesh.triangles)
+    return replace(mesh, vertices=tuple(map(only, mesh.vertices)))
 
 
 def tube(name: str, centers: Sequence[Vector], half: Vector, rings: Sequence[tuple[Joints, Weights]]) -> Mesh:
