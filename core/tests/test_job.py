@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 from yurecheck.engine import job
-from yurecheck.engine.job import ChainJoint, JobBone, Tick, Tool
+from yurecheck.engine.job import ChainJoint, JobBone, JobMesh, Tick, Tool
 from yurecheck.ext import tokens
 from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.ruler.rot import IDENTITY
@@ -24,8 +24,9 @@ def test_仕事のファイルは版と欄と素材と道具と刻みと骨の�
         tool=Tool.REFERENCE,
         bones=(JobBone("root", -1), JobBone("tip", 0)),
         chain=(ChainJoint(1, JOINT),),
+        meshes=(JobMesh("body", "m"),),
         ticks=(
-            Tick({}, knobs={1: JOINT}),
+            Tick({}, check=True, knobs={1: JOINT}),
             Tick({1: Rigid((1.0, 0.0, -2.0), IDENTITY), 0: Rigid((0.0, 0.0, 0.0), IDENTITY)}, True, True),
         ),
     )
@@ -45,7 +46,8 @@ def test_仕事のファイルは版と欄と素材と道具と刻みと骨の�
         "bone x726f6f74 -1",
         "bone x746970 0",
         f"joint 1 {job.doubles(*map(float, range(1, 15)))}",
-        "tick",
+        "mesh body x6d",
+        "tick check",
         f"knob 1 {job.doubles(*map(float, range(1, 15)))}",
         "tick reset teleport",
         f"pose 0 {zero} {zero} {zero} {zero} {zero} {zero} {one}",
@@ -71,6 +73,8 @@ def test_流せない仕事はファイルにしない() -> None:
         (replace(good, ticks=(Tick({4: Rigid((0.0, 0.0, 0.0), IDENTITY)}),)), "骨の番号が 0〜3 の外にある"),
         (replace(good, tool=Tool.REFERENCE, chain=(ChainJoint(-1, JOINT),)), "骨の番号が 0〜3 の外にある"),
         (replace(good, ticks=()), "刻みが無い"),
+        (replace(good, meshes=(JobMesh("body", "m"),)), "頂点を読む刻みとメッシュの有無が合わない"),
+        (replace(good, ticks=(Tick({}, check=True),)), "頂点を読む刻みとメッシュの有無が合わない"),
         (replace(good, tool=Tool.REFERENCE), "参照の道具と鎖の有無が合わない"),
         (replace(good, chain=(ChainJoint(1, JOINT),)), "参照の道具と鎖の有無が合わない"),
         (replace(good, ticks=(Tick({}, knobs={1: JOINT}),)), "道具の無い仕事につまみがある"),

@@ -16,6 +16,8 @@ namespace Yurecheck.Trace
         private readonly List<float> positions = new List<float>();
         private readonly List<float> rotations = new List<float>();
         private readonly List<JsonValue> ticks = new List<JsonValue>();
+        private readonly SortedDictionary<string, float[]> checks =
+            new SortedDictionary<string, float[]>(StringComparer.Ordinal);
 
         private JobRunner(Job job, IRig rig, ISpringTool? tool)
         {
@@ -95,6 +97,11 @@ namespace Yurecheck.Trace
                 });
             }
 
+            foreach (KeyValuePair<string, string> mesh in tick.Check ? job.Meshes : Array.Empty<KeyValuePair<string, string>>())
+            {
+                checks.Add($"check/{mesh.Key}/{index}", Flat(rig.Vertices(mesh.Value)));
+            }
+
             ticks.Add(JsonValue.Table(new Dictionary<string, JsonValue>
             {
                 ["tick"] = JsonValue.Whole(index),
@@ -117,6 +124,11 @@ namespace Yurecheck.Trace
             }));
         }
 
+        private static float[] Flat(IEnumerable<Vector3d> points) => points
+            .Select(point => point.AcrossUnity())
+            .SelectMany(point => new[] { (float)point.X, (float)point.Y, (float)point.Z })
+            .ToArray();
+
         private double[] Affines() =>
             Enumerable.Range(0, rig.Count).SelectMany(bone => rig.Local(bone).AcrossUnity().ToAffine()).ToArray();
 
@@ -134,6 +146,11 @@ namespace Yurecheck.Trace
                 ["bones/pos"] = ArrayBlock.Of(new long[] { frames, rig.Count, 3 }, positions.ToArray()),
                 ["bones/rot"] = ArrayBlock.Of(new long[] { frames, rig.Count, 4 }, rotations.ToArray()),
             };
+            foreach (KeyValuePair<string, float[]> check in checks)
+            {
+                arrays.Add(check.Key, ArrayBlock.Of(new long[] { check.Value.Length / 3, 3 }, check.Value));
+            }
+
             var header = new Dictionary<string, JsonValue> { ["schema"] = JsonValue.Text("yurecheck.trace/1.0.0") };
             foreach (string name in job.Sections.Keys.Union(received.Keys))
             {
@@ -145,7 +162,7 @@ namespace Yurecheck.Trace
                 rig.Count,
                 positions,
                 new IReadOnlyList<double>[] { dt, primary, final },
-                new IReadOnlyList<float>[] { positions, rotations });
+                checks.Values.Append<IReadOnlyList<float>>(positions).Append(rotations));
             return new Recording(header, arrays, ticks, Array.Empty<JsonValue>(), summary);
         }
 

@@ -1,3 +1,4 @@
+import itertools
 import math
 from typing import TypeGuard
 
@@ -121,6 +122,10 @@ def off_unit(rotations: Values, line: float) -> tuple[int, ...]:
 def path(points: Values, column: int) -> tuple[tuple[float, float, float], ...]:
     flat = numbers(columns(points, (column,)))
     return tuple((flat[index], flat[index + 1], flat[index + 2]) for index in range(0, len(flat), 3))
+
+
+def triples(values: Values) -> list[list[float]]:
+    return [list(found) for found in itertools.batched(numbers(values), 3)]
 
 
 def beside(first: Values, second: Values) -> Values:

@@ -29,10 +29,17 @@ class ChainJoint:
 
 
 @dataclass(frozen=True)
+class JobMesh:
+    kind: str
+    name: str
+
+
+@dataclass(frozen=True)
 class Tick:
     poses: Mapping[int, Rigid]
     reset: bool = False
     teleport: bool = False
+    check: bool = False
     knobs: Mapping[int, Joint] = field(default_factory=dict[int, Joint])
 
 
@@ -47,6 +54,7 @@ class Job:
     bones: Sequence[JobBone]
     chain: Sequence[ChainJoint]
     ticks: Sequence[Tick]
+    meshes: Sequence[JobMesh] = ()
 
 
 def doubles(*values: float) -> str:
@@ -67,7 +75,9 @@ def joint_line(word: str, bone: int, joint: Joint) -> str:
 
 
 def tick_lines(tick: Tick) -> list[str]:
-    marks = [name for name, wanted in (("reset", tick.reset), ("teleport", tick.teleport)) if wanted]
+    marks = [
+        name for name, wanted in (("reset", tick.reset), ("teleport", tick.teleport), ("check", tick.check)) if wanted
+    ]
     poses = [f"pose {bone} {doubles(*pose.position, *pose.rotation)}" for bone, pose in sorted(tick.poses.items())]
     knobs = [joint_line("knob", bone, joint) for bone, joint in sorted(tick.knobs.items())]
     return [" ".join(("tick", *marks)), *poses, *knobs]
@@ -85,6 +95,8 @@ def problem(job: Job) -> str | None:
         return "刻みが無い。直し方: 刻みを1つ以上書く"
     if (job.tool is Tool.REFERENCE) != bool(job.chain):
         return "参照の道具と鎖の有無が合わない。直し方: 鎖は、参照の道具の仕事にだけ書く"
+    if any(tick.check for tick in job.ticks) != bool(job.meshes):
+        return "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
     if job.tool is Tool.OFF and any(tick.knobs for tick in job.ticks):
         return "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
     return None
@@ -104,6 +116,7 @@ def text(job: Job) -> str:
             f"dt {job.dt_num} {job.dt_den}",
             *(f"bone {tokens.named(bone.name)} {bone.parent}" for bone in job.bones),
             *(joint_line("joint", found.bone, found.joint) for found in job.chain),
+            *(f"mesh {mesh.kind} {tokens.named(mesh.name)}" for mesh in job.meshes),
         )
     )
     for tick in job.ticks:
