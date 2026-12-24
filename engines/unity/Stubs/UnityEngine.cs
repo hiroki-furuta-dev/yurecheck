@@ -16,6 +16,8 @@ namespace UnityEngine
         public abstract GameObject gameObject { get; }
 
         public abstract T[] GetComponentsInChildren<T>(bool includeInactive);
+
+        public abstract T[] GetComponentsInChildren<T>();
     }
 
     public abstract class GameObject

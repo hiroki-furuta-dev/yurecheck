@@ -15,7 +15,7 @@ namespace Yurecheck.Unity
         {
             ILookup<string, Transform> found = root.GetComponentsInChildren<Transform>(true).ToLookup(bone => bone.name);
             bones = names.Select(name => Only(name, found[name].ToArray())).ToArray();
-            skins = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToLookup(skin => skin.name);
+            skins = root.GetComponentsInChildren<SkinnedMeshRenderer>().ToLookup(skin => skin.name);
         }
 
         public int Count => bones.Length;

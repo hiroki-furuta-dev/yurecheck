@@ -1,9 +1,11 @@
+from dataclasses import replace
+
 from yurecheck.assets import mesh, skeleton, vrm
 from yurecheck.assets.mesh import Mesh
 from yurecheck.synthetic import humanoid
 
 REST = skeleton.rest_positions(humanoid.SKELETON)
-BODY = mesh.tube(
+PLAIN_BODY = mesh.tube(
     "mesh_body",
     [(0.03125, height, 0.0) for height in (0.875, 1.0, 1.125, 1.25, 1.375, 1.5, 1.625)],
     (0.125, 0.0, 0.0625),
@@ -17,6 +19,7 @@ BODY = mesh.tube(
         ((0, 1, 2, 9), (0.0, 0.0, 1.0, 0.0)),
     ],
 )
+BODY = replace(PLAIN_BODY, offset=(0.5, 0.25, -0.125), scale=2.0)
 SPRING = mesh.tube(
     "mesh_spring",
     [REST[bone] for bone in humanoid.CHAIN],
