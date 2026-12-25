@@ -21,6 +21,7 @@ class Dent:
     deepest_m: float
     frame: int
     share: float
+    place: Vector | None = None
 
 
 def checked(name: str, frames: Values, rest: Sequence[Vector]) -> None:
@@ -61,11 +62,14 @@ def dent(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing:
         return deepest
 
     rest = depth(points(body.rest), points(cloth.rest))
-    worst: list[float] = []
+    worst: list[tuple[float, int]] = []
     dented: list[float] = []
     for index in range(arrays.shape(bodies)[0]):
         excess = solids.beyond(depth(arrays.frame(bodies, index), arrays.frame(cloths, index)), rest)
-        worst.append(max(arrays.numbers(excess)))
+        worst.append(arrays.worst(excess))
         dented.append(solids.share(excess, areas, slack))
-    deepest = max(worst)
-    return Dent(deepest, worst.index(deepest), math.fsum(dented) / len(dented))
+    deepest = max(value for value, _ in worst)
+    frame = next(index for index, (value, _) in enumerate(worst) if value == deepest)
+    asked = solids.blended(arrays.frame(cloths, frame), places, shares)
+    x, y, z = arrays.numbers(arrays.rows(asked, worst[frame][1], 1))
+    return Dent(deepest, frame, math.fsum(dented) / len(dented), (x, y, z) if deepest > 0.0 else None)

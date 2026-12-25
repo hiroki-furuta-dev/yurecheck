@@ -63,6 +63,10 @@ def test_面の内側だけを横切る接触を深さつきで見つける_頂�
     )
     assert found.frame == 1
     assert found.deepest_m == pytest.approx(0.06, abs=1e-6)
+    assert found.place is not None
+    x, height, z = found.place
+    assert max(abs(x), abs(z)) < 0.04 + 1e-6
+    assert height == pytest.approx(0.04)
     inside = 0.2 * 0.2 / 2.0
     assert found.share == pytest.approx(inside / 2.0, rel=0.05)
     corners = arrays.of([list(point) for point in lowered.rest], "<f8")
