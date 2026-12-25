@@ -64,14 +64,14 @@ namespace Yurecheck.Unity
 
         private static void Flow(string directory, string name, Job job)
         {
-            string asset = Path.Combine(directory, "assets", job.AssetFile);
-            if (ArrayBlock.DigestOf(File.ReadAllBytes(asset)) != job.AssetSha256)
+            byte[] asset = File.ReadAllBytes(Path.Combine(directory, "assets", job.AssetFile));
+            if (ArrayBlock.DigestOf(asset) != job.AssetSha256)
             {
                 throw new InvalidDataException("素材の SHA-256 が仕事と違う。直し方: 仕事と素材を一緒に書き出し直す");
             }
 
             using var spring = new Vrm10FastSpringboneRuntimeStandalone();
-            Vrm10Instance instance = Vrm10.LoadPathAsync(
+            Vrm10Instance instance = Vrm10.LoadBytesAsync(
                 asset,
                 canLoadVrm0X: false,
                 controlRigGenerationOption: ControlRigGenerationOption.None,
