@@ -2,12 +2,12 @@ using System;
 
 namespace UnityEngine
 {
-    public enum RuntimeInitializeLoadType
+    internal enum RuntimeInitializeLoadType
     {
         AfterSceneLoad,
     }
 
-    public abstract class Component
+    internal abstract class Component
     {
         public abstract string name { get; set; }
 
@@ -20,18 +20,18 @@ namespace UnityEngine
         public abstract T[] GetComponentsInChildren<T>();
     }
 
-    public abstract class GameObject
+    internal abstract class GameObject
     {
         public abstract string name { get; set; }
 
         public static void DestroyImmediate(GameObject target) => GC.KeepAlive(target);
     }
 
-    public abstract class MonoBehaviour : Component
+    internal abstract class MonoBehaviour : Component
     {
     }
 
-    public abstract class Transform : Component
+    internal abstract class Transform : Component
     {
         public abstract Vector3 localPosition { get; set; }
 
@@ -69,7 +69,7 @@ namespace UnityEngine
         public abstract void BakeMesh(Mesh mesh, bool useScale);
     }
 
-    public readonly struct Vector3 : IEquatable<Vector3>
+    internal readonly struct Vector3
     {
         public Vector3(float x, float y, float z)
         {
@@ -83,19 +83,9 @@ namespace UnityEngine
         public float y { get; }
 
         public float z { get; }
-
-        public static bool operator ==(Vector3 left, Vector3 right) => left.Equals(right);
-
-        public static bool operator !=(Vector3 left, Vector3 right) => !left.Equals(right);
-
-        public bool Equals(Vector3 other) => x.Equals(other.x) && y.Equals(other.y) && z.Equals(other.z);
-
-        public override bool Equals(object? obj) => obj is Vector3 other && Equals(other);
-
-        public override int GetHashCode() => HashCode.Combine(x, y, z);
     }
 
-    public readonly struct Quaternion : IEquatable<Quaternion>
+    internal readonly struct Quaternion
     {
         public Quaternion(float x, float y, float z, float w)
         {
@@ -112,20 +102,10 @@ namespace UnityEngine
         public float z { get; }
 
         public float w { get; }
-
-        public static bool operator ==(Quaternion left, Quaternion right) => left.Equals(right);
-
-        public static bool operator !=(Quaternion left, Quaternion right) => !left.Equals(right);
-
-        public bool Equals(Quaternion other) => x.Equals(other.x) && y.Equals(other.y) && z.Equals(other.z) && w.Equals(other.w);
-
-        public override bool Equals(object? obj) => obj is Quaternion other && Equals(other);
-
-        public override int GetHashCode() => HashCode.Combine(x, y, z, w);
     }
 
     [AttributeUsage(AttributeTargets.Method)]
-    public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
+    internal sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
     {
         public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType loadType)
         {
@@ -135,7 +115,7 @@ namespace UnityEngine
         public RuntimeInitializeLoadType LoadType { get; }
     }
 
-    public static class Application
+    internal static class Application
     {
         public static bool isBatchMode { get; }
 
@@ -148,12 +128,12 @@ namespace UnityEngine
         public static void Quit(int exitCode) => Environment.ExitCode = exitCode;
     }
 
-    public static class Debug
+    internal static class Debug
     {
         public static void Log(object message) => GC.KeepAlive(message);
     }
 
-    public static class SystemInfo
+    internal static class SystemInfo
     {
         public static Rendering.GraphicsDeviceType graphicsDeviceType { get; }
 

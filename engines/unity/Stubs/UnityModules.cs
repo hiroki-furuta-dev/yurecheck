@@ -1,24 +1,14 @@
 namespace Unity.Jobs
 {
-    public readonly struct JobHandle : System.IEquatable<JobHandle>
+    internal readonly struct JobHandle
     {
-        public static bool operator ==(JobHandle left, JobHandle right) => left.Equals(right);
-
-        public static bool operator !=(JobHandle left, JobHandle right) => !left.Equals(right);
-
         public void Complete() => System.GC.KeepAlive(this);
-
-        public bool Equals(JobHandle other) => true;
-
-        public override bool Equals(object? obj) => obj is JobHandle;
-
-        public override int GetHashCode() => 0;
     }
 }
 
 namespace Unity.Mathematics
 {
-    public readonly struct float3
+    internal readonly struct float3
     {
         public float3(float x, float y, float z) => System.GC.KeepAlive((x, y, z));
     }
@@ -26,32 +16,32 @@ namespace Unity.Mathematics
 
 namespace UnityEngine.Profiling
 {
-    public static class Profiler
+    internal static class Profiler
     {
-        public static long GetTotalAllocatedMemoryLong() => System.GC.GetTotalMemory(false);
+        public static long GetTotalAllocatedMemoryLong() => throw new System.NotSupportedException();
     }
 }
 
 namespace UnityEngine.Rendering
 {
-    public enum GraphicsDeviceType
+    internal enum GraphicsDeviceType
     {
-        None = 0,
-        Null = 4,
-        Direct3D12 = 18,
+        None,
+        Null,
+        Direct3D12,
     }
 }
 
 namespace UnityEngine.SceneManagement
 {
-    public abstract class Scene
+    internal abstract class Scene
     {
     }
 }
 
 namespace Unity.Jobs.LowLevel.Unsafe
 {
-    public static class JobsUtility
+    internal static class JobsUtility
     {
         public static int JobWorkerCount { get; set; }
     }
