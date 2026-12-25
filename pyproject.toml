@@ -25,7 +25,7 @@ module-name = "yurecheck"
 module-root = "core"
 
 [tool.uv.sources]
-mechanized-agent-dev = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev", rev = "36b3f4948c09bd37c6b00647ec88b9e615694e8e" }
+mechanized-agent-dev = { git = "https://github.com/hiroki-furuta-dev/mechanized-agent-dev", rev = "9681b0d7ec3ab0f4354b30756027fd732daeb461" }
 
 [tool.pytest.ini_options]
 testpaths = ["core/tests"]
