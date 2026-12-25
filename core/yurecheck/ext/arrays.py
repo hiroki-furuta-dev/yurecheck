@@ -187,3 +187,30 @@ def moved(vectors: Floats, skipped: tuple[int, ...]) -> Floats:
     changes = np.concatenate([np.zeros_like(vectors[:1]), vectors[1:] - vectors[:-1]], axis=0)
     changes[list(skipped)] = 0.0
     return lengths(changes)
+
+
+def mean_square(vectors: Values) -> Floats:
+    found = vectors.astype(np.float64)
+    return floats(np.mean(np.sum(found * found, axis=-1), axis=0))
+
+
+def centered(vectors: Values) -> Floats:
+    found = vectors.astype(np.float64)
+    return floats(found - np.mean(found, axis=0))
+
+
+def averaged(rows_: Values, weights: Values) -> Floats:
+    parts = weights.astype(np.float64)
+    return floats(parts @ rows_.astype(np.float64) / np.sum(parts))
+
+
+def above(vectors: Values, rate: float, cut: float) -> Floats:
+    found = vectors.astype(np.float64)
+    count = len(found)
+    line = np.linspace(-1.0, 1.0, count)[:, None, None]
+    level = found - np.mean(found, axis=0)
+    level = level - line * np.sum(line * level, axis=0) / np.sum(line * line)
+    window = np.hanning(count)[:, None, None]
+    spectrum = np.abs(np.fft.rfft(level * window, axis=0)) ** 2
+    picked = np.fft.rfftfreq(count, 1.0 / rate) >= cut
+    return floats(np.sum(spectrum[picked], axis=(0, 2)) * 2.0 / (count * np.sum(window * window)))
