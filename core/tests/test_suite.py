@@ -33,14 +33,15 @@ def test_物差しで流した仕事は約束の試験に全部合格する_正�
         names += [f"{tool}: P03 刻み(道具に渡した値)"] * 4
         names += [f"{tool}: {name}" for name in ("P04 静止", "P05 重力", "P06 リセット", "P07 決定性")]
         names += [f"{tool}: {name}" for name in ("P13 遅れ(揺れの鎖)", "P10 つまみの適用値", "P10 つまみの反映の時点")]
+    names += ["P12 変形(mesh_body)", "P12 変形(mesh_spring)"]
     assert [entry.name for entry in judged] == names
-    assert suite.report(judged).endswith("\n\n合格 25 / 25\n")
+    assert suite.report(judged).endswith("\n\n合格 27 / 27\n")
 
 
 def test_仕事と素材は受け口が読む場所に書く_素材の名前は中身のhash(ran: Path) -> None:
     names = {entry.name for entry in suite.cases()}
     assert {path.stem for path in (ran / "jobs").iterdir()} == names
-    assert len(names) == 28
+    assert len(names) == 29
     for path in (ran / "assets").iterdir():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == path.stem
     loaded = next(entry for entry in suite.cases() if entry.name == "loaded")
@@ -54,7 +55,7 @@ def test_反復は同じ実行のIDで試行の番号だけが違い設定が違
     assert len({str(sections["run"]["run_id"]) for sections in repeats}) == 1
     assert [sections["run"]["attempt_id"] for sections in repeats] == ["0001", "0002", "0003"]
     assert [sections["repeat"]["index"] for sections in repeats] == [0, 1, 2]
-    assert len({str(sections["run"]["run_id"]) for sections in found.values()}) == 28 - 2 * 2
+    assert len({str(sections["run"]["run_id"]) for sections in found.values()}) == 29 - 2 * 2
 
 
 def test_実行のIDは実行と反復の欄を除いた仕事のhash_反復だけの違いで別の実行にしない() -> None:
@@ -98,11 +99,11 @@ def test_入口は仕事を書き結果を判定し足りなければ失敗で�
     ran: Path, tmp_path: Path, capfdbinary: pytest.CaptureFixture[bytes]
 ) -> None:
     assert suite.main(["write", str(tmp_path)]) == 0
-    assert len(list((tmp_path / "jobs").iterdir())) == 28
+    assert len(list((tmp_path / "jobs").iterdir())) == 29
     assert suite.main(["judge", str(tmp_path)]) == 1
     assert "目録を読めない" in capfdbinary.readouterr().err.decode("utf-8")
     assert suite.main(["judge", str(ran)]) == 0
-    assert "合格 25 / 25" in capfdbinary.readouterr().out.decode("utf-8")
+    assert "合格 27 / 27" in capfdbinary.readouterr().out.decode("utf-8")
     assert suite.main(["other", str(ran)]) == 2
     assert suite.main(["judge"]) == 2
     usage = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ>\n"
@@ -217,3 +218,20 @@ def test_つまみが捨てられるか遅れて入れば合格にしない(
     missing = replace(plain, arrays={})
     assert receiver.applied(missing, plain, plain).detail.endswith("直し方: 受け口の書き出しに足す")
     assert receiver.timely(missing, plain, suite.RESTART).outcome is Outcome.NOT_OBSERVED
+
+
+def test_変形の仕事は体と揺れの骨を曲げ間引いた刻みで両方のメッシュを読む(ran: Path) -> None:
+    found = {entry.name: entry for entry in suite.cases()}["univrm-deform"]
+    assert [index for index, tick in enumerate(found.job.ticks) if tick.check] == [0, 10, 20, 30, 40, 50]
+    assert (found.job.dt_num, found.job.dt_den) == (1, 60)
+    assert [(mesh.kind, mesh.name) for mesh in found.job.meshes] == [("body", "mesh_body"), ("spring", "mesh_spring")]
+    trace = store.read(ran / "results" / "univrm-deform")
+    checks = sorted(name for name in trace.arrays if name.startswith("check/"))
+    assert checks == sorted(f"check/{kind}/{frame}" for kind in ("body", "spring") for frame in range(0, 60, 10))
+    for frame in range(suite.FRAMES):
+        poses = suite.bending(frame)
+        assert set(poses) == {0, 1, 2, 9, *humanoid.CHAIN}
+        assert all(math.hypot(*pose.rotation) == pytest.approx(1.0) for pose in poses.values())
+    assert [suite.bending(5)[place].rotation[0] for place in (1, 2, 9)] == [
+        reach * suite.wave(5 / 60 + 0.125) for reach in (0.25, -0.375, 0.5)
+    ]

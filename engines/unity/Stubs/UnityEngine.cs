@@ -16,6 +16,8 @@ namespace UnityEngine
         public abstract GameObject gameObject { get; }
 
         public abstract T[] GetComponentsInChildren<T>(bool includeInactive);
+
+        public abstract T[] GetComponentsInChildren<T>();
     }
 
     public abstract class GameObject
@@ -38,6 +40,33 @@ namespace UnityEngine
         public abstract Vector3 position { get; set; }
 
         public abstract Quaternion rotation { get; set; }
+
+        public abstract Vector3 TransformPoint(Vector3 position);
+    }
+
+    internal class Object
+    {
+        public static void DestroyImmediate(Object target) => GC.KeepAlive(target);
+    }
+
+    internal sealed class Mesh : Object
+    {
+        public Vector3[] vertices { get; set; } = Array.Empty<Vector3>();
+    }
+
+    internal abstract class Shader : Object
+    {
+        public static Shader Find(string name) => throw new NotSupportedException(name);
+    }
+
+    internal sealed class Material : Object
+    {
+        public Material(Shader shader) => GC.KeepAlive(shader);
+    }
+
+    internal abstract class SkinnedMeshRenderer : Component
+    {
+        public abstract void BakeMesh(Mesh mesh, bool useScale);
     }
 
     public readonly struct Vector3 : IEquatable<Vector3>

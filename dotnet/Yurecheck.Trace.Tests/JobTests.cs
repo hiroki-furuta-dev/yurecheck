@@ -97,6 +97,20 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Fact]
+        public void 印の付いた刻みだけで変形した頂点を読み正準の座標で書く()
+        {
+            JobVector vector = VectorFile.Job(Name);
+            Job job = Job.Parse(Changed("dt 1 60", "dt 1 60\nmesh spring x616263").Select(
+                line => line == "tick teleport" ? "tick teleport check" : line));
+            Recording found = JobRunner.Run(job, new FakeRig(job.BoneParents, Rest), null, vector.Received);
+            ArrayBlock block = found.Arrays["check/spring/1"];
+            Assert.Equal(
+                ArrayBlock.Of(new long[] { 2, 3 }, new[] { -3f, 1f, 0.5f, 0.375f, 1f, 0.5625f }).Digest(),
+                block.Digest());
+            Assert.Single(found.Arrays.Keys, name => name.StartsWith("check/", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void 仕事と合わない骨と道具は流す前に拒む()
         {
             JobVector vector = VectorFile.Job(Name);

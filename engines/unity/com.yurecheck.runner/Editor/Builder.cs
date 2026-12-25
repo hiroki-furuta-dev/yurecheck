@@ -11,6 +11,7 @@ namespace Yurecheck.Unity
     {
         private const string Flag = "-yurecheckPlayer";
         private const string ScenePath = "Assets/Empty.unity";
+        private const string MaterialPath = "Assets/Resources/Standard.mat";
 
         public static void Build()
         {
@@ -21,6 +22,7 @@ namespace Yurecheck.Unity
                 throw new ArgumentException($"Player の書き先が無い。直し方: {Flag} <exe のパス> を付けて起動する");
             }
 
+            AssetDatabase.CreateAsset(new Material(Shader.Find("Standard")), MaterialPath);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             PlayerSettings.runInBackground = true;

@@ -96,8 +96,20 @@ def test_着せたVRMから読み戻した頂点と骨と重みと三角形は�
         assert [corner for (corner,) in cells(root, binary, first + 3)] == corners
         assert root["accessors"][first]["min"] == [min(point[axis] for point in points) for axis in range(3)]
         assert root["accessors"][first]["max"] == [max(point[axis] for point in points) for axis in range(3)]
-        assert root["nodes"][bones + index] == {"name": found.name, "mesh": index, "skin": 0}
+        assert root["nodes"][bones + index] == {
+            "name": found.name,
+            "mesh": index,
+            "skin": 0,
+            "translation": list(found.offset),
+            "scale": [found.scale] * 3,
+        }
     assert root["scenes"] == [{"nodes": [0, bones, bones + 1]}]
+
+
+def test_体のメッシュの節だけに拡大とずらしを付ける_受け口が節の拡大を二重に掛ければ変形の試験で分かる() -> None:
+    assert (dress.BODY.offset, dress.BODY.scale) == ((0.5, 0.25, -0.125), 2.0)
+    assert (dress.SPRING.offset, dress.SPRING.scale) == ((0.0, 0.0, 0.0), 1.0)
+    assert mesh.strongest(dress.BODY).scale == 2.0
 
 
 def test_着せたVRMの骨の逆行列はrestの位置を原点へ戻す() -> None:

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Yurecheck.Trace
 {
     public interface IRig
@@ -9,5 +11,7 @@ namespace Yurecheck.Trace
         RigidPose World(int bone);
 
         void Place(int bone, RigidPose local);
+
+        IReadOnlyList<Vector3d> Vertices(string mesh);
     }
 }

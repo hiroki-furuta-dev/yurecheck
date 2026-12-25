@@ -119,6 +119,7 @@ def prepare(layout: Layout, commit: str) -> None:
     assets = layout.host / "Assets"
     placed(layout.work / "native" / "Release" / LIBRARY, assets / "Plugins" / "x86_64" / LIBRARY)
     placed(layout.work / "trace" / MANAGED, assets / "Plugins" / MANAGED)
+    (assets / "Resources").mkdir(parents=True, exist_ok=True)
     for path, text in (
         (assets / "StreamingAssets" / "commit.txt", f"{commit}\n"),
         (layout.host / "ProjectSettings" / "ProjectVersion.txt", f"m_EditorVersion: {preflight.UNITY}\n"),

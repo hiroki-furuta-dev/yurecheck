@@ -9,11 +9,13 @@ namespace Yurecheck.Unity
     internal sealed class TransformRig : IRig
     {
         private readonly Transform[] bones;
+        private readonly ILookup<string, SkinnedMeshRenderer> skins;
 
         public TransformRig(Transform root, IReadOnlyList<string> names)
         {
             ILookup<string, Transform> found = root.GetComponentsInChildren<Transform>(true).ToLookup(bone => bone.name);
             bones = names.Select(name => Only(name, found[name].ToArray())).ToArray();
+            skins = root.GetComponentsInChildren<SkinnedMeshRenderer>().ToLookup(skin => skin.name);
         }
 
         public int Count => bones.Length;
@@ -33,6 +35,19 @@ namespace Yurecheck.Unity
                 (float)local.Rotation.Y,
                 (float)local.Rotation.Z,
                 (float)local.Rotation.W);
+        }
+
+        public IReadOnlyList<Vector3d> Vertices(string mesh)
+        {
+            SkinnedMeshRenderer skin = skins[mesh].Single();
+            var baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            Vector3d[] found = baked.vertices
+                .Select(point => skin.transform.TransformPoint(point))
+                .Select(point => new Vector3d(point.x, point.y, point.z))
+                .ToArray();
+            UnityEngine.Object.DestroyImmediate(baked);
+            return found;
         }
 
         private static RigidPose Pose(Vector3 position, Quaternion rotation) => new RigidPose(

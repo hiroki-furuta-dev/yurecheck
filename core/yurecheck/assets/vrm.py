@@ -162,6 +162,16 @@ def blocks(mesh: Mesh) -> tuple[Block, ...]:
     )
 
 
+def worn(mesh: Mesh, index: int) -> dict[str, Json]:
+    return {
+        "name": mesh.name,
+        "mesh": index,
+        "skin": 0,
+        "translation": list(mesh.offset),
+        "scale": [mesh.scale, mesh.scale, mesh.scale],
+    }
+
+
 def dressed(root: Mapping[str, Json], found: Skeleton, given: Sequence[Mesh]) -> tuple[dict[str, Json], bytes]:
     for mesh in given:
         trouble = shapes.problem(mesh, len(found.bones))
@@ -178,7 +188,7 @@ def dressed(root: Mapping[str, Json], found: Skeleton, given: Sequence[Mesh]) ->
         "scenes": [{"nodes": [*roots, *range(first, first + len(given))]}],
         "nodes": [
             *(node(found.bones, index) for index in range(first)),
-            *({"name": mesh.name, "mesh": index, "skin": 0} for index, mesh in enumerate(given)),
+            *(worn(mesh, index) for index, mesh in enumerate(given)),
         ],
         "meshes": [
             {

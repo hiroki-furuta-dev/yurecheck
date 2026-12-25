@@ -6,9 +6,10 @@ from yurecheck.engine.job import Job, Tool
 from yurecheck.engine.suite import Case
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.jsonvalue import Json
+from yurecheck.judge import deform
 from yurecheck.ruler import bone, rot
 from yurecheck.ruler.bone import Chain, Rigid
-from yurecheck.synthetic import header, humanoid, scene
+from yurecheck.synthetic import dress, header, humanoid, scene
 from yurecheck.trace import summary
 from yurecheck.trace.canonical import Vector
 from yurecheck.trace.store import Recording
@@ -64,6 +65,12 @@ def simulated(found: Job, spring: suite.Spring) -> Recording:
         "bones/pos": arrays.of([[list(pose.position) for pose in row] for row in shown], "<f4"),
         "bones/rot": arrays.of([[list(pose.rotation) for pose in row] for row in shown], "<f4"),
     }
+    worn = {found_.name: found_ for found_ in dress.meshes()}
+    for index, tick in enumerate(found.ticks):
+        for mesh in found.meshes if tick.check else ():
+            loaded[f"check/{mesh.kind}/{index}"] = arrays.of(
+                arrays.triples(deform.skinned(worn[mesh.name], humanoid.SKELETON, shown[index])), "<f4"
+            )
     whole = header.header("unity", len(ticks), fps)
     sections: dict[str, Json] = {"schema": "yurecheck.trace/1.0.0"}
     for name, members in found.sections.items():
