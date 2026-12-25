@@ -3,12 +3,12 @@ using System.Threading.Tasks;
 
 namespace UniGLTF
 {
-    public interface IAwaitCaller
+    internal interface IAwaitCaller
     {
         Task NextFrame();
     }
 
-    public sealed class ImmediateCaller : IAwaitCaller
+    internal sealed class ImmediateCaller : IAwaitCaller
     {
         public Task NextFrame() => Task.CompletedTask;
     }
@@ -16,7 +16,7 @@ namespace UniGLTF
 
 namespace UniGLTF.SpringBoneJobs
 {
-    public sealed class FastSpringBoneBufferCombiner
+    internal sealed class FastSpringBoneBufferCombiner
     {
         public Unity.Jobs.JobHandle ReconstructIfDirty(Unity.Jobs.JobHandle handle)
         {
@@ -28,26 +28,26 @@ namespace UniGLTF.SpringBoneJobs
 
 namespace UniGLTF.SpringBoneJobs.Blittables
 {
-    public readonly struct BlittableJointMutable
+    internal readonly struct BlittableJointMutable
     {
         public BlittableJointMutable(
-            float stiffnessForce = 0,
-            float gravityPower = 0,
-            Unity.Mathematics.float3 gravityDir = default,
-            float dragForce = 0,
-            float radius = 0) => GC.KeepAlive((stiffnessForce, gravityPower, gravityDir, dragForce, radius));
+            float stiffnessForce,
+            float gravityPower,
+            Unity.Mathematics.float3 gravityDir,
+            float dragForce,
+            float radius) => GC.KeepAlive((stiffnessForce, gravityPower, gravityDir, dragForce, radius));
     }
 }
 
 namespace UniVRM10
 {
-    public enum ControlRigGenerationOption
+    internal enum ControlRigGenerationOption
     {
-        None = 0,
-        Generate = 1,
+        None,
+        Generate,
     }
 
-    public interface IVrm10SpringBoneRuntime : IDisposable
+    internal interface IVrm10SpringBoneRuntime : IDisposable
     {
         void RestoreInitialTransform();
 
@@ -71,12 +71,12 @@ namespace UniVRM10
         public void Dispose() => GC.KeepAlive(this);
     }
 
-    public abstract class Vrm10Runtime
+    internal abstract class Vrm10Runtime
     {
         public abstract IVrm10SpringBoneRuntime SpringBone { get; }
     }
 
-    public abstract class Vrm10Instance : UnityEngine.MonoBehaviour
+    internal abstract class Vrm10Instance : UnityEngine.MonoBehaviour
     {
         public enum UpdateTypes
         {
@@ -90,14 +90,14 @@ namespace UniVRM10
         public abstract Vrm10Runtime Runtime { get; }
     }
 
-    public static class Vrm10
+    internal static class Vrm10
     {
         public static Task<Vrm10Instance> LoadBytesAsync(
             byte[] bytes,
-            bool canLoadVrm0X = true,
-            ControlRigGenerationOption controlRigGenerationOption = ControlRigGenerationOption.Generate,
-            UniGLTF.IAwaitCaller? awaitCaller = null,
-            IVrm10SpringBoneRuntime? springboneRuntime = null) =>
+            bool canLoadVrm0X,
+            ControlRigGenerationOption controlRigGenerationOption,
+            UniGLTF.IAwaitCaller? awaitCaller,
+            IVrm10SpringBoneRuntime? springboneRuntime) =>
             throw new NotSupportedException(
                 $"{bytes} {canLoadVrm0X} {controlRigGenerationOption} {awaitCaller} {springboneRuntime}");
     }

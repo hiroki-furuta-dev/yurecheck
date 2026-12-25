@@ -3,20 +3,19 @@ using System.Collections.Generic;
 
 namespace UnityEditor
 {
-    public enum BuildTarget
+    internal enum BuildTarget
     {
-        None = 0,
-        StandaloneWindows64 = 19,
+        None,
+        StandaloneWindows64,
     }
 
-    [Flags]
-    public enum BuildOptions
+    internal enum BuildOptions
     {
-        None = 0,
-        StrictMode = 2097152,
+        None,
+        StrictMode,
     }
 
-    public sealed class BuildPlayerOptions
+    internal sealed class BuildPlayerOptions
     {
         public IReadOnlyList<string> scenes { get; set; } = Array.Empty<string>();
 
@@ -27,13 +26,13 @@ namespace UnityEditor
         public BuildOptions options { get; set; }
     }
 
-    public static class BuildPipeline
+    internal static class BuildPipeline
     {
         public static Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) =>
             new Build.Reporting.BuildReport(options);
     }
 
-    public static class PlayerSettings
+    internal static class PlayerSettings
     {
         public static bool runInBackground { get; set; }
     }
@@ -43,7 +42,7 @@ namespace UnityEditor
         public static void CreateAsset(UnityEngine.Object asset, string path) => GC.KeepAlive((asset, path));
     }
 
-    public static class EditorApplication
+    internal static class EditorApplication
     {
         public static void Exit(int returnValue) => Environment.ExitCode = returnValue;
     }
@@ -51,13 +50,13 @@ namespace UnityEditor
 
 namespace UnityEditor.Build.Reporting
 {
-    public enum BuildResult
+    internal enum BuildResult
     {
         Unknown,
         Succeeded,
     }
 
-    public sealed class BuildReport
+    internal sealed class BuildReport
     {
         public BuildReport(BuildPlayerOptions options)
         {
@@ -69,7 +68,7 @@ namespace UnityEditor.Build.Reporting
         public BuildSummary summary { get; } = new BuildSummary();
     }
 
-    public sealed class BuildSummary
+    internal sealed class BuildSummary
     {
         public BuildResult result { get; }
 
@@ -79,17 +78,17 @@ namespace UnityEditor.Build.Reporting
 
 namespace UnityEditor.SceneManagement
 {
-    public enum NewSceneSetup
+    internal enum NewSceneSetup
     {
         EmptyScene,
     }
 
-    public static class EditorSceneManager
+    internal static class EditorSceneManager
     {
         public static UnityEngine.SceneManagement.Scene NewScene(NewSceneSetup setup) =>
             throw new NotSupportedException($"{setup}");
 
         public static bool SaveScene(UnityEngine.SceneManagement.Scene scene, string dstScenePath) =>
-            scene != null && dstScenePath != null;
+            throw new NotSupportedException($"{scene} {dstScenePath}");
     }
 }
