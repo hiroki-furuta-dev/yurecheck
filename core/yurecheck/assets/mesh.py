@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from yurecheck.trace.canonical import Vector
 
 INFLUENCES = 4
+SIDES = ((-1.0, -1.0), (0.0, -1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (-1.0, 1.0), (-1.0, 0.0))
 SUM_SLACK = 1e-6
 
 type Joints = tuple[int, int, int, int]
@@ -46,17 +47,31 @@ def strongest(mesh: Mesh) -> Mesh:
     return replace(mesh, vertices=tuple(map(only, mesh.vertices)))
 
 
+def capped(mesh: Mesh) -> Mesh:
+    around = len(SIDES)
+    last = len(mesh.vertices) - around
+    lids = [
+        triangle
+        for side in range(1, around - 1)
+        for triangle in ((0, side + 1, side), (last, last + side, last + side + 1))
+    ]
+    return replace(mesh, triangles=(*mesh.triangles, *lids))
+
+
+def flipped(mesh: Mesh) -> Mesh:
+    return replace(mesh, triangles=tuple((first, third, second) for first, second, third in mesh.triangles))
+
+
 def tube(name: str, centers: Sequence[Vector], half: Vector, rings: Sequence[tuple[Joints, Weights]]) -> Mesh:
-    sides = ((-1.0, -1.0), (0.0, -1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (-1.0, 1.0), (-1.0, 0.0))
     axes = [axis for axis in range(3) if half[axis] != 0.0]
     vertices: list[Vertex] = []
     for center, (joints, weights) in zip(centers, rings, strict=True):
-        for side in sides:
+        for side in SIDES:
             point = list(center)
             for axis, reach in zip(axes, side, strict=True):
                 point[axis] += half[axis] * reach
             vertices.append(Vertex((point[0], point[1], point[2]), joints, weights))
-    around = len(sides)
+    around = len(SIDES)
     triangles: list[tuple[int, int, int]] = []
     for ring in range(len(centers) - 1):
         for side_index in range(around):
