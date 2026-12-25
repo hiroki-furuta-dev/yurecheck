@@ -5,6 +5,7 @@ description = "Checks cloth and hair physics setups of 3D avatars from recorded 
 requires-python = ">=3.12"
 dependencies = [
     "jsonschema>=4.26.0",
+    "libigl>=2.6.3",
     "numpy>=2.5.5",
 ]
 
