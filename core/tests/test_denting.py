@@ -43,6 +43,7 @@ def test_記録した骨から貫通を測って表にする_合否は付けな�
     bent = found["univrm-deform"]
     assert bent.deepest_m == pytest.approx(0.0561, abs=1e-4)
     assert bent.frame == 29
+    assert bent.place is not None
     assert bent.share == pytest.approx(0.0418, abs=1e-4)
     assert denting.main([str(tmp_path)]) == 0
     text = capfdbinary.readouterr().out.decode("utf-8")
