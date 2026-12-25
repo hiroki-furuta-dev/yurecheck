@@ -18,6 +18,7 @@ class Shell:
 
 @dataclass(frozen=True)
 class Samples:
+    owners: tuple[int, ...]
     corners: tuple[Triangle, ...]
     shares: tuple[Vector, ...]
     areas: tuple[float, ...]
@@ -87,15 +88,17 @@ def cells(count: int) -> list[Vector]:
 
 
 def samples(points: Sequence[Vector], triangles: Sequence[Triangle], spacing: float) -> Samples:
+    owners: list[int] = []
     corners: list[Triangle] = []
     shares: list[Vector] = []
     areas: list[float] = []
-    for triangle in triangles:
+    for number, triangle in enumerate(triangles):
         first, second, third = (points[corner] for corner in triangle)
         longest = max(math.dist(first, second), math.dist(second, third), math.dist(third, first))
         found = cells(max(1, math.ceil(longest / spacing)))
         normal = canonical.cross(skeleton.minus(second, first), skeleton.minus(third, first))
+        owners.extend([number] * len(found))
         corners.extend([triangle] * len(found))
         shares.extend(found)
         areas.extend([math.hypot(*normal) / 2.0 / len(found)] * len(found))
-    return Samples(tuple(corners), tuple(shares), tuple(areas))
+    return Samples(tuple(owners), tuple(corners), tuple(shares), tuple(areas))

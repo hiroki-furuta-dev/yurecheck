@@ -1,3 +1,4 @@
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -32,27 +33,6 @@ def checked(name: str, frames: Values, rest: Sequence[Vector]) -> None:
         raise Rejected(f"{name}の頂点に有限でない値がある。直し方: 層①の非有限で先に不合格にし、貫通は測らない")
 
 
-def excess(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing: float) -> tuple[Floats, Values]:
-    checked("体", bodies, body.rest)
-    checked("揺れの面", cloths, cloth.rest)
-    if arrays.shape(bodies)[0] != arrays.shape(cloths)[0]:
-        raise Rejected("体と揺れの面の刻みの数が違う。直し方: 同じ実行の、同じ刻みの頂点を渡す")
-    parts = [arrays.of(corners(found.triangles), "<f8") for found in shell.shells(body.rest, body.triangles)]
-    found = shell.samples(cloth.rest, cloth.triangles, spacing)
-    places, shares = arrays.of(corners(found.corners), "<f8"), arrays.of([list(row) for row in found.shares], "<f8")
-
-    def depth(around: Values, over: Values) -> Floats:
-        asked = solids.blended(over, places, shares)
-        return solids.deepest([solids.depths(asked, around, part) for part in parts])
-
-    rest = depth(points(body.rest), points(cloth.rest))
-    rows = [
-        solids.beyond(depth(arrays.frame(bodies, index), arrays.frame(cloths, index)), rest)
-        for index in range(arrays.shape(bodies)[0])
-    ]
-    return arrays.stacked(rows), arrays.of(list(found.areas), "<f8")
-
-
 def corners(triangles: Sequence[Triangle]) -> list[list[float]]:
     return [[float(corner) for corner in triangle] for triangle in triangles]
 
@@ -62,6 +42,30 @@ def points(rest: Sequence[Vector]) -> Values:
 
 
 def dent(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing: float, slack: float) -> Dent:
-    found, areas = excess(body, cloth, bodies, cloths, spacing)
-    deepest, frame, _ = arrays.worst_cell(found)
-    return Dent(deepest, frame, solids.weighted(found, areas, slack))
+    checked("体", bodies, body.rest)
+    checked("揺れの面", cloths, cloth.rest)
+    if arrays.shape(bodies)[0] != arrays.shape(cloths)[0]:
+        raise Rejected("体と揺れの面の刻みの数が違う。直し方: 同じ実行の、同じ刻みの頂点を渡す")
+    parts = [arrays.of(corners(found.triangles), "<f8") for found in shell.shells(body.rest, body.triangles)]
+    found = shell.samples(cloth.rest, cloth.triangles, spacing)
+    owners = arrays.of([float(owner) for owner in found.owners], "<f8")
+    places, shares = arrays.of(corners(found.corners), "<f8"), arrays.of([list(row) for row in found.shares], "<f8")
+    faces, areas = arrays.of(corners(cloth.triangles), "<f8"), arrays.of(list(found.areas), "<f8")
+
+    def depth(around: Values, over: Values) -> Floats:
+        asked = solids.blended(over, places, shares)
+        deepest = arrays.floats(arrays.of([0.0] * len(found.areas), "<f8"))
+        for part in parts:
+            reached = solids.touched(over, faces, around, part)
+            deepest = solids.deepest(asked, owners, reached, around, part, deepest)
+        return deepest
+
+    rest = depth(points(body.rest), points(cloth.rest))
+    worst: list[float] = []
+    dented: list[float] = []
+    for index in range(arrays.shape(bodies)[0]):
+        excess = solids.beyond(depth(arrays.frame(bodies, index), arrays.frame(cloths, index)), rest)
+        worst.append(max(arrays.numbers(excess)))
+        dented.append(solids.share(excess, areas, slack))
+    deepest = max(worst)
+    return Dent(deepest, worst.index(deepest), math.fsum(dented) / len(dented))
