@@ -144,6 +144,18 @@
       "unit": "deg",
       "state": "provisional",
       "basis": "結果に幅のある道具の、反復どうしの向きの差の最大の設計の値。決定的な道具はビット一致で判定する"
+    },
+    "L3.sample_spacing_m": {
+      "value": 0.005,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "貫通を測る面の点の間隔。合成の場面で、深さの不足が 5 mm 間隔で最大 2.7 mm、10 mm 間隔で 5.5 mm だった。人の良否と比べてから決め直す"
+    },
+    "L3.dent_slack_m": {
+      "value": 0.001,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "食い込んだ面積に数え始める深さ。面の粗さと単精度の丸め(0.1 mm 程度)より大きい値を置いた。人の良否と比べてから決め直す"
     }
   }
 }
