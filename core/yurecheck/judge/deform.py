@@ -10,20 +10,12 @@ from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Values
 from yurecheck.judge.promises import unobserved
 from yurecheck.judge.thresholds import Thresholds
-from yurecheck.ruler import rot
-from yurecheck.ruler.bone import Rigid
-from yurecheck.trace.canonical import Vector
+from yurecheck.ruler.bone import Rigid, affine
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Judgment, Outcome
 
 LINE = "P12.vertex_p99_m"
 SHARE = 0.99
-AXES: tuple[Vector, ...] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-
-
-def placed(pose: Rigid) -> Affine:
-    columns = [rot.rotate(pose.rotation, axis) for axis in AXES]
-    return tuple((*(column[row] for column in columns), pose.position[row]) for row in range(3))
 
 
 def undone(found: Affine) -> Affine:
@@ -42,7 +34,7 @@ def world_poses(trace: Trace, frame: int) -> list[Rigid]:
 
 def skinned(mesh: Mesh, bones: Skeleton, poses: Sequence[Rigid]) -> Values:
     rest = skeleton.world([bone.parent for bone in bones.bones], [bone.rest_local for bone in bones.bones])
-    moves = [skeleton.compose(placed(pose), undone(home)) for pose, home in zip(poses, rest, strict=True)]
+    moves = [skeleton.compose(affine(pose), undone(home)) for pose, home in zip(poses, rest, strict=True)]
     return arrays.skinned(
         arrays.of([list(vertex.point) for vertex in mesh.vertices], "<f8"),
         arrays.of([[float(joint) for joint in vertex.joints] for vertex in mesh.vertices], "<f8"),

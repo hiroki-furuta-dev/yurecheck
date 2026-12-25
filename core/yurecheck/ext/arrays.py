@@ -117,6 +117,17 @@ def skinned(points: Values, joints: Values, weights: Values, matrices: Values) -
     return np.sum(weights.astype(np.float64)[:, :, None] * moved, axis=1)
 
 
+def totals(values: Values) -> Floats:
+    return floats(np.sum(values.astype(np.float64), axis=1))
+
+
+def composed(outer: Values, inner: Values) -> Floats:
+    first, second = outer.astype(np.float64), inner.astype(np.float64)
+    found = np.sum(first[:, :, :3, None] * second[:, None, :, :], axis=2)
+    found[..., 3] += first[..., 3]
+    return floats(found)
+
+
 def apart(first: Values, second: Values) -> tuple[float, ...]:
     gaps = first.astype(np.float64) - second.astype(np.float64)
     lengths = np.sqrt(np.sum(gaps * gaps, axis=-1))

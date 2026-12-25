@@ -11,24 +11,17 @@ from yurecheck.ruler import bone, rot
 from yurecheck.ruler.bone import Chain, Rigid
 from yurecheck.synthetic import dress, header, humanoid, scene
 from yurecheck.trace import summary
-from yurecheck.trace.canonical import Vector
 from yurecheck.trace.store import Recording
 
 PARENTS = [found.parent for found in humanoid.BONES]
 HEAD = humanoid.BONES[humanoid.CHAIN[0]].parent
 
 
-def affine(pose: Rigid) -> Affine:
-    axes: tuple[Vector, ...] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-    columns = [rot.rotate(pose.rotation, axis) for axis in axes]
-    return tuple((*(column[row] for column in columns), pose.position[row]) for row in range(3))
-
-
 def world(found: Sequence[Rigid]) -> list[Rigid]:
     placed: list[Rigid] = []
     for index, own in enumerate(found):
         above = bone.WORLD if index == 0 else placed[PARENTS[index]]
-        placed.append(Rigid(bone.to_world(above, own.position), rot.multiply(above.rotation, own.rotation)))
+        placed.append(bone.under(above, own))
     return placed
 
 
@@ -44,7 +37,7 @@ def simulated(found: Job, spring: suite.Spring) -> Recording:
     for index, tick in enumerate(found.ticks):
         for place, pose in tick.poses.items():
             poses[place] = pose
-        primary.append([affine(pose) for pose in poses])
+        primary.append([bone.affine(pose) for pose in poses])
         if found.tool is not Tool.OFF:
             head = world(poses)[HEAD]
             if tails is None or tick.reset:
@@ -54,7 +47,7 @@ def simulated(found: Job, spring: suite.Spring) -> Recording:
             tails, moved = bone.step(chain, tails, head, bone.WORLD, (), 1.0 / fps)
             for index_in_chain, place in enumerate(humanoid.CHAIN):
                 poses[place] = Rigid(suite.offset(place), moved.rotations[index_in_chain])
-        final.append([affine(pose) for pose in poses])
+        final.append([bone.affine(pose) for pose in poses])
         shown.append(world(poses))
         ticks.append({**scene.tick_row(index, fps, primary[-1], tick.teleport), "reset": tick.reset or index == 0})
     loaded = {

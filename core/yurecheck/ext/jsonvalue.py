@@ -107,3 +107,23 @@ def matrix(found: Mapping[str, Json], key: str) -> tuple[tuple[float, ...], ...]
             raise MalformedJson(f"{key} が数の行列でない。直し方: {key} を、数の配列の配列で書く")
         rows.append(tuple(float(cell) for cell in cells if isinstance(cell, int | float)))
     return tuple(rows)
+
+
+def tables(found: Mapping[str, Json], key: str) -> tuple[Mapping[str, Json], ...]:
+    rows = tuple(table(item) for item in sequence(found, key)) if key in found else ()
+    kept = tuple(row for row in rows if row is not None)
+    if len(kept) != len(rows):
+        raise MalformedJson(f"{key} に表でない要素がある。直し方: {key} の要素を全部、表({{...}})で書く")
+    return kept
+
+
+def vector(found: Mapping[str, Json], key: str, default: tuple[float, ...]) -> tuple[float, ...]:
+    cells = sequence(found, key) if key in found else default
+    kept = tuple(float(cell) for cell in cells if isinstance(cell, int | float) and not isinstance(cell, bool))
+    if len(cells) != len(default) or len(kept) != len(default):
+        raise MalformedJson(f"{key} が {len(default)} 個の数でない。直し方: {key} を、数 {len(default)} 個の配列で書く")
+    return kept
+
+
+def number(found: Mapping[str, Json], key: str, default: float) -> float:
+    return vector({key: [found[key]]} if key in found else {}, key, (default,))[0]
