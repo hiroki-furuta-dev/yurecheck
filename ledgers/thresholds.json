@@ -102,6 +102,48 @@
       "unit": "deg",
       "state": "provisional",
       "basis": "剛性 0・重力だけの鎖の、真下からのずれの幅。物差しでは、重力 1・抗力 0.4・60 fps の 60 刻みで 0.001 度より小さくなる。エンジンの実測で決め直す"
+    },
+    "L1.stretch_rel": {
+      "value": 0.0001,
+      "unit": "ratio",
+      "state": "provisional",
+      "basis": "層①の骨の伸びの設計の値。骨の長さを変えない道具で、親子の距離が一次姿勢の距離から離れてよい割合。Unity の3回目の記録では最大 1.5e-6。伸縮を許す道具は別の線を置く"
+    },
+    "L1.length_floor_m": {
+      "value": 0.001,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "骨の伸びを割る長さの下限。長さがほぼ 0 の骨で、丸めの差が大きな割合にならないように置いた"
+    },
+    "L1.swing_ratio": {
+      "value": 2.01,
+      "unit": "ratio",
+      "state": "provisional",
+      "basis": "層①の発散の変位の線。部位の長さで割った揺れの大きさ。長さの変わらない鎖は、裏返ると長さの 2 倍まで動けるので、2 に丸めの余裕を足した。設計の 1.5 は、Unity の正しい記録(最大 1.71)が超える"
+    },
+    "L1.speed_heights": {
+      "value": 25.0,
+      "unit": "1/s",
+      "state": "provisional",
+      "basis": "層①の発散の速さの線。1 秒に動く距離を身長で割った値。設計の値。Unity の3回目の記録では最大 8.0"
+    },
+    "L1.repeat_p99_m": {
+      "value": 0.0005,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "結果に幅のある道具の、反復どうしの位置の差の 99 % 点の設計の値。決定的な道具はビット一致で判定する"
+    },
+    "L1.repeat_max_m": {
+      "value": 0.002,
+      "unit": "m",
+      "state": "provisional",
+      "basis": "結果に幅のある道具の、反復どうしの位置の差の最大の設計の値。決定的な道具はビット一致で判定する"
+    },
+    "L1.repeat_deg": {
+      "value": 0.2,
+      "unit": "deg",
+      "state": "provisional",
+      "basis": "結果に幅のある道具の、反復どうしの向きの差の最大の設計の値。決定的な道具はビット一致で判定する"
     }
   }
 }

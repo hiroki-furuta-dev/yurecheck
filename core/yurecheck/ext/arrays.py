@@ -69,6 +69,13 @@ def worst(per_element: Floats) -> tuple[float, int]:
     return numbers(per_row)[row], row
 
 
+def worst_cell(per_cell: Floats) -> tuple[float, int, int]:
+    counted = np.where(np.isfinite(per_cell), per_cell, np.inf)
+    place = int(np.argmax(counted))
+    width = shape(per_cell)[1]
+    return numbers(counted)[place], place // width, place % width
+
+
 def gap(first: Values, second: Values) -> tuple[float, int]:
     return worst(np.abs(first.astype(np.float64) - second.astype(np.float64)))
 
@@ -138,3 +145,37 @@ def rows(values: Values, first: int, count: int) -> Values:
 
 def same_bits(first: Values, second: Values) -> bool:
     return first.dtype == second.dtype and shape(first) == shape(second) and first.tobytes() == second.tobytes()
+
+
+def chained(locals_: Values, parents: tuple[int, ...]) -> Floats:
+    whole = np.zeros((*shape(locals_)[:2], 4, 4))
+    whole[..., :3, :] = locals_.astype(np.float64)
+    whole[..., 3, 3] = 1.0
+    for index, parent in enumerate(parents):
+        if parent >= 0:
+            whole[:, index] = whole[:, parent] @ whole[:, index]
+    return whole[..., :3, :]
+
+
+def spans(points: Values, starts: tuple[int, ...], ends: tuple[int, ...]) -> Floats:
+    return lengths(columns(points, ends).astype(np.float64) - columns(points, starts).astype(np.float64))
+
+
+def lengths(vectors: Values) -> Floats:
+    found = vectors.astype(np.float64)
+    return floats(np.sqrt(np.sum(found * found, axis=-1)))
+
+
+def stretched(actual: Floats, wanted: Floats, floor: float) -> Floats:
+    return np.abs(actual - wanted) / np.maximum(wanted, floor)
+
+
+def seen_from(axes: Values, points: Values, origins: Values) -> Floats:
+    apart = points.astype(np.float64) - origins.astype(np.float64)
+    return apart @ axes.astype(np.float64)[..., :3]
+
+
+def moved(vectors: Floats, skipped: tuple[int, ...]) -> Floats:
+    changes = np.concatenate([np.zeros_like(vectors[:1]), vectors[1:] - vectors[:-1]], axis=0)
+    changes[list(skipped)] = 0.0
+    return lengths(changes)
