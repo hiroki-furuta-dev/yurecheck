@@ -36,6 +36,10 @@ def join(parts: list[Values]) -> Values:
     return np.concatenate(parts, axis=0)
 
 
+def stacked(rows: list[Floats]) -> Floats:
+    return np.stack(rows)
+
+
 def of(
     nested: list[float] | list[list[float]] | list[list[list[float]]] | list[list[list[list[float]]]], descr: str
 ) -> Values:
@@ -141,6 +145,10 @@ def beside(first: Values, second: Values) -> Values:
 
 def rows(values: Values, first: int, count: int) -> Values:
     return values[first : first + count]
+
+
+def frame(values: Values, index: int) -> Values:
+    return rows(values, index, 1).reshape(shape(values)[1:])
 
 
 def same_bits(first: Values, second: Values) -> bool:
