@@ -11,7 +11,7 @@ from yurecheck.engine import suite
 from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Values
 from yurecheck.judge import deform, thresholds
-from yurecheck.ruler import rot
+from yurecheck.ruler import bone, rot
 from yurecheck.ruler.bone import Rigid
 from yurecheck.synthetic import dress, humanoid, player
 from yurecheck.trace import store, summary
@@ -160,7 +160,7 @@ def test_骨の姿勢は刻みの行から順に読み素材と数が違えば�
 
 
 def test_剛体の変換を戻すと元の位置になる() -> None:
-    pose = deform.placed(Rigid((1.0, -2.0, 0.5), (0.5, 0.5, 0.5, 0.5)))
+    pose = bone.affine(Rigid((1.0, -2.0, 0.5), (0.5, 0.5, 0.5, 0.5)))
     back = skeleton.compose(deform.undone(pose), pose)
     assert len(deform.undone(pose)) == 3
     assert [value for row in back for value in row] == pytest.approx([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])

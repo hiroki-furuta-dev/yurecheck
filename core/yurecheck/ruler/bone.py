@@ -13,6 +13,7 @@ class Rigid:
 
 
 WORLD = Rigid((0.0, 0.0, 0.0), rot.IDENTITY)
+AXES: tuple[Vector, ...] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,15 @@ class Pose:
 
 def to_world(frame: Rigid, point: Vector) -> Vector:
     return vec.add(frame.position, rot.rotate(frame.rotation, point))
+
+
+def under(parent: Rigid, own: Rigid) -> Rigid:
+    return Rigid(to_world(parent, own.position), rot.multiply(parent.rotation, own.rotation))
+
+
+def affine(pose: Rigid) -> tuple[tuple[float, ...], ...]:
+    columns = [rot.rotate(pose.rotation, axis) for axis in AXES]
+    return tuple((*(column[row] for column in columns), pose.position[row]) for row in range(3))
 
 
 def to_local(frame: Rigid, point: Vector) -> Vector:
