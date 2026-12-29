@@ -5,3 +5,5 @@
 {"date": "2026-12-29", "kind": "python-version-parser-diff", "what": "閉じ括弧のない深い配列の JSON が Python 3.14 では RecursionError でなく JSONDecodeError になり CI が落ちた", "check": null}
 {"date": "2026-12-29", "kind": "api-name-assumed", "what": "骨の定義を読まずに Bone の人型の名前の欄を human と書き(正しくは humanoid)、pytest.approx が入れ子の組を比べられないことも確かめずに、新しいテストを書いた", "check": null}
 {"date": "2026-12-29", "kind": "test-scene-misplaced", "what": "貫通の試験の場面で、揺れの面を 10 cm 前へずらせば体に食い込むと見込んだが、面が体の上端より高く、食い込みが 0 だった", "check": null}
+{"date": "2026-12-29", "kind": "reflected-any", "what": "dataclass の欄を getattr で読んだ値を注釈なしの変数に入れ、型が Any のまま検査に落ちた", "check": null}
+{"date": "2026-12-29", "kind": "match-pattern-not-raw", "what": "pytest.raises の match に、.* を含む正規表現を raw でない文字列で書き、ruff に6件落とされた", "check": null}
