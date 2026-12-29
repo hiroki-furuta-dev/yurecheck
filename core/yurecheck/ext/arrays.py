@@ -1,5 +1,6 @@
 import itertools
 import math
+from collections.abc import Sequence
 from typing import TypeGuard
 
 import numpy as np
@@ -119,6 +120,17 @@ def skinned(points: Values, joints: Values, weights: Values, matrices: Values) -
 
 def totals(values: Values) -> Floats:
     return floats(np.sum(values.astype(np.float64), axis=1))
+
+
+def owned(marks: Values, joints: Values, weights: Values) -> Floats:
+    return totals(weights.astype(np.float64) * marks.astype(np.float64)[joints.astype(np.int64)])
+
+
+def averages(points: Values, groups: Sequence[Sequence[int]]) -> Floats:
+    sums, sizes = np.zeros((len(groups), 3)), [len(group) for group in groups]
+    picked = np.array(list(itertools.chain.from_iterable(groups)), dtype=np.int64)
+    np.add.at(sums, np.repeat(np.arange(len(groups)), sizes), points.astype(np.float64)[picked])
+    return floats(sums / np.array(sizes, dtype=np.float64)[:, None])
 
 
 def composed(outer: Values, inner: Values) -> Floats:
