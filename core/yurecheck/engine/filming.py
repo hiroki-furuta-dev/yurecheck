@@ -11,7 +11,7 @@ from yurecheck.judge import thresholds
 from yurecheck.judge.thresholds import Thresholds
 from yurecheck.metrics import breaking
 from yurecheck.metrics.penetration import Dent
-from yurecheck.render import drawing, movie
+from yurecheck.render import drawing, movie, sheets
 from yurecheck.render.drawing import Camera, Image, Part
 from yurecheck.synthetic import dress, humanoid
 from yurecheck.trace.canonical import FRONT, Vector
@@ -57,10 +57,7 @@ def film(trace: Trace, body: Mesh, cloth: Mesh, lines: Thresholds) -> Iterator[I
     bodies, cloths = denting.worn(trace, body), denting.worn(trace, cloth)
     length = breaking.reach(trace, humanoid.SKELETON, breakage.PART)
     cameras = (*drawing.views(bodies, length, WIDTH, HEIGHT), closeup(bodies, cloths, found, length))
-    painted = parts(body, cloth)
-    for frame in range(trace.manifest.frames):
-        points = arrays.join([arrays.frame(bodies, frame), arrays.frame(cloths, frame)])
-        yield drawing.beside([drawing.draw(points, painted, camera) for camera in cameras])
+    return sheets.film(bodies, cloths, drawing.gathered(parts(body, cloth)), cameras)
 
 
 def main(arguments: Sequence[str]) -> int:

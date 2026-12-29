@@ -8,7 +8,7 @@ from yurecheck.assets.gltf import File
 from yurecheck.assets.skeleton import Affine
 from yurecheck.assets.tie import Tie
 from yurecheck.ext import arrays, jsonvalue
-from yurecheck.ext.arrays import Values
+from yurecheck.ext.arrays import Floats, Skin, Values
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.ruler import bone
 from yurecheck.ruler.bone import Capsule, Chain, Joint, Rigid, Sphere
@@ -56,6 +56,14 @@ class Worn:
     triangles: Values
     bones: tuple[int, ...]
     binds: tuple[Affine, ...]
+
+
+@dataclass(frozen=True)
+class Fit:
+    bones: tuple[int, ...]
+    owners: Values
+    binds: Values
+    skin: Skin
 
 
 @dataclass(frozen=True)
@@ -240,7 +248,28 @@ def world(found: Avatar, locals_: Sequence[Rigid]) -> tuple[Rigid, ...]:
     return tuple(placed)
 
 
-def dressed(found: Worn, placed: Sequence[Rigid]) -> Values:
-    moves = arrays.of([[list(row) for row in bone.affine(placed[index])] for index in found.bones], "<f8")
-    binds_ = arrays.of([[list(row) for row in bind] for bind in found.binds], "<f8")
-    return arrays.skinned(found.points, found.joints, found.weights, arrays.composed(moves, binds_))
+def fitted(found: Sequence[Worn]) -> Fit:
+    used = [index for piece in found for index in piece.bones]
+    bones = tuple(dict.fromkeys(used))
+    numbers = {index: number for number, index in enumerate(bones)}
+    starts = itertools.accumulate((len(piece.bones) for piece in found[:-1]), initial=0)
+    joints = [arrays.shifted(piece.joints, start) for piece, start in zip(found, starts, strict=True)]
+    return Fit(
+        bones,
+        arrays.of([float(numbers[index]) for index in used], "<i8"),
+        arrays.of([[list(row) for row in bind] for piece in found for bind in piece.binds], "<f8"),
+        arrays.skin(
+            arrays.join([piece.points for piece in found]),
+            arrays.join(joints),
+            arrays.join([piece.weights for piece in found]),
+        ),
+    )
+
+
+def wrapped(fit: Fit, placed: Sequence[Rigid]) -> Floats:
+    moves = arrays.of([[list(row) for row in bone.affine(placed[index])] for index in fit.bones], "<f8")
+    return arrays.wrapped(fit.skin, arrays.composed(arrays.picked(moves, fit.owners), fit.binds))
+
+
+def dressed(found: Worn, placed: Sequence[Rigid]) -> Floats:
+    return wrapped(fitted([found]), placed)

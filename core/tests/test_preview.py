@@ -15,6 +15,7 @@ from yurecheck.metrics.lifting import Lift
 from yurecheck.metrics.penetration import Dent
 from yurecheck.render import drawing, movie
 from yurecheck.render.drawing import Image
+from yurecheck.ruler import bone
 from yurecheck.ruler.bone import Rigid
 from yurecheck.synthetic import dress
 from yurecheck.trace.manifest import Rejected
@@ -244,3 +245,46 @@ def test_一次姿勢は渡した姿勢のまま_揺れの骨だけが動く() -
             if index not in swaying
         ]
         assert all(one == other for one, other in kept)
+
+
+def test_揺れの値は鎖の付け根の骨から見たずれ_体ごとの回転を揺れに数えない() -> None:
+    clip = clips.clip(FOUND, "spin", 10, 5.0)
+    shot = taken("spin", "default")
+    strand = FOUND.strands[0]
+    parent = FOUND.nodes[strand.bones[0]].parent
+    index = clip.marks.index(Tag.SETTLE) - 3
+    placed = swinging.run(FOUND, clip.ticks, 0.1)[index].placed
+    still = avatar.world(FOUND, clip.ticks[index].poses)
+    wanted = [
+        one - other
+        for number in strand.bones
+        for one, other in zip(
+            bone.to_local(still[parent], placed[number].position),
+            bone.to_local(still[parent], still[number].position),
+            strict=True,
+        )
+    ]
+    assert max(map(abs, wanted)) > 1e-3
+    assert arrays.numbers(arrays.frame(shot.swings, index)) == pytest.approx(wanted, abs=1e-12)
+    offset: Rigid = Rigid((0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.8))
+    turned = [[bone.under(offset, pose) for pose in poses] for poses in (still, placed)]
+    before, after = (swinging.swings(FOUND, still, placed), swinging.swings(FOUND, *turned))
+    for one, other in zip(before, after, strict=True):
+        assert one == pytest.approx(other, abs=1e-12)
+    root = replace(strand, bones=(0,), chain=replace(strand.chain, joints=strand.chain.joints[:1]))
+    assert swinging.swings(replace(FOUND, strands=(root,)), [bone.WORLD], [offset]) == [(0.0, 0.0, 0.0)]
+    moved = Rigid((1.0, 2.0, 3.0), offset.rotation)
+    assert swinging.swings(replace(FOUND, strands=(root,)), [bone.WORLD], [moved]) == [(1.0, 2.0, 3.0)]
+
+
+def test_揺れの大きさとばたつきを_動画と同じ刻みから測る() -> None:
+    shot = taken("step_stop", "loose")
+    steps = [[[0.03, 0.0, 0.0], [0.002 * (-1.0) ** tick, 0.0, 0.0]] for tick in range(60)]
+    found = preview.sway(replace(shot, swings=arrays.of(steps, "<f8"), fps=60), LINES)
+    assert found.offset_m == pytest.approx(0.03)
+    assert found.swing_m == pytest.approx(0.002)
+    assert found.flutter_m is not None
+    assert found.flutter_m > 0.0015
+    assert found.length_m == shot.length_m
+    assert preview.sway(shot, LINES).flutter_m is None
+    assert preview.sway(shot, LINES).swing_m > preview.sway(taken("step_stop", "stiff"), LINES).swing_m

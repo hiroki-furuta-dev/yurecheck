@@ -1,6 +1,7 @@
 import itertools
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import TypeGuard
 
 import numpy as np
@@ -10,6 +11,25 @@ from yurecheck.trace.npy import Block
 
 Values = NDArray[np.generic]
 Floats = NDArray[np.float64]
+Counts = NDArray[np.int64]
+
+
+@dataclass(frozen=True)
+class Groups:
+    picked: Counts
+    owners: Counts
+    sizes: Floats
+
+
+@dataclass(frozen=True)
+class Skin:
+    across: Floats
+    up: Floats
+    along: Floats
+    weights: Floats
+    bones: Counts
+    owners: Counts
+    count: int
 
 
 def is_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
@@ -137,11 +157,44 @@ def owned(marks: Values, joints: Values, weights: Values) -> Floats:
     return totals(weights.astype(np.float64) * marks.astype(np.float64)[joints.astype(np.int64)])
 
 
-def averages(points: Values, groups: Sequence[Sequence[int]]) -> Floats:
-    sums, sizes = np.zeros((len(groups), 3)), [len(group) for group in groups]
+def gathered(columns_: Sequence[Floats], owners: Counts, count: int) -> Floats:
+    return np.stack([floats(np.bincount(owners, column, count)) for column in columns_], axis=1)
+
+
+def skin(points: Values, joints: Values, weights: Values) -> Skin:
+    shares = weights.astype(np.float64)
+    owners, slots = np.nonzero(shares)
+    chosen = points.astype(np.float64)[owners]
+    return Skin(
+        chosen[:, 0].copy(),
+        chosen[:, 1].copy(),
+        chosen[:, 2].copy(),
+        shares[owners, slots],
+        joints.astype(np.int64)[owners, slots],
+        owners.astype(np.int64),
+        len(shares),
+    )
+
+
+def wrapped(found: Skin, matrices: Values) -> Floats:
+    cells = matrices.astype(np.float64)
+
+    def moved(row: int) -> Floats:
+        first, second, third, shift = (cells[:, row, column][found.bones] for column in range(4))
+        return floats(found.weights * (first * found.across + second * found.up + third * found.along + shift))
+
+    return gathered([moved(row) for row in range(3)], found.owners, found.count)
+
+
+def grouped(groups: Sequence[Sequence[int]]) -> Groups:
+    sizes = [len(group) for group in groups]
     picked = np.array(list(itertools.chain.from_iterable(groups)), dtype=np.int64)
-    np.add.at(sums, np.repeat(np.arange(len(groups)), sizes), points.astype(np.float64)[picked])
-    return floats(sums / np.array(sizes, dtype=np.float64)[:, None])
+    return Groups(picked, np.repeat(np.arange(len(groups)), sizes), np.array(sizes, dtype=np.float64)[:, None])
+
+
+def averages(points: Values, groups: Groups) -> Floats:
+    chosen = points.astype(np.float64)[groups.picked]
+    return gathered([chosen[:, axis] for axis in range(3)], groups.owners, len(groups.sizes)) / groups.sizes
 
 
 def composed(outer: Values, inner: Values) -> Floats:
@@ -175,6 +228,14 @@ def triples(values: Values) -> list[list[float]]:
 
 def beside(first: Values, second: Values) -> Values:
     return np.concatenate([first, second], axis=-1)
+
+
+def shifted(numbers_: Values, start: int) -> Values:
+    return numbers_.astype(np.int64) + start
+
+
+def picked(values: Values, places: Values) -> Values:
+    return values[places.astype(np.int64)]
 
 
 def rows(values: Values, first: int, count: int) -> Values:

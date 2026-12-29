@@ -4,8 +4,9 @@ from dataclasses import dataclass
 
 from yurecheck.assets import avatar
 from yurecheck.assets.avatar import Avatar, Hit, Strand
-from yurecheck.ruler import bone
+from yurecheck.ruler import bone, rot, vec
 from yurecheck.ruler.bone import Capsule, Rigid, Sphere, Tails
+from yurecheck.trace.canonical import Vector
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,17 @@ def advanced(found: Avatar, tails: Sequence[Tails] | None, given: Sequence[Rigid
         tuple(placed),
         tuple(kept[number] for number in range(len(found.strands))),
     )
+
+
+def swings(found: Avatar, still: Sequence[Rigid], placed: Sequence[Rigid]) -> list[Vector]:
+    apart: list[Vector] = []
+    for strand in found.strands:
+        parent = found.nodes[strand.bones[0]].parent
+        turned = rot.conjugate((bone.WORLD if parent < 0 else still[parent]).rotation)
+        apart.extend(
+            rot.rotate(turned, vec.sub(placed[index].position, still[index].position)) for index in strand.bones
+        )
+    return apart
 
 
 def run(found: Avatar, ticks: Sequence[Tick], dt: float) -> tuple[Frame, ...]:

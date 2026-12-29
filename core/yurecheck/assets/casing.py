@@ -7,7 +7,7 @@ from yurecheck.assets import avatar, shell
 from yurecheck.assets.avatar import Avatar
 from yurecheck.assets.shell import Triangle
 from yurecheck.ext import arrays
-from yurecheck.ext.arrays import Floats, Values
+from yurecheck.ext.arrays import Floats, Groups, Values
 from yurecheck.ruler.bone import Rigid
 from yurecheck.trace.canonical import Vector
 from yurecheck.trace.manifest import Rejected
@@ -29,6 +29,12 @@ class Cover:
 
 
 @dataclass(frozen=True)
+class Track:
+    base: Groups
+    lids: Groups
+
+
+@dataclass(frozen=True)
 class Casing:
     cover: Cover
     holes: tuple[int, ...]
@@ -42,7 +48,7 @@ def triangle(corners: Iterable[int]) -> Triangle:
 
 
 def gathered(found: Avatar, placed: Sequence[Rigid]) -> Values:
-    return arrays.join([avatar.dressed(piece, placed) for piece in found.worn])
+    return avatar.wrapped(avatar.fitted(found.worn), placed)
 
 
 def split(found: Avatar) -> tuple[list[Triangle], list[Triangle]]:
@@ -133,9 +139,13 @@ def vectors(points: Values) -> tuple[Vector, ...]:
     return tuple((x, y, z) for x, y, z in arrays.triples(points))
 
 
-def posed(sources: Sequence[Sequence[int]], added: Sequence[Sequence[int]], points: Values) -> Floats:
-    base = arrays.averages(points, sources)
-    return arrays.floats(arrays.join([base, arrays.averages(base, added)]))
+def tracked(sources: Sequence[Sequence[int]], added: Sequence[Sequence[int]]) -> Track:
+    return Track(arrays.grouped(sources), arrays.grouped(added))
+
+
+def posed(track: Track, points: Values) -> Floats:
+    base = arrays.averages(points, track.base)
+    return arrays.floats(arrays.join([base, arrays.averages(base, track.lids)]))
 
 
 def enclosed(points: Values, given: Sequence[Triangle]) -> Casing:
@@ -152,7 +162,7 @@ def enclosed(points: Values, given: Sequence[Triangle]) -> Casing:
     for number, loop in enumerate(added):
         faces.extend((start, end, len(sources) + number) for start, end in itertools.pairwise((*loop, loop[0])))
     whole = tuple(tuple(sorted(set(found))) for found in sources)
-    spots = vectors(posed(whole, added, points))
+    spots = vectors(posed(tracked(whole, added), points))
     sizes = [(shell.volume(spots, part), part) for part in shell.groups(faces)]
     solid = [
         face if size > 0.0 else (face[0], face[2], face[1])
@@ -175,11 +185,11 @@ def draped(points: Values, given: Sequence[Triangle]) -> Cover:
     numbers = {corner: number for number, corner in enumerate(used)}
     sources = tuple((corner,) for corner in used)
     faces = tuple(triangle(numbers[corner] for corner in face) for face in given)
-    return Cover(sources, (), vectors(posed(sources, (), points)), faces)
+    return Cover(sources, (), vectors(posed(tracked(sources, ()), points)), faces)
 
 
 def followed(cover: Cover, points: Values) -> Floats:
-    return posed(cover.sources, cover.added, points)
+    return posed(tracked(cover.sources, cover.added), points)
 
 
 def built(found: Avatar) -> tuple[Casing, Cover]:
