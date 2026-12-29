@@ -79,6 +79,30 @@ def test_名前と揺れの値を省いたファイルは仕様の既定値で�
     assert found.nodes[1].name == "node1"
 
 
+HUMANS = ("extensions", "VRMC_vrm", "humanoid")
+
+
+def test_人型の骨は節の名前でなくファイルの対応表から読む() -> None:
+    found = avatar.load(edited(("head 1", ("nodes", 2, "name")), ("head", ("nodes", 19, "name"))))
+    assert found.humanoid == {
+        entry.humanoid: index for index, entry in enumerate(humanoid.BONES) if entry.humanoid is not None
+    }
+    assert found.nodes[found.humanoid["head"]].name == "head 1"
+
+
+def test_人型の対応表が無いファイルも読む_対応は空() -> None:
+    assert avatar.load(edited((None, HUMANS))).humanoid == {}
+
+
+def test_人型の骨は最後の節まで指せる_節の数と同じ番号は拒む() -> None:
+    count = len(avatar.load(DATA).nodes)
+    last = avatar.load(edited((count - 1, (*HUMANS, "humanBones", "head", "node"))))
+    assert last.humanoid["head"] == count - 1
+    for index in (count, -1):
+        with pytest.raises(Rejected, match=rf"人型の骨 head が、無い節 {index} を指す。直し方: "):
+            avatar.load(edited((index, (*HUMANS, "humanBones", "head", "node"))))
+
+
 def test_揺れの設定の無いVRMも読む() -> None:
     found = avatar.load(edited((None, SPRING)))
     assert (found.strands, len(found.worn)) == ((), 2)
