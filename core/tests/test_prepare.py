@@ -1,5 +1,7 @@
 import http.client
+import sys
 import threading
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
@@ -15,20 +17,30 @@ from yurecheck.metrics.lifting import Lift
 from yurecheck.metrics.penetration import Dent
 from yurecheck.metrics.swaying import Sway
 from yurecheck.rating import bundle, serve, session
+from yurecheck.render import movie
+from yurecheck.render.drawing import Image
 from yurecheck.synthetic import dress
 from yurecheck.trace.manifest import Rejected
 
 LINES = thresholds.load()
+KEEPER = (
+    "import pathlib, sys; pathlib.Path(sys.argv[-1]).write_bytes(b'\\x00\\x00\\x00\\x18ftyp' + sys.stdin.buffer.read())"
+)
 
 
 @pytest.fixture
 def model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     whole = clips.clip
+    wrote = movie.write
 
     def brief(found: avatar.Avatar, name: str) -> Clip:
         return whole(found, name, 20, 3.0)
 
+    def kept(images: Iterable[Image], rate: str, path: Path) -> None:
+        wrote(images, rate, path, (sys.executable, "-c", KEEPER))
+
     monkeypatch.setattr(clips, "clip", brief)
+    monkeypatch.setattr(movie, "write", kept)
     monkeypatch.setattr(filming, "WIDTH", 16)
     monkeypatch.setattr(filming, "HEIGHT", 36)
     path = tmp_path / "dress.vrm"
