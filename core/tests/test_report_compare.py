@@ -1,7 +1,7 @@
+import ast
 import math
-import subprocess
-import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from yurecheck.experiment.ledger import (
@@ -296,11 +296,27 @@ def test_計測不成立の実行を層1の合格にできない() -> None:
         result(BASE, status=Status.NOT_ESTABLISHED)
 
 
+CORE = Path(__file__).resolve().parents[1]
+
+
+def imported(path: Path) -> set[str]:
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {entry.name for entry in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module is not None:
+            found |= {node.module, *(f"{node.module}.{entry.name}" for entry in node.names)}
+    return {name for name in found if name.startswith("yurecheck.")}
+
+
 def test_台帳と集計の本体は参照の計算とエンジンの層を読み込まない() -> None:
-    code = (
-        "import sys\n"
-        "import yurecheck.experiment.ledger, yurecheck.report.compare, yurecheck.report.diff\n"
-        "print([name for name in sys.modules if name.startswith(('yurecheck.ruler', 'yurecheck.engine'))])"
-    )
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert done.stdout.strip() == "[]"
+    seen: set[str] = set()
+    waiting = {"yurecheck.experiment.ledger", "yurecheck.report.compare", "yurecheck.report.diff"}
+    while waiting:
+        name = waiting.pop()
+        seen.add(name)
+        path = CORE / f"{name.replace('.', '/')}.py"
+        if path.is_file():
+            waiting |= imported(path) - seen
+    assert {"yurecheck.experiment.ledger", "yurecheck.report.compare", "yurecheck.report.diff"} <= seen
+    assert not [name for name in seen if name.startswith(("yurecheck.ruler", "yurecheck.engine"))]
