@@ -11,3 +11,5 @@
 {"date": "2026-12-29", "kind": "cull-bound-ignores-inside", "what": "依頼文の足切りの式は、AABB の中の点でも d_box=0 を上限にし、殻の中にいて深さが正になる点まで飛ばしてしまうので、そのままでは使えなかった", "check": null}
 {"date": "2026-12-29", "kind": "random-scene-premise-unmeasured", "what": "殻の分け方と最も深い値の新しい試験で、乱数の場面に複数の殻や殻の中の点が十分入ると見込んだが、種によっては前提の数に届かなかった", "check": null}
 {"date": "2026-12-29", "kind": "crossover-without-swap", "what": "NSGA-II の交叉で変数ごとの親の入れ替えを書き忘れ、子が片親のほぼ複製になり、予算100〜200で乱択に負けた", "check": null}
+{"date": "2026-12-30", "kind": "censored-time-as-value", "what": "収まりの時間で、区間の中に収まらなかった実行に区間の長さを入れ、収まった実行と同じ値に見える比較表を出した(デモの出力を見て、収まらずと別に数える形に直した)", "check": null}
+{"date": "2026-12-30", "kind": "selection-ignores-tradeoff", "what": "デモの候補の選び方が、固めて揺れの減った候補を選んだ。揺れの下限に掛からない設定を、下限で外れる例として用意していた(値を測って設定を選び直した)", "check": null}
