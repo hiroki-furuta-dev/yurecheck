@@ -3,13 +3,14 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-from yurecheck.engine import denting, filming, suite
+from yurecheck.engine import breakage, denting, filming, suite
 from yurecheck.ext import arrays
 from yurecheck.judge import thresholds
+from yurecheck.metrics import breaking
 from yurecheck.metrics.penetration import Dent
-from yurecheck.render import movie
+from yurecheck.render import drawing, movie
 from yurecheck.render.drawing import Image
-from yurecheck.synthetic import dress, player
+from yurecheck.synthetic import dress, humanoid, player
 from yurecheck.trace import store
 from yurecheck.trace.canonical import FRONT, LEFT, Vector
 from yurecheck.trace.manifest import Rejected
@@ -79,6 +80,34 @@ def test_1刻みを1枚にし_4つの向きを横に並べる_寄りには食い
         assert pixel(worst, 32 * number, 0) == (237, 237, 237)
     close = [pixel(worst, 96 + across, down) for across in range(14, 18) for down in range(34, 38)]
     assert any(math.isclose(blue / red, wanted, abs_tol=0.02) for red, _, blue in close for wanted in (skin, hair))
+
+
+def test_準備を使い回して描いた動画は_1枚ずつ準備から描いた絵と同じ(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(filming, "WIDTH", 32)
+    monkeypatch.setattr(filming, "HEIGHT", 72)
+    trace = flow(tmp_path, "univrm-rate-30")
+    body, cloth = denting.BODY, dress.SPRING
+    bodies, cloths = denting.worn(trace, body), denting.worn(trace, cloth)
+    length = breaking.reach(trace, humanoid.SKELETON, breakage.PART)
+    close = filming.closeup(bodies, cloths, denting.dent(trace, body, cloth, LINES), length)
+    cameras = (*drawing.views(bodies, length, 32, 72), close)
+    wanted = [
+        drawing.beside(
+            [
+                drawing.draw(
+                    arrays.join([arrays.frame(bodies, tick), arrays.frame(cloths, tick)]),
+                    filming.parts(body, cloth),
+                    camera,
+                )
+                for camera in cameras
+            ]
+        )
+        for tick in range(trace.manifest.frames)
+    ]
+    assert len({image.pixels for image in wanted}) > 1
+    assert list(filming.film(trace, body, cloth, LINES)) == wanted
 
 
 def test_記録から動画を1本出す_刻みの速さは記録のもの(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

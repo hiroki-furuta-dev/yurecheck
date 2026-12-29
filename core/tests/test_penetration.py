@@ -174,3 +174,41 @@ def test_届かない面を省いても全部の点を測った値と同じ_速�
         "<f8",
     )
     assert arrays.numbers(solids.touched(beside, arrays.of([[0.0, 1.0, 2.0]], "<f8"), body, faces)) == (0.0,)
+
+
+def test_多くの刻みと重なる殻の貫通は_全部の殻と全部の点の総当たりと同じ() -> None:
+    body = joined(
+        box((0.0, 0.0, 0.0), (0.1, 0.1, 0.1)),
+        box((0.15, 0.02, 0.0), (0.1, 0.05, 0.05)),
+        box((-0.3, 0.0, 0.1), (0.05, 0.2, 0.05)),
+    )
+    cloth = sheet(0.09, 0.5)
+    bodies = arrays.of([[[x + 0.01 * tick, y, z] for x, y, z in body.rest] for tick in range(5)], "<f8")
+    cloths = arrays.of(
+        [[[x, y - 0.02 * tick + 0.1 * z * tick, z] for x, y, z in cloth.rest] for tick in range(5)], "<f8"
+    )
+    spots = shell.samples(cloth.rest, cloth.triangles, SPACING)
+    corners = arrays.of([list(map(float, corner)) for corner in spots.corners], "<f8")
+    shares = arrays.of([*map(list, spots.shares)], "<f8")
+
+    def slowly(around: Values, over: Values) -> list[float]:
+        asked = solids.blended(over, corners, shares)
+        depths = [arrays.numbers(solids.depths(asked, around, part)) for part in penetration.parts(body)]
+        return [max(0.0, *(row[place] for row in depths)) for place in range(len(depths[0]))]
+
+    rest = slowly(penetration.points(body.rest), penetration.points(cloth.rest))
+    excess = [
+        [
+            max(now - before, 0.0)
+            for now, before in zip(slowly(arrays.frame(bodies, tick), arrays.frame(cloths, tick)), rest, strict=True)
+        ]
+        for tick in range(5)
+    ]
+    deepest = [max(row) for row in excess]
+    found = penetration.dent(body, cloth, bodies, cloths, SPACING, 0.001)
+    assert min(deepest[1:]) > 0.01
+    assert found.deepest_m == max(deepest)
+    assert found.frame == deepest.index(max(deepest))
+    whole = math.fsum(spots.areas)
+    shared = [math.fsum(a for a, v in zip(spots.areas, row, strict=True) if v > 0.001) / whole for row in excess]
+    assert found.share == pytest.approx(math.fsum(shared) / 5)
