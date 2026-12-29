@@ -46,3 +46,17 @@ def from_to(start: Vector, end: Vector) -> Quat:
         return (axis[0], axis[1], axis[2], 0.0)
     axis = cross(start, end)
     return normalized((axis[0], axis[1], axis[2], real))
+
+
+def between(start: Quat, end: Quat, share: float) -> Quat:
+    near = sum(first * second for first, second in zip(start, end, strict=True))
+    goal = end if near >= 0.0 else (-end[0], -end[1], -end[2], -end[3])
+    angle = 2.0 * math.atan2(
+        math.hypot(*(first - second for first, second in zip(start, goal, strict=True))),
+        math.hypot(*(first + second for first, second in zip(start, goal, strict=True))),
+    )
+    if angle == 0.0:
+        return start
+    first, second = math.sin((1.0 - share) * angle), math.sin(share * angle)
+    x, y, z, w = (first * one + second * other for one, other in zip(start, goal, strict=True))
+    return normalized((x, y, z, w))

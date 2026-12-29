@@ -118,6 +118,20 @@ def test_世界の姿勢は親の回転で子を運ぶ() -> None:
     assert placed[BONES] == found.nodes[BONES].rest
 
 
+def test_拘束の付いた節は元の節に合わせて回る_ほかの節は渡したまま() -> None:
+    node, source = 14, 11
+    constraint: Json = {"rotation": {"source": source}}
+    found = avatar.load(edited(({"constraint": constraint}, ("nodes", node, "extensions", "VRMC_node_constraint"))))
+    locals_ = [entry.rest for entry in found.nodes]
+    locals_[source] = Rigid(locals_[source].position, (0.6, 0.0, 0.0, 0.8))
+    solved = avatar.settled(found, locals_)
+    assert solved[node].position == found.nodes[node].rest.position
+    assert solved[node].rotation == pytest.approx((0.6, 0.0, 0.0, 0.8))
+    assert [entry for index, entry in enumerate(solved) if index != node] == [
+        entry for index, entry in enumerate(locals_) if index != node
+    ]
+
+
 def test_節の数と違う姿勢からは世界の姿勢を作らない() -> None:
     found = avatar.load(DATA)
     with pytest.raises(ValueError, match="zip"):
