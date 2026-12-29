@@ -51,19 +51,13 @@ def dent(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing:
     checked("揺れの面", cloths, cloth.rest)
     if arrays.shape(bodies)[0] != arrays.shape(cloths)[0]:
         raise Rejected("体と揺れの面の刻みの数が違う。直し方: 同じ実行の、同じ刻みの頂点を渡す")
-    closed = parts(body)
+    closed = [solids.solid(part) for part in parts(body)]
     found = shell.samples(cloth.rest, cloth.triangles, spacing)
-    owners = arrays.of([float(owner) for owner in found.owners], "<f8")
-    places, shares = arrays.of(corners(found.corners), "<f8"), arrays.of([list(row) for row in found.shares], "<f8")
-    faces, areas = arrays.of(corners(cloth.triangles), "<f8"), arrays.of(list(found.areas), "<f8")
+    places, shares = (arrays.of(corners(found.corners), "<f8"), arrays.of([list(row) for row in found.shares], "<f8"))
+    areas = arrays.of(list(found.areas), "<f8")
 
     def depth(around: Values, over: Values) -> Floats:
-        asked = solids.blended(over, places, shares)
-        deepest = arrays.floats(arrays.of([0.0] * len(found.areas), "<f8"))
-        for part in closed:
-            reached = solids.touched(over, faces, around, part)
-            deepest = solids.deepest(asked, owners, reached, around, part, deepest)
-        return deepest
+        return solids.sunk(solids.blended(over, places, shares), around, closed)
 
     rest = depth(points(body.rest), points(cloth.rest))
     worst: list[tuple[float, int]] = []

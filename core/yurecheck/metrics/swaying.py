@@ -44,14 +44,18 @@ def pooled(pieces: Sequence[Values], measure: Callable[[Values], Floats]) -> flo
     return math.sqrt(max(arrays.numbers(arrays.averaged(arrays.of(squares, "<f8"), arrays.of(weights, "<f8")))))
 
 
-def sway(trace: Trace, bones: Skeleton, part: Part, cut: float, shortest: float) -> Sway:
-    moved = breaking.swing(trace, bones, part)
-    rate = trace.manifest.dt_den / trace.manifest.dt_num
-    pieces = [arrays.rows(moved, first, last - first) for first, last in spans(trace)]
+def measured(pieces: Sequence[Values], rate: float, cut: float, shortest: float, length: float) -> Sway:
     long = [piece for piece in pieces if arrays.shape(piece)[0] >= shortest * rate and rate > 2.0 * cut]
     return Sway(
         pooled(pieces, arrays.mean_square),
         pooled(pieces, lambda piece: arrays.mean_square(arrays.centered(piece))),
         pooled(long, lambda piece: arrays.above(piece, rate, cut)) if long else None,
-        breaking.reach(trace, bones, part),
+        length,
     )
+
+
+def sway(trace: Trace, bones: Skeleton, part: Part, cut: float, shortest: float) -> Sway:
+    moved = breaking.swing(trace, bones, part)
+    rate = trace.manifest.dt_den / trace.manifest.dt_num
+    pieces = [arrays.rows(moved, first, last - first) for first, last in spans(trace)]
+    return measured(pieces, rate, cut, shortest, breaking.reach(trace, bones, part))

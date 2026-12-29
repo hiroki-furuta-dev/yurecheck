@@ -2,6 +2,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import replace
 
+import numpy as np
 import pytest
 from yurecheck.assets import avatar, casing, shell
 from yurecheck.assets.avatar import Avatar
@@ -11,6 +12,7 @@ from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Values
 from yurecheck.metrics import penetration
 from yurecheck.metrics.penetration import Surface
+from yurecheck.ruler import bone
 from yurecheck.ruler.bone import Rigid
 from yurecheck.synthetic import dress, humanoid
 from yurecheck.trace.canonical import Vector
@@ -222,3 +224,44 @@ def test_体ごと動くと食い込まず_揺れだけ体へ入れると食い�
         0.001,
     )
     assert still.deepest_m == pytest.approx(0.0, abs=1e-6)
+
+
+def slowly(found: Avatar, placed: Sequence[Rigid]) -> Values:
+    parts: list[Values] = []
+    for worn in found.worn:
+        moves = arrays.of([[list(row) for row in bone.affine(placed[index])] for index in worn.bones], "<f8")
+        binds = arrays.of([[list(row) for row in bind] for bind in worn.binds], "<f8")
+        parts.append(arrays.skinned(worn.points, worn.joints, worn.weights, arrays.composed(moves, binds)))
+    return arrays.join(parts)
+
+
+def averaged(points: Values, groups: Sequence[Sequence[int]]) -> Values:
+    sums = np.zeros((len(groups), 3))
+    for number, group in enumerate(groups):
+        for corner in group:
+            sums[number] += points.astype(np.float64)[corner]
+    return sums / np.array([[float(len(group))] for group in groups]).reshape(-1, 1)
+
+
+def test_まとめて準備した頂点は_毎回作り直して1つずつ足した頂点とビットまで同じ() -> None:
+    body, hair = FOUND.worn
+    twice = replace(FOUND, worn=(hair, body, replace(hair, bones=hair.bones[::-1])))
+    case, _ = casing.built(FOUND)
+    lids = (*case.cover.added, (0, 1, 2))
+    locals_ = [node.rest for node in FOUND.nodes]
+    turned = [
+        Rigid((x + 0.01 * index, y - 0.3, z + 0.7), (0.0, math.sin(0.1 * index), 0.0, math.cos(0.1 * index)))
+        for index, (x, y, z) in enumerate(pose.position for pose in locals_)
+    ]
+    for found in (FOUND, twice):
+        fit = avatar.fitted(found.worn)
+        for poses in (locals_, turned):
+            placed = avatar.world(found, poses)
+            wanted = slowly(found, placed)
+            points = avatar.wrapped(fit, placed)
+            assert arrays.gap(points, wanted) == (0.0, 0)
+            sources = [(0, 5, 9), *((index,) for index in range(len(wanted))), (3, 2, 1, 0, 11)]
+            base = averaged(wanted, sources)
+            assert arrays.same_bits(
+                casing.posed(casing.tracked(sources, lids), points), arrays.join([base, averaged(base, lids)])
+            )

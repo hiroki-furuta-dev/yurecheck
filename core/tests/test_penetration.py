@@ -157,23 +157,18 @@ def test_形の違う頂点と有限でない頂点は測らない() -> None:
             penetration.dent(BODY, cloth, bodies, cloths, SPACING, 0.001)
 
 
-def test_届かない面を省いても全部の点を測った値と同じ_速さのために答えを変えない() -> None:
+def test_届かない殻を省いても全部の点を測った値と同じ_速さのために答えを変えない() -> None:
     body = arrays.of([list(point) for point in BODY.rest], "<f8")
     faces = arrays.of([list(map(float, face)) for face in FACES], "<f8")
-    for height, reach, wanted in ((0.0999, 0.5, True), (0.1001, 0.5, True), (0.3, 0.05, False), (0.0, 0.01, True)):
-        cloth = arrays.of([list(point) for point in sheet(height, reach).rest], "<f8")
-        found = solids.touched(cloth, arrays.of([[0.0, 1.0, 2.0]], "<f8"), body, faces)
-        assert arrays.numbers(found) == (float(wanted),)
-    corner = 0.108
-    beside = arrays.of(
-        [
-            [corner + 0.01, corner, corner],
-            [corner - 0.005, corner + 0.0086, corner],
-            [corner - 0.005, corner - 0.0086, corner],
-        ],
-        "<f8",
-    )
-    assert arrays.numbers(solids.touched(beside, arrays.of([[0.0, 1.0, 2.0]], "<f8"), body, faces)) == (0.0,)
+    for height, reach, wanted in ((0.0999, 0.5, True), (0.1001, 0.5, False), (0.3, 0.05, False), (0.0, 0.01, True)):
+        cloth = sheet(height, reach)
+        spots = shell.samples(cloth.rest, cloth.triangles, SPACING)
+        corners = arrays.of([list(map(float, corner)) for corner in spots.corners], "<f8")
+        points = solids.blended(penetration.points(cloth.rest), corners, arrays.of([*map(list, spots.shares)], "<f8"))
+        slowly = [max(value, 0.0) for value in arrays.numbers(solids.depths(points, body, faces))]
+        found = arrays.numbers(solids.sunk(points, body, [solids.solid(faces)]))
+        assert found == tuple(slowly)
+        assert (max(found) > 0.0) is wanted
 
 
 def test_多くの刻みと重なる殻の貫通は_全部の殻と全部の点の総当たりと同じ() -> None:

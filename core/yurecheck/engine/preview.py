@@ -9,13 +9,15 @@ from yurecheck.assets.avatar import Avatar
 from yurecheck.assets.casing import Cover
 from yurecheck.assets.clips import Clip
 from yurecheck.engine import denting, filming
+from yurecheck.engine import swaying as swayed
 from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Floats, Values
 from yurecheck.judge import thresholds
 from yurecheck.judge.thresholds import Thresholds
-from yurecheck.metrics import lifting, penetration
+from yurecheck.metrics import lifting, penetration, swaying
 from yurecheck.metrics.lifting import Lift
 from yurecheck.metrics.penetration import Dent, Surface
+from yurecheck.metrics.swaying import Sway
 from yurecheck.render import drawing, movie, sheets
 from yurecheck.render.drawing import Camera, Image, Part
 from yurecheck.ruler import vec
@@ -44,6 +46,7 @@ class Take:
     marks: tuple[Tag, ...]
     fps: int
     length_m: float
+    swings: Values
 
 
 @dataclass(frozen=True)
@@ -73,17 +76,22 @@ def extent(points: Values) -> list[list[float]]:
 
 def take(found: Avatar, clip: Clip) -> Take:
     case, cloth = casing.built(found)
+    fit = avatar.fitted(found.worn)
+    skin, hair = (casing.tracked(cover.sources, cover.added) for cover in (case.cover, cloth))
     bodies: list[Floats] = []
     cloths: list[Floats] = []
     rigids: list[Floats] = []
     extents: list[list[list[float]]] = []
+    swings: list[list[list[float]]] = []
     for tick, frame in zip(clip.ticks, swinging.run(found, clip.ticks, 1.0 / clip.fps), strict=True):
-        swung = casing.gathered(found, frame.placed)
-        still = casing.gathered(found, avatar.world(found, avatar.settled(found, tick.poses)))
-        bodies.append(casing.followed(case.cover, swung))
-        cloths.append(casing.followed(cloth, swung))
-        rigids.append(casing.followed(cloth, still))
-        extents.append(extent(casing.followed(case.cover, still)))
+        swung = avatar.wrapped(fit, frame.placed)
+        resting = avatar.world(found, avatar.settled(found, tick.poses))
+        still = avatar.wrapped(fit, resting)
+        swings.append([list(apart) for apart in swinging.swings(found, resting, frame.placed)])
+        bodies.append(casing.posed(skin, swung))
+        cloths.append(casing.posed(hair, swung))
+        rigids.append(casing.posed(hair, still))
+        extents.append(extent(casing.posed(skin, still)))
     return Take(
         surface(case.cover),
         surface(cloth),
@@ -94,6 +102,7 @@ def take(found: Avatar, clip: Clip) -> Take:
         clip.marks,
         clip.fps,
         longest(found),
+        arrays.of(swings, "<f8"),
     )
 
 
@@ -113,6 +122,12 @@ def measure(shot: Take, every: int, idle_every: int, lines: Thresholds) -> Score
         shot.length_m,
     )
     return Scores(replace(dent, frame=dent.frame * every), lift, every, idle_every)
+
+
+def sway(shot: Take, lines: Thresholds) -> Sway:
+    return swaying.measured(
+        [shot.swings], float(shot.fps), lines.value(swayed.CUT), lines.value(swayed.SPAN), shot.length_m
+    )
 
 
 def cameras(shot: Take, dent: Dent) -> tuple[Camera, ...]:

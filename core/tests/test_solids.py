@@ -1,3 +1,4 @@
+import itertools
 import math
 import random
 
@@ -84,3 +85,79 @@ def test_どの殻の箱にも入らない点は_遠い距離のまま() -> None
     found = solids.innermost(far, vertices, parts)
     squared = igl.point_mesh_squared_distance(far, vertices, np.concatenate(parts).astype(np.int64))[0]
     assert found.tolist() == (-np.sqrt(squared)).tolist()
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_食い込んだ深さは_全部の殻と全部の点の総当たりを0で切った値と同じ(seed: int) -> None:
+    vertices, parts = body(seed, 12)
+    points = scattered(seed, 6000)
+    wanted = np.maximum(slowly(points, vertices, parts), 0.0)
+    assert np.count_nonzero(wanted > 0.0) > 100
+    assert solids.sunk(points, vertices, [solids.solid(part) for part in parts]).tobytes() == wanted.tobytes()
+
+
+def bent(rings: int, around: int) -> tuple[Floats, Values]:
+    rows = [
+        [
+            math.cos(turn) * wide * (1.0 + 0.4 * math.sin(3.0 * turn)),
+            2.0 * ring / (rings - 1) - 1.0,
+            math.sin(turn) * wide + 0.5 * math.cos(4.0 * ring / rings),
+        ]
+        for ring in range(rings)
+        for wide in [0.3 + 0.2 * math.sin(5.0 * ring / rings)]
+        for turn in (math.tau * step / around for step in range(around))
+    ]
+    faces: list[Triangle] = []
+    for ring, step in itertools.product(range(rings - 1), range(around)):
+        first, second = ring * around + step, ring * around + (step + 1) % around
+        faces += [(first, first + around, second), (second, first + around, second + around)]
+    bottom, top = len(rows), len(rows) + 1
+    rows += [[0.0, -1.0, 0.5], [0.0, 1.0, 0.5 * math.cos(4.0 * (rings - 1) / rings)]]
+    for step in range(around):
+        after = (step + 1) % around
+        faces += [(bottom, step, after), (top, (rings - 1) * around + after, (rings - 1) * around + step)]
+    return np.array(rows), np.array(faces)
+
+
+def test_格子でまとめて決めた内外は_1点ずつ尋ねた内外と同じで_尋ねる点は半分より少ない(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vertices, faces = bent(40, 32)
+    part = solids.solid(faces)
+    drawn = np.random.default_rng(5)
+    low, high = vertices.min(axis=0), vertices.max(axis=0)
+    points = floats(low + (high - low) * drawn.random((20000, 3)))
+    wanted = solids.within(points, vertices[part.corners], part.faces)
+    assert 2000 < np.count_nonzero(wanted) < 18000
+    asked: list[int] = []
+    whole = solids.within
+
+    def counted(near: Floats, corners: Floats, corners_of: solids.Corners) -> solids.Marks:
+        asked.append(len(near))
+        return whole(near, corners, corners_of)
+
+    monkeypatch.setattr(solids, "within", counted)
+    assert solids.held(points, vertices[part.corners], part.faces).tolist() == wanted.tolist()
+    assert len(asked) == 1
+    assert asked[0] < len(points) / 2
+
+
+def test_面の通る升目は_面の上の点の升目を全部含む() -> None:
+    vertices, faces = bent(12, 9)
+    part = solids.solid(faces)
+    low, count = vertices.min(axis=0), 11
+    size = floats((vertices.max(axis=0) - low) / count)
+    marks = solids.crossed(low, size, count, vertices[part.corners], part.faces)
+    shares = np.random.default_rng(2).dirichlet((1.0, 1.0, 1.0), (len(faces), 200))
+    corners = vertices[faces.astype(np.int64)]
+    spots = floats(np.sum(shares[:, :, :, None] * corners[:, None, :, :], axis=2)).reshape(-1, 3)
+    cells = np.clip(np.floor((spots - low) / size), 0, count - 1).astype(np.int64)
+    assert marks[cells[:, 0], cells[:, 1], cells[:, 2]].all()
+    assert 0 < np.count_nonzero(~marks) < marks.size
+
+
+def test_殻の頂点だけを抜き出しても_面は同じ頂点を指す() -> None:
+    part = np.array([[7, 3, 9], [9, 3, 12]])
+    found = solids.solid(part)
+    assert found.corners.tolist() == [3, 7, 9, 12]
+    assert found.corners[found.faces].tolist() == part.tolist()
