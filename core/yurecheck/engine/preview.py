@@ -16,7 +16,7 @@ from yurecheck.judge.thresholds import Thresholds
 from yurecheck.metrics import lifting, penetration
 from yurecheck.metrics.lifting import Lift
 from yurecheck.metrics.penetration import Dent, Surface
-from yurecheck.render import drawing, movie
+from yurecheck.render import drawing, movie, sheets
 from yurecheck.render.drawing import Camera, Image, Part
 from yurecheck.ruler import vec
 from yurecheck.trace.manifest import Rejected
@@ -123,11 +123,8 @@ def cameras(shot: Take, dent: Dent) -> tuple[Camera, ...]:
 def film(shot: Take, dent: Dent) -> Iterator[Image]:
     count = len(shot.body.rest)
     behind = tuple((first + count, second + count, third + count) for first, second, third in shot.cloth.triangles)
-    painted = (Part(shot.body.triangles, filming.SKIN), Part(behind, filming.HAIR))
-    placed = cameras(shot, dent)
-    for frame in range(len(shot.marks)):
-        points = arrays.join([arrays.frame(shot.bodies, frame), arrays.frame(shot.cloths, frame)])
-        yield drawing.beside([drawing.draw(points, painted, camera) for camera in placed])
+    model = drawing.gathered((Part(shot.body.triangles, filming.SKIN), Part(behind, filming.HAIR)))
+    return sheets.film(shot.bodies, shot.cloths, model, cameras(shot, dent))
 
 
 def report(shot: Take, scores: Scores) -> str:

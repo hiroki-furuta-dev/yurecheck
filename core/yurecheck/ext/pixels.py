@@ -44,7 +44,9 @@ def boxes(points: Values, triangles: Values, width: int, height: int) -> Boxes:
     found = points.astype(np.float64)[triangles.astype(np.int64)]
     corners = np.rint(found[:, :, :2] * GRID).astype(np.int64)
     half = GRID // 2
-    firsts, lasts = -((half - corners.min(axis=1)) // GRID), (corners.max(axis=1) - half) // GRID
+    first, second, third = corners[:, 0], corners[:, 1], corners[:, 2]
+    least, most = np.minimum(np.minimum(first, second), third), np.maximum(np.maximum(first, second), third)
+    firsts, lasts = -((half - least) // GRID), (most - half) // GRID
     ends = np.array([width - 1, height - 1])
     lows, highs = np.where(firsts > 0, firsts, 0), np.where(lasts < ends, lasts, ends)
     sizes = highs - lows + 1
@@ -69,22 +71,32 @@ def opposite(slope: Edge, owners: Counts, across: Counts, down: Counts) -> Count
     return slope[0][owners] * across + slope[1][owners] * down + slope[2][owners]
 
 
+def runs(sizes: Counts) -> Counts:
+    return np.arange(int(sizes.sum())) - np.repeat(np.cumsum(sizes) - sizes, sizes)
+
+
 def covered(found: Boxes, picked: Counts, width: int) -> tuple[Counts, Counts]:
-    counts = np.prod(found.sizes[picked], axis=1)
-    owners = np.repeat(picked, counts)
-    order = np.arange(len(owners)) - np.repeat(np.cumsum(counts) - counts, counts)
-    wide, lows = found.sizes[:, 0][owners], found.lows[owners]
-    across, down = order % wide + lows[:, 0], order // wide + lows[:, 1]
+    tall = found.sizes[:, 1][picked]
+    rows = np.repeat(picked, tall)
+    down = found.lows[:, 1][rows] + runs(tall)
+    first = found.lows[:, 0][rows]
+    last = first + found.sizes[:, 0][rows] - 1
     for slope in found.slopes:
-        inside = np.flatnonzero(opposite(slope, owners, across, down) >= 0)
-        owners, across, down = owners[inside], across[inside], down[inside]
-    return down * width + across, owners
+        tilt = slope[0][rows]
+        level = slope[1][rows] * down + slope[2][rows]
+        flat = np.abs(tilt) < 1
+        steps = np.where(flat, 1, np.abs(tilt))
+        first = np.where(tilt > 0, np.maximum(first, -(level // steps)), first)
+        last = np.where(tilt < 0, np.minimum(last, level // steps), last)
+        last = np.where(flat & (level < 0), first - 1, last)
+    wide = np.maximum(last - first + 1, 0)
+    return np.repeat(down * width + first, wide) + runs(wide), np.repeat(rows, wide)
 
 
-def shares_of(found: Boxes, places: Counts, owners: Counts, width: int) -> Floats:
-    across, down = places % width, places // width
-    turned = np.stack([opposite(slope, owners, across, down) for slope in found.slopes], axis=1)
-    return arrays.floats(turned / found.areas[owners][:, None])
+def parts_of(found: Boxes, places: Counts, owners: Counts, width: int) -> tuple[Floats, Floats, Floats]:
+    across, down, areas = places % width, places // width, found.areas[owners]
+    one, two, three = (opposite(slope, owners, across, down) / areas for slope in found.slopes)
+    return one, two, three
 
 
 def painted(points: Values, triangles: Values, width: int, height: int) -> Seen:
@@ -93,15 +105,17 @@ def painted(points: Values, triangles: Values, width: int, height: int) -> Seen:
     owner = np.full(width * height, -1, dtype=np.int64)
     for picked in batches(found):
         places, owners = covered(found, picked, width)
-        depths = np.sum(shares_of(found, places, owners, width) * found.depths[owners], axis=1)
+        one, two, three = parts_of(found, places, owners, width)
+        corners = found.depths[owners]
+        depths = one * corners[:, 0] + two * corners[:, 1] + three * corners[:, 2]
         closer = np.flatnonzero(depths < nearest[places])
         places, owners, depths = places[closer], owners[closer], depths[closer]
-        ranked = np.lexsort((owners, depths, places))
-        best = ranked[np.unique(places[ranked], return_index=True)[1]]
-        nearest[places[best]], owner[places[best]] = depths[best], owners[best]
+        np.minimum.at(nearest, places, depths)
+        best = np.flatnonzero(depths <= nearest[places])[::-1]
+        owner[places[best]] = owners[best]
     filled = np.flatnonzero(owner >= 0)
     owners = owner[filled]
-    return Seen(filled, owners, shares_of(found, filled, owners, width))
+    return Seen(filled, owners, np.stack(parts_of(found, filled, owners, width), axis=1))
 
 
 def turned(points: Values, axes: Values, center: Values) -> Floats:
@@ -126,7 +140,9 @@ def normals(points: Values, triangles: Values) -> Floats:
 
 def lit(seen: Seen, triangles: Values, facing: Values, paints: Values, light: Values, dark: float) -> Floats:
     corners = triangles.astype(np.int64)[seen.owners]
-    found = np.sum(facing.astype(np.float64)[corners] * seen.shares[:, :, None], axis=1)
+    normals_, shares = facing.astype(np.float64), seen.shares
+    found = normals_[corners[:, 0]] * shares[:, 0, None]
+    found = found + normals_[corners[:, 1]] * shares[:, 1, None] + normals_[corners[:, 2]] * shares[:, 2, None]
     found = found / np.maximum(arrays.lengths(found), np.finfo(np.float64).tiny)[:, None]
     found = np.where(found[:, 2:] < 0.0, -found, found)
     bright = np.clip(np.sum(found * light.astype(np.float64), axis=1), 0.0, 1.0)
@@ -137,4 +153,8 @@ def packed(seen: Seen, colors: Floats, empty: float, width: int, height: int, fi
     whole = np.full((width * height, 3), empty)
     whole[seen.places] = colors
     blocks = whole.reshape(height // fine, fine, width // fine, fine, 3)
-    return np.rint(np.mean(blocks, axis=(1, 3)) * 255.0).astype(np.uint8).tobytes()
+    summed = np.zeros((height // fine, width // fine, 3))
+    for down in range(fine):
+        for across in range(fine):
+            summed += blocks[:, down, :, across]
+    return np.rint(summed / (fine * fine) * 255.0).astype(np.uint8).tobytes()
