@@ -1,7 +1,7 @@
 import itertools
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from yurecheck.assets import gltf, tie
 from yurecheck.assets.gltf import File
@@ -63,6 +63,7 @@ class Avatar:
     nodes: tuple[Node, ...]
     strands: tuple[Strand, ...]
     worn: tuple[Worn, ...]
+    humanoid: Mapping[str, int] = field(default_factory=dict[str, int])
 
 
 def three(found: Mapping[str, Json], key: str, default: Vector = (0.0, 0.0, 0.0)) -> Vector:
@@ -196,6 +197,17 @@ def worn(file: File, limit: int) -> tuple[Worn, ...]:
     return tuple(kept)
 
 
+def humanoid(root: Mapping[str, Json], limit: int) -> dict[str, int]:
+    if "humanoid" not in root:
+        return {}
+    listed = jsonvalue.member(jsonvalue.member(root, "humanoid"), "humanBones")
+    found = {name: jsonvalue.integer(jsonvalue.member(listed, name), "node") for name in listed}
+    for name, index in found.items():
+        if not 0 <= index < limit:
+            raise Rejected(f"人型の骨 {name} が、無い節 {index} を指す。直し方: ある節の番号を書く")
+    return found
+
+
 def load(data: bytes) -> Avatar:
     file = gltf.opened(data)
     try:
@@ -206,7 +218,8 @@ def load(data: bytes) -> Avatar:
         root = jsonvalue.member(extensions, SPRING) if SPRING in extensions else NOTHING
         springs = jsonvalue.tables(root, "springs")
         strands = tuple(strand(root, found, given, number) for number, found in enumerate(springs))
-        return Avatar(given, strands, worn(file, len(given)))
+        bones = humanoid(jsonvalue.member(extensions, "VRMC_vrm"), len(given))
+        return Avatar(given, strands, worn(file, len(given)), bones)
     except jsonvalue.MalformedJson as error:
         raise Rejected(f"VRM の中身を読めない: {error}") from error
 
