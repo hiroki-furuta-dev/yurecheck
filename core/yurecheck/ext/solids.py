@@ -1,8 +1,10 @@
+from collections.abc import Sequence
+
 import igl
 import numpy as np
 from numpy.typing import NDArray
 
-from yurecheck.ext.arrays import Floats, Values
+from yurecheck.ext.arrays import Floats, Values, floats
 
 Marks = NDArray[np.bool_]
 INSIDE = 0.5
@@ -15,6 +17,11 @@ def depths(points: Values, vertices: Values, triangles: Values) -> Floats:
     turns: object = igl.fast_winding_number(corners, faces, asked)
     reach = np.sqrt(np.asarray(squared, dtype=np.float64))
     return np.where(np.asarray(turns, dtype=np.float64) > INSIDE, reach, -reach)
+
+
+def innermost(points: Values, vertices: Values, parts: Sequence[Values]) -> Floats:
+    found = [depths(points, vertices, part) for part in parts]
+    return floats(np.max(np.stack(found), axis=0))
 
 
 def touched(vertices: Values, triangles: Values, around: Values, part: Values) -> Marks:

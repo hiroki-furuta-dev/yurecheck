@@ -81,6 +81,17 @@ def worst_cell(per_cell: Floats) -> tuple[float, int, int]:
     return numbers(counted)[place], place // width, place % width
 
 
+def highest(per_cell: Floats) -> tuple[float, ...]:
+    return numbers(np.max(per_cell, axis=1))
+
+
+def quantile(values: Values, weights: Values, share: float) -> float:
+    order = np.argsort(values, kind="stable")
+    climbed = np.cumsum(weights.astype(np.float64)[order])
+    place = int(np.searchsorted(climbed, share * numbers(climbed)[-1]))
+    return numbers(values[order])[place]
+
+
 def gap(first: Values, second: Values) -> tuple[float, int]:
     return worst(np.abs(first.astype(np.float64) - second.astype(np.float64)))
 
