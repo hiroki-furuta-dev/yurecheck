@@ -79,13 +79,6 @@ def welded(points: Sequence[Vector], used: Iterable[int]) -> dict[int, int]:
     return owners
 
 
-def top(above: dict[int, int], item: int) -> int:
-    while above.setdefault(item, item) != item:
-        above[item] = above.setdefault(above[item], above[item])
-        item = above[item]
-    return item
-
-
 def mates(faces: Sequence[Triangle]) -> dict[Side, Side]:
     sides: dict[tuple[int, int], list[Side]] = {}
     for number, face in enumerate(faces):
@@ -95,14 +88,14 @@ def mates(faces: Sequence[Triangle]) -> dict[Side, Side]:
     parts: dict[int, int] = {}
     for ahead, behind in facing:
         if len(ahead) == len(behind) == 1:
-            parts[top(parts, ahead[0][0])] = top(parts, behind[0][0])
+            parts[shell.top(parts, ahead[0][0])] = shell.top(parts, behind[0][0])
     found: dict[Side, Side] = {}
     for ahead, behind in facing:
         left = list(behind)
         for same in (True, False):
             for one in ahead:
                 other = next(
-                    (side for side in left if not same or top(parts, side[0]) == top(parts, one[0])),
+                    (side for side in left if not same or shell.top(parts, side[0]) == shell.top(parts, one[0])),
                     None,
                 )
                 if one not in found and other is not None:
@@ -114,8 +107,8 @@ def mates(faces: Sequence[Triangle]) -> dict[Side, Side]:
 def umbrellas(count: int, pairs: Mapping[Side, Side]) -> list[int]:
     above: dict[int, int] = {}
     for (one, turn), (other, back) in pairs.items():
-        above[top(above, 3 * one + turn)] = top(above, 3 * other + (back + 1) % 3)
-    return [top(above, corner) for corner in range(3 * count)]
+        above[shell.top(above, 3 * one + turn)] = shell.top(above, 3 * other + (back + 1) % 3)
+    return [shell.top(above, corner) for corner in range(3 * count)]
 
 
 def rims(faces: Sequence[Triangle], pairs: Mapping[Side, Side]) -> list[list[int]]:

@@ -29,20 +29,22 @@ def edges(triangle: Triangle) -> tuple[tuple[int, int], ...]:
     return ((first, second), (second, third), (third, first))
 
 
+def top(above: dict[int, int], item: int) -> int:
+    while above.setdefault(item, item) != item:
+        above[item] = above.setdefault(above[item], above[item])
+        item = above[item]
+    return item
+
+
 def groups(triangles: Sequence[Triangle]) -> list[list[Triangle]]:
     above: dict[int, int] = {}
 
-    def top(corner: int) -> int:
-        while above.setdefault(corner, corner) != corner:
-            corner = above[corner]
-        return corner
-
     for triangle in triangles:
         for start, end in edges(triangle):
-            above[top(start)] = top(end)
+            above[top(above, start)] = top(above, end)
     found: dict[int, list[Triangle]] = {}
     for triangle in triangles:
-        found.setdefault(top(triangle[0]), []).append(triangle)
+        found.setdefault(top(above, triangle[0]), []).append(triangle)
     return list(found.values())
 
 

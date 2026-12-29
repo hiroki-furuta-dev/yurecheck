@@ -4,24 +4,47 @@ import igl
 import numpy as np
 from numpy.typing import NDArray
 
-from yurecheck.ext.arrays import Floats, Values, floats
+from yurecheck.ext.arrays import Floats, Values
 
 Marks = NDArray[np.bool_]
+Corners = NDArray[np.int64]
 INSIDE = 0.5
+
+
+def reach(points: Floats, vertices: Floats, faces: Corners) -> Floats:
+    squared: object = igl.point_mesh_squared_distance(points, vertices, faces)[0]
+    return np.sqrt(np.asarray(squared, dtype=np.float64))
+
+
+def within(points: Floats, vertices: Floats, faces: Corners) -> Marks:
+    turns: object = igl.fast_winding_number(vertices, faces, points)
+    return np.asarray(turns, dtype=np.float64) > INSIDE
 
 
 def depths(points: Values, vertices: Values, triangles: Values) -> Floats:
     asked, corners = points.astype(np.float64), vertices.astype(np.float64)
     faces = triangles.astype(np.int64)
-    squared: object = igl.point_mesh_squared_distance(asked, corners, faces)[0]
-    turns: object = igl.fast_winding_number(corners, faces, asked)
-    reach = np.sqrt(np.asarray(squared, dtype=np.float64))
-    return np.where(np.asarray(turns, dtype=np.float64) > INSIDE, reach, -reach)
+    far = reach(asked, corners, faces)
+    return np.where(within(asked, corners, faces), far, -far)
+
+
+def boxed(columns: Floats, vertices: Floats, faces: Corners) -> Corners:
+    walls = vertices[faces.ravel()]
+    lows, highs = walls.min(axis=0, keepdims=True).T, walls.max(axis=0, keepdims=True).T
+    return np.flatnonzero(np.all((columns >= lows) & (columns <= highs), axis=0))
 
 
 def innermost(points: Values, vertices: Values, parts: Sequence[Values]) -> Floats:
-    found = [depths(points, vertices, part) for part in parts]
-    return floats(np.max(np.stack(found), axis=0))
+    asked, corners = points.astype(np.float64), vertices.astype(np.float64)
+    shells = [part.astype(np.int64) for part in parts]
+    columns = np.ascontiguousarray(asked.T)
+    found = -reach(asked, corners, np.concatenate(shells))
+    for faces in shells:
+        near = boxed(columns, corners, faces)
+        inner = near[within(asked[near], corners, faces)] if len(near) else near
+        if len(inner):
+            found[inner] = np.maximum(found[inner], reach(asked[inner], corners, faces))
+    return found
 
 
 def touched(vertices: Values, triangles: Values, around: Values, part: Values) -> Marks:

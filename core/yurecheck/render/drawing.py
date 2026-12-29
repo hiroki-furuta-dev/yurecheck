@@ -25,6 +25,12 @@ class Part:
 
 
 @dataclass(frozen=True)
+class Model:
+    corners: Values
+    colors: Values
+
+
+@dataclass(frozen=True)
 class Camera:
     toward: Vector
     center: Vector
@@ -59,16 +65,24 @@ def framed(body: Values, margin_m: float, toward: Vector, width: int, height: in
     return Camera(toward, (center[0], center[1], center[2]), max(tall, wide * height / width), width, height)
 
 
-def draw(vertices: Values, parts: Sequence[Part], camera: Camera) -> Image:
-    if arrays.nonfinite(vertices):
-        raise Rejected("描く頂点に有限でない値がある。直し方: 層①の非有限で先に不合格にし、動画は描かない")
+def gathered(parts: Sequence[Part]) -> Model:
     corners = [[float(corner) for corner in triangle] for part in parts for triangle in part.triangles]
     colors = [list(part.color) for part in parts for _ in part.triangles]
-    triangles, width, height = arrays.of(corners, "<f8"), camera.width * FINE, camera.height * FINE
+    return Model(arrays.of(corners, "<i8"), arrays.of(colors, "<f8"))
+
+
+def draw(vertices: Values, parts: Sequence[Part], camera: Camera) -> Image:
+    return drawn(vertices, gathered(parts), camera)
+
+
+def drawn(vertices: Values, model: Model, camera: Camera) -> Image:
+    if arrays.nonfinite(vertices):
+        raise Rejected("描く頂点に有限でない値がある。直し方: 層①の非有限で先に不合格にし、動画は描かない")
+    width, height = camera.width * FINE, camera.height * FINE
     placed = pixels.turned(vertices, axes(camera.toward), arrays.of(list(camera.center), "<f8"))
-    seen = pixels.painted(pixels.spread(placed, height / camera.tall_m, width, height), triangles, width, height)
-    facing = pixels.normals(placed, triangles)
-    lit = pixels.lit(seen, triangles, facing, arrays.of(colors, "<f8"), arrays.of(list(LIGHT), "<f8"), DARK)
+    seen = pixels.painted(pixels.spread(placed, height / camera.tall_m, width, height), model.corners, width, height)
+    facing = pixels.normals(placed, model.corners)
+    lit = pixels.lit(seen, model.corners, facing, model.colors, arrays.of(list(LIGHT), "<f8"), DARK)
     return Image(camera.width, camera.height, pixels.packed(seen, lit, EMPTY, width, height, FINE))
 
 
@@ -85,3 +99,7 @@ def beside(images: Sequence[Image]) -> Image:
 
 def views(body: Values, margin_m: float, width: int, height: int) -> tuple[Camera, ...]:
     return tuple(framed(body, margin_m, toward, width, height) for toward in (FRONT, LEFT, BACK))
+
+
+def sheet(vertices: Values, model: Model, cameras: Sequence[Camera]) -> Image:
+    return beside([drawn(vertices, model, camera) for camera in cameras])
