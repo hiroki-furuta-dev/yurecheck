@@ -71,3 +71,11 @@ def test_float32の単位四元数どうしの角度は丸めで膨らまない_
     apart, frame = arrays.twist_deg(arrays.of([[tilted]], "<f4"), arrays.of([[[-part for part in tilted]]], "<f4"))
     assert apart == 0.0
     assert frame == 0
+
+
+@pytest.mark.parametrize(
+    ("share", "wanted"), [(0.0, 1.0), (0.25, 1.0), (0.26, 2.0), (0.5, 2.0), (0.51, 3.0), (1.0, 3.0)]
+)
+def test_重みつきの分位は重みの合計がその割合に初めて届く値_点の数では数えない(share: float, wanted: float) -> None:
+    values, weights = arrays.of([3.0, 1.0, 2.0], "<f8"), arrays.of([2.0, 1.0, 1.0], "<f8")
+    assert arrays.quantile(values, weights, share) == wanted

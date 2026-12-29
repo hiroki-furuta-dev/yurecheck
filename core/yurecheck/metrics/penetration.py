@@ -24,14 +24,14 @@ class Dent:
     place: Vector | None = None
 
 
-def checked(name: str, frames: Values, rest: Sequence[Vector]) -> None:
+def checked(name: str, frames: Values, rest: Sequence[Vector], measure: str = "貫通") -> None:
     if arrays.shape(frames)[1:] != (len(rest), 3):
         raise Rejected(
             f"{name}の頂点の形が {arrays.shape(frames)} で、素材の {len(rest)} 頂点と違う。"
             "直し方: 素材と同じ頂点を同じ順で渡す"
         )
     if arrays.nonfinite(frames):
-        raise Rejected(f"{name}の頂点に有限でない値がある。直し方: 層①の非有限で先に不合格にし、貫通は測らない")
+        raise Rejected(f"{name}の頂点に有限でない値がある。直し方: 層①の非有限で先に不合格にし、{measure}は測らない")
 
 
 def corners(triangles: Sequence[Triangle]) -> list[list[float]]:
@@ -42,12 +42,16 @@ def points(rest: Sequence[Vector]) -> Values:
     return arrays.of([list(point) for point in rest], "<f8")
 
 
+def parts(body: Surface) -> list[Values]:
+    return [arrays.of(corners(found.triangles), "<f8") for found in shell.shells(body.rest, body.triangles)]
+
+
 def dent(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing: float, slack: float) -> Dent:
     checked("体", bodies, body.rest)
     checked("揺れの面", cloths, cloth.rest)
     if arrays.shape(bodies)[0] != arrays.shape(cloths)[0]:
         raise Rejected("体と揺れの面の刻みの数が違う。直し方: 同じ実行の、同じ刻みの頂点を渡す")
-    parts = [arrays.of(corners(found.triangles), "<f8") for found in shell.shells(body.rest, body.triangles)]
+    closed = parts(body)
     found = shell.samples(cloth.rest, cloth.triangles, spacing)
     owners = arrays.of([float(owner) for owner in found.owners], "<f8")
     places, shares = arrays.of(corners(found.corners), "<f8"), arrays.of([list(row) for row in found.shares], "<f8")
@@ -56,7 +60,7 @@ def dent(body: Surface, cloth: Surface, bodies: Values, cloths: Values, spacing:
     def depth(around: Values, over: Values) -> Floats:
         asked = solids.blended(over, places, shares)
         deepest = arrays.floats(arrays.of([0.0] * len(found.areas), "<f8"))
-        for part in parts:
+        for part in closed:
             reached = solids.touched(over, faces, around, part)
             deepest = solids.deepest(asked, owners, reached, around, part, deepest)
         return deepest

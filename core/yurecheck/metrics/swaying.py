@@ -8,6 +8,7 @@ from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Floats, Values
 from yurecheck.metrics import breaking
 from yurecheck.metrics.breaking import Part
+from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Trace
 
 
@@ -26,6 +27,15 @@ def spans(trace: Trace) -> list[tuple[int, int]]:
         if index > 0 and (row.get("reset") is True or row.get("teleport") is True)
     ]
     return list(itertools.pairwise([0, *cuts, trace.manifest.frames]))
+
+
+def sizes(trace: Trace, bones: Skeleton, part: Part) -> tuple[float, ...]:
+    moved = breaking.swing(trace, bones, part)
+    if arrays.nonfinite(moved):
+        raise Rejected(
+            f"{part.name} の揺れに有限でない値がある。直し方: 層①の非有限で先に不合格にし、揺れの時間は測らない"
+        )
+    return arrays.highest(arrays.lengths(moved))
 
 
 def pooled(pieces: Sequence[Values], measure: Callable[[Values], Floats]) -> float:
