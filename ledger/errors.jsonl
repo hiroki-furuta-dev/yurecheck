@@ -10,3 +10,4 @@
 {"date": "2026-12-29", "kind": "evaluation-set-mixed", "what": "人どうしの一致を出す組に、多数決の決まらない動画を合わせる組か報告する組かで分けずに全部入れ、合わせる組の票が報告の値に混じる式を書いた(テストの前に読み直して直した)", "check": null}
 {"date": "2026-12-29", "kind": "cull-bound-ignores-inside", "what": "依頼文の足切りの式は、AABB の中の点でも d_box=0 を上限にし、殻の中にいて深さが正になる点まで飛ばしてしまうので、そのままでは使えなかった", "check": null}
 {"date": "2026-12-29", "kind": "random-scene-premise-unmeasured", "what": "殻の分け方と最も深い値の新しい試験で、乱数の場面に複数の殻や殻の中の点が十分入ると見込んだが、種によっては前提の数に届かなかった", "check": null}
+{"date": "2026-12-29", "kind": "crossover-without-swap", "what": "NSGA-II の交叉で変数ごとの親の入れ替えを書き忘れ、子が片親のほぼ複製になり、予算100〜200で乱択に負けた", "check": null}
