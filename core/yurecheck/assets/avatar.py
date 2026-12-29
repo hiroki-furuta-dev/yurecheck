@@ -3,9 +3,10 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from yurecheck.assets import gltf
+from yurecheck.assets import gltf, tie
 from yurecheck.assets.gltf import File
 from yurecheck.assets.skeleton import Affine
+from yurecheck.assets.tie import Tie
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
@@ -27,6 +28,7 @@ class Node:
     name: str
     parent: int
     rest: Rigid
+    tie: Tie | None = None
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,7 @@ def nodes(file: File) -> tuple[Node, ...]:
         name, parent = title(found, f"node{index}"), parents.get(index, -1)
         if parent >= index:
             raise Rejected(f"節 {name} の親が、自分より後に並んでいる。直し方: 親を子より前に並べて書き出す")
-        kept.append(Node(name, parent, rest(found, name)))
+        kept.append(Node(name, parent, rest(found, name), tie.read(found, len(listed))))
     return tuple(kept)
 
 
@@ -207,6 +209,15 @@ def load(data: bytes) -> Avatar:
         return Avatar(given, strands, worn(file, len(given)))
     except jsonvalue.MalformedJson as error:
         raise Rejected(f"VRM の中身を読めない: {error}") from error
+
+
+def settled(found: Avatar, locals_: Sequence[Rigid]) -> tuple[Rigid, ...]:
+    return tie.settled(
+        [node.parent for node in found.nodes],
+        [node.rest for node in found.nodes],
+        [node.tie for node in found.nodes],
+        locals_,
+    )
 
 
 def world(found: Avatar, locals_: Sequence[Rigid]) -> tuple[Rigid, ...]:
