@@ -1,3 +1,4 @@
 {"date": "2026-12-29", "kind": "wrong-test-expectation", "what": "評価殻の試験で、つながらない三角形の数を面の対の数 6 と見込んだが、正しくは三角形ごとの 12 だった", "check": null}
 {"date": "2026-12-29", "kind": "sample-node-assumed", "what": "サンプル VRM の確認の台本で、節の名前と軸を確かめず、メッシュの節 head を頭の骨とみなし、局所の Y を縦の軸とみなして、首を振ったつもりの値を測った", "check": null}
 {"date": "2026-12-29", "kind": "formatter-bypassed", "what": "mad format を使わず ruff format を直接呼び、リポジトリの幅と違う書式に直した", "check": null}
+{"date": "2026-12-29", "kind": "subprocess-tests-installed-code", "what": "評価サーバを子プロセスで起動する試験が、検査の写しでなくインストールずみの元のコードを読み、コードを変えても落ちなかった", "check": null}

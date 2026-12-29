@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>揺れの評価</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --line: #555; --mark: #f5c451; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 1rem; max-width: 1400px; background: #1b1b1d; color: #eee; font: 16px/1.6 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+progress { width: 100%; }
+#videos { display: flex; gap: 1rem; }
+figure { flex: 1; min-width: 0; margin: 0; text-align: center; }
+video { width: 100%; max-height: 56vh; background: #000; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .6rem 0; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; margin: .6rem 0; }
+button, label.pick { padding: .4rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: #2b2b2f; color: inherit; font: inherit; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+label.pick:has(input:checked) { border-color: var(--mark); background: #4a3d1a; }
+label.pick:focus-within, button:focus-visible { outline: 2px solid var(--mark); }
+#send { border-color: var(--mark); font-weight: bold; }
+#seek { flex: 1; min-width: 10rem; }
+#moment { width: 6rem; font: inherit; }
+kbd { opacity: .65; font-size: .8em; }
+#told { min-height: 1.6em; color: var(--mark); }
+</style>
+</head>
+<body>
+<progress id="progress" max="1" value="0" aria-label="進み具合"></progress>
+<div id="count"></div>
+<main id="work" hidden>
+  <h1 id="question"></h1>
+  <p id="guide"></p>
+  <div id="videos"></div>
+  <div class="row">
+    <button type="button" id="replay">最初から再生 <kbd>R</kbd></button>
+    <button type="button" id="toggle">再生・一時停止 <kbd>Space</kbd></button>
+    <span id="alone" class="row" hidden>
+      <button type="button" data-alone="0">左だけ再生 <kbd>[</kbd></button>
+      <button type="button" data-alone="1">右だけ再生 <kbd>]</kbd></button>
+    </span>
+    <span id="tools" class="row">
+      <button type="button" id="slow" aria-pressed="false">スロー 1/4 <kbd>S</kbd></button>
+      <button type="button" id="back">1コマ戻す <kbd>,</kbd></button>
+      <button type="button" id="forward">1コマ送る <kbd>.</kbd></button>
+    </span>
+    <input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="再生の位置">
+    <output id="clock">0.00 秒</output>
+  </div>
+  <form id="form">
+    <fieldset><legend id="scale"></legend><div class="row" id="grades"></div></fieldset>
+    <div id="details">
+      <fieldset><legend>気になった不良(いくつでも)</legend><div class="row" id="defects"></div></fieldset>
+      <fieldset><legend>不良の重さ(任意)</legend><div class="row" id="severity"></div></fieldset>
+      <div class="row">
+        <label for="moment">不良が見えた時刻(任意・秒)</label>
+        <input type="number" id="moment" min="0" max="86400" step="any">
+        <button type="button" id="mark">今の位置を入れる <kbd>M</kbd></button>
+      </div>
+    </div>
+    <div class="row"><button type="submit" id="send">送って次へ <kbd>Enter</kbd></button></div>
+  </form>
+</main>
+<p id="finished" hidden>全部の課題に答えました。ありがとうございました。このページは閉じてかまいません。</p>
+<div id="told" role="alert"></div>
+<script>
+"use strict";
+const el = (id) => document.getElementById(id);
+const UNDECIDED = "null";
+const FRAME_S = 1 / 30;
+const DRIFT_S = 0.05;
+const SCALES = {
+  single: [["1", "とても悪い", "1"], ["2", "悪い", "2"], ["3", "ふつう", "3"], ["4", "良い", "4"], ["5", "とても良い", "5"], [UNDECIDED, "判定不能", "0"]],
+  pair: [["-3", "左がとても良い", "1"], ["-2", "左が良い", "2"], ["-1", "左がやや良い", "3"], ["0", "同じくらい", "4"], ["1", "右がやや良い", "5"], ["2", "右が良い", "6"], ["3", "右がとても良い", "7"], [UNDECIDED, "判定不能", "0"]],
+};
+const DEFECTS = [["penetration", "体や服への突き抜け", "q"], ["flutter", "細かい震え", "w"], ["stiff", "硬い・揺れない", "e"], ["excessive", "揺れすぎ", "t"], ["floating", "浮いている", "y"], ["broken", "形の崩れ", "u"], ["other", "そのほか", "i"]];
+const SEVERITIES = [["1", "軽い", "z"], ["2", "中くらい", "x"], ["3", "重い", "c"]];
+let task = null;
+let films = [];
+let plays = [];
+let seen = [];
+let watched = 0;
+let together = true;
+let last = performance.now();
+let sending = false;
+
+function picks(home, name, type, options) {
+  home.replaceChildren(...options.map(([value, text, key]) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const hint = document.createElement("kbd");
+    label.className = "pick";
+    Object.assign(input, { type, name, value });
+    input.dataset.key = key;
+    hint.textContent = key.toUpperCase();
+    label.append(input, ` ${text} `, hint);
+    return label;
+  }));
+}
+
+const picked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+const running = (film) => !film.paused && !film.ended && film.readyState > 2;
+const tell = (text) => { el("told").textContent = text; };
+const active = () => films.find(running) ?? films.reduce((one, other) => (other.duration > one.duration ? other : one));
+
+function refresh() {
+  const grade = picked("grade")[0];
+  el("send").disabled = sending || grade === undefined || (grade !== UNDECIDED && plays.some((count) => count === 0));
+  const unlocked = seen.every(Boolean);
+  for (const id of ["slow", "back", "forward", "seek"]) el(id).disabled = !unlocked;
+  el("guide").textContent = unlocked
+    ? "もう一度見ても、スローやコマ送りで確かめてもかまいません。"
+    : "まず通常の速さで最後まで見てください。スロー・コマ送りは、その後に使えます。";
+}
+
+async function run(chosen, restart) {
+  try {
+    for (const film of films) if (!chosen.includes(film)) film.pause();
+    together = chosen.length > 1;
+    for (const film of chosen) {
+      if (restart || film.ended) film.currentTime = 0;
+    }
+    const starting = chosen.filter((film) => film.currentTime < 0.05);
+    await Promise.all(chosen.map((film) => film.play()));
+    for (const film of starting) plays[films.indexOf(film)] += 1;
+    tell("");
+    refresh();
+  } catch (error) {
+    if (error.name !== "AbortError") tell("動画を再生できません。再生できないままなら、判定不能で送ってください。");
+  }
+}
+
+function toggle() {
+  if (films.some(running)) films.forEach((film) => film.pause());
+  else {
+    const rest = films.filter((film) => !film.ended);
+    run(rest.length && together ? rest : films, false);
+  }
+}
+
+function move(seconds) {
+  films.forEach((film) => {
+    film.pause();
+    film.currentTime = Math.min(Math.max(seconds, 0), film.duration || 0);
+  });
+}
+
+function slow(on) {
+  el("slow").setAttribute("aria-pressed", String(on));
+  el("slow").style.borderColor = on ? "var(--mark)" : "";
+  films.forEach((film) => { film.playbackRate = on ? 0.25 : 1; });
+}
+
+function film(source, index, count) {
+  const figure = document.createElement("figure");
+  const video = document.createElement("video");
+  Object.assign(video, { src: source, muted: true, playsInline: true, preload: "auto" });
+  video.addEventListener("ended", () => { seen[index] = true; refresh(); });
+  video.addEventListener("error", () => tell("動画を読めません。判定不能で送ってください。"));
+  if (count > 1) {
+    const caption = document.createElement("figcaption");
+    caption.textContent = index === 0 ? "左" : "右";
+    figure.append(caption);
+  }
+  figure.append(video);
+  el("videos").append(figure);
+  return video;
+}
+
+function show(found) {
+  el("progress").max = found.total;
+  el("progress").value = found.answered;
+  el("count").textContent = `${found.answered} / ${found.total} 件に回答ずみ`;
+  el("work").hidden = found.done;
+  el("finished").hidden = !found.done;
+  films.forEach((old) => { old.pause(); old.removeAttribute("src"); old.load(); });
+  el("videos").replaceChildren();
+  task = found.done ? null : found;
+  const sources = found.done ? [] : found.videos;
+  plays = sources.map(() => 0);
+  seen = sources.map(() => false);
+  watched = 0;
+  together = true;
+  films = sources.map((source, index) => film(source, index, sources.length));
+  if (found.done) return;
+  const pair = found.kind === "pair";
+  el("question").textContent = pair ? "左右どちらの揺れが良いですか" : "この揺れは、どのくらい良いですか";
+  el("scale").textContent = pair ? "左右の比較" : "良さ";
+  el("details").hidden = pair;
+  el("alone").hidden = !pair;
+  el("form").reset();
+  picks(el("grades"), "grade", "radio", SCALES[found.kind]);
+  picks(el("defects"), "defects", "checkbox", DEFECTS);
+  picks(el("severity"), "severity", "checkbox", SEVERITIES);
+  slow(false);
+  refresh();
+  window.scrollTo(0, 0);
+}
+
+async function load() {
+  try {
+    const answer = await fetch("/api/next");
+    const body = await answer.json();
+    if (answer.ok) show(body);
+    else tell(body.error);
+  } catch {
+    tell("サーバにつながりません。サーバを起動し直してから、このページを読み直してください。");
+  }
+}
+
+function filled() {
+  const grade = picked("grade")[0];
+  const value = grade === UNDECIDED ? null : Number(grade);
+  const common = { number: task.number, plays: Math.max(...plays), watch_s: Math.round(watched * 1000) / 1000 };
+  if (task.kind === "pair") return { ...common, choice: value };
+  const severity = picked("severity")[0];
+  const moment = el("moment").value;
+  return {
+    ...common,
+    score: value,
+    defects: picked("defects"),
+    severity: severity === undefined ? null : Number(severity),
+    moment_s: moment === "" ? null : Number(moment),
+  };
+}
+
+async function send() {
+  refresh();
+  if (el("send").disabled) {
+    tell(picked("grade").length ? "動画を再生してから送ってください。" : "評価を選んでから送ってください。");
+    return;
+  }
+  sending = true;
+  refresh();
+  tell("");
+  try {
+    const answer = await fetch("/api/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(filled()),
+    });
+    const body = await answer.json();
+    if (answer.ok) show(body);
+    else if (answer.status === 409) await load();
+    else tell(body.error);
+  } catch {
+    tell("送れませんでした。サーバが動いているか確かめて、もう一度送ってください。");
+  } finally {
+    sending = false;
+    refresh();
+  }
+}
+
+el("form").addEventListener("submit", (event) => { event.preventDefault(); send(); });
+el("form").addEventListener("change", (event) => {
+  if (event.target.name === "severity" && event.target.checked) {
+    for (const input of document.querySelectorAll('input[name="severity"]')) input.checked = input === event.target;
+  }
+  refresh();
+});
+el("replay").addEventListener("click", () => run(films, true));
+el("toggle").addEventListener("click", toggle);
+el("slow").addEventListener("click", () => slow(el("slow").getAttribute("aria-pressed") !== "true"));
+el("back").addEventListener("click", () => move(active().currentTime - FRAME_S));
+el("forward").addEventListener("click", () => move(active().currentTime + FRAME_S));
+el("seek").addEventListener("input", () => move(Number(el("seek").value) * active().duration));
+el("mark").addEventListener("click", () => { el("moment").value = active().currentTime.toFixed(2); });
+for (const button of document.querySelectorAll("[data-alone]")) {
+  button.addEventListener("click", () => run([films[Number(button.dataset.alone)]], true));
+}
+document.addEventListener("click", (event) => {
+  if (event.detail > 0 && event.target.closest("button, label.pick, #seek")) document.activeElement.blur();
+});
+
+const BUTTONS = { " ": "toggle", r: "replay", s: "slow", ",": "back", ".": "forward", m: "mark" };
+document.addEventListener("keydown", (event) => {
+  if (!task || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  const key = event.key.toLowerCase();
+  const focused = document.activeElement;
+  if (focused.id === "moment" || focused.id === "seek") return;
+  if (focused !== document.body && (key === " " || (key === "enter" && focused.tagName === "BUTTON"))) return;
+  const input = document.querySelector(`fieldset input[data-key="${CSS.escape(key)}"]`);
+  const button = "[]".includes(key)
+    ? document.querySelector(`[data-alone="${"[]".indexOf(key)}"]`)
+    : el(BUTTONS[key] ?? "");
+  if (key === "enter") send();
+  else if (input && input.offsetParent) input.click();
+  else if (button && button.offsetParent) button.click();
+  else return;
+  event.preventDefault();
+});
+
+setInterval(() => {
+  const now = performance.now();
+  const passed = (now - last) / 1000;
+  last = now;
+  if (!films.length) return;
+  if (films.some(running)) watched += passed;
+  if (together && films.length > 1 && films.every(running) && Math.abs(films[0].currentTime - films[1].currentTime) > DRIFT_S) {
+    films[1].currentTime = films[0].currentTime;
+  }
+  const shown = active();
+  if (shown.duration) el("seek").value = shown.currentTime / shown.duration;
+  el("clock").textContent = `${shown.currentTime.toFixed(2)} 秒`;
+}, 100);
+load();
+</script>
+</body>
+</html>
