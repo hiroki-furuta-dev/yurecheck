@@ -128,10 +128,15 @@ def case(name: str, tool: Tool, spring: Spring, ticks: Sequence[Tick], fps: int 
     return packed(name, tool, spring, ticks, fps, repeat, asset, ())
 
 
-def deforming() -> Case:
+def deforming(tool: Tool = Tool.UNIVRM) -> Case:
     ticks = [Tick(bending(frame), check=frame % CHECK_EVERY == 0) for frame in range(FRAMES)]
     asset = dress.glb(SWAYING.stiffness, SWAYING.gravity_power, SWAYING.drag_force)
-    return packed("univrm-deform", Tool.UNIVRM, SWAYING, ticks, FPS, 0, asset, MESHES)
+    return packed(f"{tool}-deform", tool, SWAYING, ticks, FPS, 0, asset, MESHES)
+
+
+def run_id(found: Job) -> str:
+    kept = {name: members for name, members in found.sections.items() if name not in ("run", "repeat")}
+    return hashlib.sha256(job.text(replace(found, sections=kept)).encode("utf-8")).hexdigest()
 
 
 def packed(
@@ -149,9 +154,8 @@ def packed(
     bones = tuple(JobBone(bone.name, bone.parent) for bone in humanoid.BONES)
     joints = chain(spring) if tool is Tool.REFERENCE else ()
     whole = Job(sections, f"{digest}.vrm", digest, tool, 1, fps, bones, joints, ticks, meshes)
-    fixed = replace(whole, sections={key: value for key, value in sections.items() if key not in ("run", "repeat")})
     sections["run"] = {
-        "run_id": hashlib.sha256(job.text(fixed).encode("utf-8")).hexdigest(),
+        "run_id": run_id(whole),
         "attempt_id": f"{repeat + 1:04d}",
         "kind": "trace",
     }

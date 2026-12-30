@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Values
@@ -10,8 +10,7 @@ P11_LINE = "P11.bone_abs"
 REPEATS = 3
 OUTPUTS = ("bones/final", "bones/pos", "bones/rot")
 SHOWN = 12
-CLEAR_M = 1e-5
-CLEAR_RAD = 1e-5
+CLEAR: Mapping[str, float] = {"並進": 1e-5, "回転": 1e-5}
 
 
 def unobserved(name: str, traces: Sequence[Trace], needed: Sequence[str]) -> Judgment | None:
@@ -95,16 +94,31 @@ def response(primary_steps: Sequence[float], final_steps: Sequence[float], struc
     return next((frame for frame in range(struck, len(final_steps)) if final_steps[frame] > half), None)
 
 
+def motions(affines: Values) -> dict[str, tuple[float, ...]]:
+    return {"並進": arrays.slides_m(affines), "回転": arrays.turns_rad(affines)}
+
+
 def reactions(primary: Values, final: Values, struck: int) -> dict[str, int | None]:
-    channels = (
-        ("並進", arrays.slides_m(primary), arrays.slides_m(final), CLEAR_M),
-        ("回転", arrays.turns_rad(primary), arrays.turns_rad(final), CLEAR_RAD),
-    )
+    shown = motions(final)
     return {
-        name: response(given, shown, struck)
-        for name, given, shown, floor in channels
-        if given[struck] > floor and response(given, given, struck) is not None
+        name: response(given, shown[name], struck)
+        for name, given in motions(primary).items()
+        if given[struck] > CLEAR[name] and response(given, given, struck) is not None
     }
+
+
+def parted(name: str, seen: Mapping[str, int | None], struck: int) -> Judgment | None:
+    if len(set(seen.values())) <= 1:
+        return None
+    shown = "、".join(
+        f"{channel}は{'反応なし' if frame is None else f' {frame - struck} 刻み後'}" for channel, frame in seen.items()
+    )
+    return Judgment(
+        name,
+        Outcome.NOT_OBSERVED,
+        f"並進と回転で反応の刻みが違い、遅れが1つに決まらない({shown})。"
+        "直し方: 並進か回転の片方だけの衝撃で測り直し、受け口が両方を同じ刻みで書き戻しているかを確かめる",
+    )
 
 
 def delay(trace: Trace) -> Judgment:
@@ -121,16 +135,9 @@ def delay(trace: Trace) -> Judgment:
             "直し方: 2 番目以降の刻みの1つだけで、根を瞬間移動する",
         )
     seen = reactions(trace.arrays["bones/primary"], trace.arrays["bones/final"], struck[0])
-    if len(set(seen.values())) > 1:
-        shown = "、".join(
-            f"{name}は{'反応なし' if frame is None else f' {frame - struck[0]} 刻み後'}" for name, frame in seen.items()
-        )
-        return Judgment(
-            name,
-            Outcome.NOT_OBSERVED,
-            f"並進と回転で反応の刻みが違い、遅れが1つに決まらない({shown})。"
-            "直し方: 並進か回転の片方だけの衝撃で測り直し、受け口が両方を同じ刻みで書き戻しているかを確かめる",
-        )
+    split = parted(name, seen, struck[0])
+    if split is not None:
+        return split
     found = next(iter(seen.values()), None)
     if found is None:
         return Judgment(

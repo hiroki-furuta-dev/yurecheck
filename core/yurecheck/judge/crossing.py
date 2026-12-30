@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from yurecheck.ext import arrays
 from yurecheck.judge import promises
 from yurecheck.judge.thresholds import Thresholds
@@ -8,6 +10,25 @@ E0_POSITION = "E0.position_m"
 E0_ROTATION = "E0.rotation_deg"
 E1_POSITION = "E1.position_m"
 E1_ROTATION = "E1.rotation_deg"
+E1_NAME = "E1 参照の一致"
+
+
+@dataclass(frozen=True)
+class Gaps:
+    position: tuple[float, int]
+    rotation: tuple[float, int]
+
+
+def input_gaps(first: Trace, second: Trace) -> Gaps:
+    one, other = first.arrays["bones/primary"], second.arrays["bones/primary"]
+    return Gaps(arrays.gap(arrays.translations(one), arrays.translations(other)), arrays.turn_deg(one, other))
+
+
+def output_gaps(first: Trace, second: Trace) -> Gaps:
+    return Gaps(
+        arrays.gap(first.arrays["bones/pos"], second.arrays["bones/pos"]),
+        arrays.twist_deg(first.arrays["bones/rot"], second.arrays["bones/rot"]),
+    )
 
 
 def mismatch(first: Trace, second: Trace) -> str | None:
@@ -37,15 +58,12 @@ def input_agreement(first: Trace, second: Trace, lines: Thresholds) -> Judgment:
     reason = mismatch(first, second)
     if reason is not None:
         return Judgment(name, Outcome.NOT_OBSERVED, f"{reason}。直し方: 同じ素材・同じ刻みの対を渡す")
-    one = first.arrays["bones/primary"]
-    other = second.arrays["bones/primary"]
+    gaps = input_gaps(first, second)
     problems = [
         found
         for found in (
-            over(
-                "位置", arrays.gap(arrays.translations(one), arrays.translations(other)), lines.value(E0_POSITION), "m"
-            ),
-            over("向き", arrays.turn_deg(one, other), lines.value(E0_ROTATION), "deg"),
+            over("位置", gaps.position, lines.value(E0_POSITION), "m"),
+            over("向き", gaps.rotation, lines.value(E0_ROTATION), "deg"),
         )
         if found is not None
     ]
@@ -59,7 +77,7 @@ def input_agreement(first: Trace, second: Trace, lines: Thresholds) -> Judgment:
 
 
 def reference_agreement(first: Trace, second: Trace, lines: Thresholds) -> Judgment:
-    name = "E1 参照の一致"
+    name = E1_NAME
     one = first.manifest.reference_library_sha256
     other = second.manifest.reference_library_sha256
     if one is None or one != other:
@@ -75,18 +93,12 @@ def reference_agreement(first: Trace, second: Trace, lines: Thresholds) -> Judgm
     reason = mismatch(first, second)
     if reason is not None:
         return Judgment(name, Outcome.NOT_OBSERVED, f"{reason}。直し方: 同じ素材・同じ刻みの対を渡す")
+    gaps = output_gaps(first, second)
     problems = [
         found
         for found in (
-            over(
-                "位置", arrays.gap(first.arrays["bones/pos"], second.arrays["bones/pos"]), lines.value(E1_POSITION), "m"
-            ),
-            over(
-                "向き",
-                arrays.twist_deg(first.arrays["bones/rot"], second.arrays["bones/rot"]),
-                lines.value(E1_ROTATION),
-                "deg",
-            ),
+            over("位置", gaps.position, lines.value(E1_POSITION), "m"),
+            over("向き", gaps.rotation, lines.value(E1_ROTATION), "deg"),
         )
         if found is not None
     ]

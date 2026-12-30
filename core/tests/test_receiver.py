@@ -1,14 +1,17 @@
+import math
+import tarfile
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 from yurecheck.assets import skeleton
-from yurecheck.ext import arrays
+from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import receiver, thresholds
-from yurecheck.synthetic import chain, scene
+from yurecheck.synthetic import chain, humanoid, scene
 from yurecheck.trace import store, summary
 from yurecheck.trace.store import Recording, Trace
 from yurecheck.trace.verdict import Judgment, Outcome
@@ -199,3 +202,65 @@ def test_骨の道筋は刻みごとの3つの数() -> None:
     assert arrays.same_bits(arrays.rows(points, 1, 1), points[1:])
     assert not arrays.same_bits(points, points.astype("<f8"))
     assert skeleton.rest_positions(chain.SKELETON)[HANGING[1]][1] == pytest.approx(0.7)
+
+
+@pytest.fixture(scope="module")
+def recorded(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("unity-third")
+    archive = Path(__file__).resolve().parents[2] / "runs" / "unity" / "results.tar.xz"
+    with tarfile.open(archive) as packed:
+        wanted = [found for found in packed.getmembers() if "/run/results/" in found.name]
+        packed.extractall(directory, wanted, filter="data")
+    return directory / "unity-third" / "run" / "results"
+
+
+def reacting(directory: Path, slide: tuple[float, int], turn: tuple[float, int], declared: int) -> Judgment:
+    base = scene.recording("unity", 12, 60, teleport_tick=4)
+    final = np.tile(np.eye(3, 4), (12, len(chain.PARENTS), 1, 1))
+    final[slide[1] :, HANGING[1], 0, 3] = slide[0]
+    skew = np.array([[0.0, -1.0, 1.0], [1.0, 0.0, -1.0], [-1.0, 1.0, 0.0]]) / math.sqrt(3.0)
+    turned = np.eye(3) + math.sin(turn[0]) * skew + (1.0 - math.cos(turn[0])) * (skew @ skew)
+    final[turn[1] :, HANGING[1], :, :3] = turned
+    tool = {**jsonvalue.member(base.header, "tool"), "output_delay_ticks": declared}
+    changed = with_array(replace(base, header={**base.header, "tool": tool}), "bones/final", final)
+    return receiver.reaction(written(directory, changed), HANGING, LINES)
+
+
+def test_回転だけの反応でも鎖の遅れを測り_同梱のUnityの記録の判定は変わらない(tmp_path: Path, recorded: Path) -> None:
+    for index, angle in enumerate((1.5e-5, 1.0)):
+        found = reacting(tmp_path / f"good{index}", (0.0, 4), (angle, 5), 1)
+        assert found == Judgment(
+            "P13 遅れ(揺れの鎖)", Outcome.PASS, "鎖の反応は 1 刻み後に出て、目録の出力の遅れと一致した"
+        )
+        wrong = reacting(tmp_path / f"wrong{index}", (0.0, 4), (angle, 5), 0)
+        assert wrong.outcome is Outcome.FAIL
+        assert wrong.detail.startswith("鎖の反応は 1 刻み後に出たが、目録の output_delay_ticks は 0。")
+    assert "鎖が動かない" in reacting(tmp_path / "small", (0.0, 4), (0.5e-5, 4), 0).detail
+    assert "前から鎖が動いている" in reacting(tmp_path / "early", (0.0, 4), (1.5e-5, 3), 0).detail
+    saved = {
+        path.name: receiver.reaction(store.read(path), humanoid.CHAIN, LINES) for path in sorted(recorded.iterdir())
+    }
+    name = "P13 遅れ(揺れの鎖)"
+    passed = Judgment(name, Outcome.PASS, "鎖の反応は 0 刻み後に出て、目録の出力の遅れと一致した")
+    switched = Judgment(name, Outcome.NOT_APPLICABLE, "道具を切った実行。P13 は道具を入れた実行で判定する")
+    unmarked = Judgment(
+        name,
+        Outcome.NOT_OBSERVED,
+        "瞬間移動の刻みが []。直し方: 3 番目以降の刻みの1つだけで、根を瞬間移動する",
+    )
+    special = {
+        "reference-struck": passed,
+        "univrm-struck": passed,
+        "loaded": switched,
+        "off-sway": switched,
+    }
+    assert len(saved) == 29
+    assert saved == {**dict.fromkeys(saved, unmarked), **special}
+
+
+def test_鎖の並進と回転の反応は同じ刻みのときだけ遅れにし_食い違えば未観測にする(tmp_path: Path) -> None:
+    assert reacting(tmp_path / "both", (0.5, 6), (1.0, 6), 2).outcome is Outcome.PASS
+    assert reacting(tmp_path / "slide", (0.5, 6), (0.0, 4), 2).outcome is Outcome.PASS
+    found = reacting(tmp_path / "parted", (0.5, 6), (1.0, 4), 0)
+    assert found.outcome is Outcome.NOT_OBSERVED
+    assert "(並進は 2 刻み後、回転は 0 刻み後)" in found.detail

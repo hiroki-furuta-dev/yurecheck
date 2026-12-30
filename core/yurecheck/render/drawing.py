@@ -12,6 +12,8 @@ from yurecheck.trace.manifest import Rejected
 FINE = 2
 DARK = 0.5
 EMPTY = 0.93
+CLOSE = 3.0
+LEVEL = 1e-6
 LIGHT = (0.4, 0.6, math.sqrt(0.48))
 BACK: Vector = (-FRONT[0], -FRONT[1], -FRONT[2])
 
@@ -95,6 +97,24 @@ def beside(images: Sequence[Image]) -> Image:
         image.pixels[3 * image.width * row : 3 * image.width * (row + 1)] for row in range(height) for image in images
     )
     return Image(sum(image.width for image in images), height, joined)
+
+
+def middle(points: Values) -> Vector:
+    found = arrays.bounds(points)
+    if found is None:
+        raise Rejected("頂点が無い。直し方: 素材のメッシュを渡す")
+    low, high = found
+    return ((low[0] + high[0]) / 2.0, (low[1] + high[1]) / 2.0, (low[2] + high[2]) / 2.0)
+
+
+def outward(start: Vector, end: Vector) -> Vector:
+    across, along = end[0] - start[0], end[2] - start[2]
+    reach = math.hypot(across, along)
+    return FRONT if reach < LEVEL else (across / reach, 0.0, along / reach)
+
+
+def close(around: Vector, center: Vector, length: float, width: int, height: int) -> Camera:
+    return Camera(outward(around, center), center, CLOSE * length, width, height)
 
 
 def views(body: Values, margin_m: float, width: int, height: int) -> tuple[Camera, ...]:
