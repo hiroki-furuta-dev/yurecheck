@@ -193,4 +193,27 @@ TraceVector read_trace(const std::filesystem::path &path) {
     return found;
 }
 
+JobVector read_job(const std::filesystem::path &path) {
+    Rows rows(path, "job");
+    JobVector found;
+    while (!rows.done()) {
+        const Row row = rows.next();
+        const std::string &word = row.at(0);
+        if (word == "line") {
+            std::string line = row.at(1);
+            for (std::size_t place = 2; place < row.size(); ++place) {
+                line += " " + row.at(place);
+            }
+            found.lines.push_back(line);
+        } else if (word == "received") {
+            found.received.emplace(row.at(1), parsed(rows).members);
+        } else if (word == "expect") {
+            found.expect.emplace(row.at(1), bytes(row.at(2)));
+        } else {
+            throw std::invalid_argument("試験ベクトルに知らない行がある: " + word);
+        }
+    }
+    return found;
+}
+
 }
