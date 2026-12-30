@@ -5,6 +5,7 @@ from yurecheck.ext import jsonvalue, schema
 from yurecheck.trace import manifest
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Trace
+from yurecheck.trace.verdict import Status
 
 RECORD_SCHEMA = manifest.SCHEMAS / "intake-1.0.0" / "remote_record.schema.json"
 SHOWN = 12
@@ -50,6 +51,13 @@ def accept(record: RemoteRecord, traces: Sequence[Trace]) -> tuple[Trace, ...]:
             f"別の機械の検査 {record.name} の結果に、取り込む軌跡が無い。直し方: 軌跡のフォルダを結果と一緒に渡す"
         )
     for trace in traces:
+        if trace.status is not Status.ESTABLISHED:
+            codes = ", ".join(sorted({finding.code for finding in trace.findings}))
+            raise Rejected(
+                f"計測の成立しない軌跡がある: 実行 {trace.manifest.run_id[:SHOWN]} の状態は "
+                f"{trace.status.value}({codes})。取り込まない。"
+                "直し方: 指摘を解消して軌跡を取り直すか、軌跡のフォルダを欠けも書き換えも無い形で渡し直す"
+            )
         built = trace.manifest.receiver_commit
         if built != record.commit:
             raise Rejected(

@@ -10,6 +10,7 @@ from yurecheck.synthetic import scene
 from yurecheck.trace import store
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Trace
+from yurecheck.trace.verdict import Status
 
 BUILT = "ab" * 20
 OTHER = "cd" * 20
@@ -72,6 +73,25 @@ def test_軌跡の無い結果は取り込まない_空の取り込みを成功�
     assert str(refused.value) == (
         "別の機械の検査 engine の結果に、取り込む軌跡が無い。直し方: 軌跡のフォルダを結果と一緒に渡す"
     )
+
+
+def test_計測の成立しない軌跡が1つでもあれば取り込まない_どの実行がなぜかを出し_成立した軌跡だけなら通す(
+    tmp_path: Path,
+) -> None:
+    sound, broken = taken(tmp_path / "sound", 4, BUILT), taken(tmp_path / "broken", 5, BUILT)
+    assert remote.accept(record(), [sound, broken]) == (sound, broken)
+    (tmp_path / "broken" / "bones" / "pos.npy").unlink()
+    (tmp_path / "broken" / "events.jsonl").write_text("{}", encoding="utf-8")
+    lacking = store.read(tmp_path / "broken")
+    assert lacking.status is Status.NOT_ESTABLISHED
+    with pytest.raises(Rejected) as refused:
+        remote.accept(record(), [sound, lacking])
+    assert str(refused.value) == (
+        f"計測の成立しない軌跡がある: 実行 {lacking.manifest.run_id[:12]} の状態は "
+        "計測不成立(array-missing, file-sha256)。取り込まない。"
+        "直し方: 指摘を解消して軌跡を取り直すか、軌跡のフォルダを欠けも書き換えも無い形で渡し直す"
+    )
+    assert remote.accept(record(), [sound]) == (sound,)
 
 
 def test_結果の記録は型のある値として読む() -> None:

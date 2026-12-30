@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from yurecheck.ext import arrays
+from yurecheck.ext.arrays import Values
 from yurecheck.judge.thresholds import Thresholds
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Judgment, Outcome, Status
@@ -9,6 +10,8 @@ P11_LINE = "P11.bone_abs"
 REPEATS = 3
 OUTPUTS = ("bones/final", "bones/pos", "bones/rot")
 SHOWN = 12
+CLEAR_M = 1e-5
+CLEAR_RAD = 1e-5
 
 
 def unobserved(name: str, traces: Sequence[Trace], needed: Sequence[str]) -> Judgment | None:
@@ -92,6 +95,18 @@ def response(primary_steps: Sequence[float], final_steps: Sequence[float], struc
     return next((frame for frame in range(struck, len(final_steps)) if final_steps[frame] > half), None)
 
 
+def reactions(primary: Values, final: Values, struck: int) -> dict[str, int | None]:
+    channels = (
+        ("並進", arrays.slides_m(primary), arrays.slides_m(final), CLEAR_M),
+        ("回転", arrays.turns_rad(primary), arrays.turns_rad(final), CLEAR_RAD),
+    )
+    return {
+        name: response(given, shown, struck)
+        for name, given, shown, floor in channels
+        if given[struck] > floor and response(given, given, struck) is not None
+    }
+
+
 def delay(trace: Trace) -> Judgment:
     name = "P13 遅れ"
     blocked = unobserved(name, [trace], ("bones/primary", "bones/final"))
@@ -105,7 +120,18 @@ def delay(trace: Trace) -> Judgment:
             f"teleport の刻みが {len(struck)} 個、または最初の刻みにある。"
             "直し方: 2 番目以降の刻みの1つだけで、根を瞬間移動する",
         )
-    found = response(arrays.steps(trace.arrays["bones/primary"]), arrays.steps(trace.arrays["bones/final"]), struck[0])
+    seen = reactions(trace.arrays["bones/primary"], trace.arrays["bones/final"], struck[0])
+    if len(set(seen.values())) > 1:
+        shown = "、".join(
+            f"{name}は{'反応なし' if frame is None else f' {frame - struck[0]} 刻み後'}" for name, frame in seen.items()
+        )
+        return Judgment(
+            name,
+            Outcome.NOT_OBSERVED,
+            f"並進と回転で反応の刻みが違い、遅れが1つに決まらない({shown})。"
+            "直し方: 並進か回転の片方だけの衝撃で測り直し、受け口が両方を同じ刻みで書き戻しているかを確かめる",
+        )
+    found = next(iter(seen.values()), None)
     if found is None:
         return Judgment(
             name,

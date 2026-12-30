@@ -122,15 +122,27 @@ def steps(values: Values) -> tuple[float, ...]:
     return (0.0, *numbers(np.abs(flat[1:] - flat[:-1]).max(axis=1)))
 
 
+def slides_m(affines: Values) -> tuple[float, ...]:
+    places = floats(translations(affines)).reshape(*shape(affines)[:2], 3)
+    return (0.0, *highest(lengths(places[1:] - places[:-1])))
+
+
+def turns_rad(affines: Values) -> tuple[float, ...]:
+    return (0.0, *highest(turned(affines[1:], affines[:-1])))
+
+
 def translations(affines: Values) -> Values:
     return np.take(affines, [3], axis=-1)
 
 
-def turn_deg(first: Values, second: Values) -> tuple[float, int]:
+def turned(first: Values, second: Values) -> Floats:
     apart = np.take(first.astype(np.float64) - second.astype(np.float64), [0, 1, 2], axis=-1)
-    flat = apart.reshape(len(apart), -1, 9)
-    chord = np.sqrt(np.sum(flat * flat, axis=-1))
-    return worst(np.degrees(2.0 * np.arcsin(np.clip(chord / math.sqrt(8.0), 0.0, 1.0))))
+    chord = np.sqrt(np.sum(apart * apart, axis=(-2, -1)))
+    return floats(2.0 * np.arcsin(np.clip(chord / math.sqrt(8.0), 0.0, 1.0)))
+
+
+def turn_deg(first: Values, second: Values) -> tuple[float, int]:
+    return worst(floats(np.degrees(turned(first, second))))
 
 
 def twist_deg(first: Values, second: Values) -> tuple[float, int]:
