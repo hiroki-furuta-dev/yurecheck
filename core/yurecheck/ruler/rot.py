@@ -1,13 +1,15 @@
 import math
 
+from yurecheck.assets import rigid
 from yurecheck.ruler import vec
 from yurecheck.trace.canonical import Vector, cross
 
-Quat = tuple[float, float, float, float]
+Quat = rigid.Quat
+AXES = rigid.AXES
+rotate = rigid.rotate
 
 IDENTITY: Quat = (0.0, 0.0, 0.0, 1.0)
 OPPOSITE = 1e-12
-AXES: tuple[Vector, Vector, Vector] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 
 
 def multiply(first: Quat, second: Quat) -> Quat:
@@ -21,12 +23,6 @@ def multiply(first: Quat, second: Quat) -> Quat:
 
 def conjugate(value: Quat) -> Quat:
     return (-value[0], -value[1], -value[2], value[3])
-
-
-def rotate(turn: Quat, value: Vector) -> Vector:
-    axis: Vector = (turn[0], turn[1], turn[2])
-    twice = vec.scale(cross(axis, value), 2.0)
-    return vec.add(vec.add(value, vec.scale(twice, turn[3])), cross(axis, twice))
 
 
 def normalized(value: Quat) -> Quat:

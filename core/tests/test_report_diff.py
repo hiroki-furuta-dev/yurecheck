@@ -5,6 +5,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from yurecheck.assets import skeleton
+from yurecheck.engine import job, suite
 from yurecheck.experiment.ledger import (
     Axis,
     Condition,
@@ -28,7 +30,7 @@ from yurecheck.report import diff, measure
 from yurecheck.report.diff import Mark, Tolerance, Verdict
 from yurecheck.report.measure import Figure, Observed
 from yurecheck.report.result import METRICS, Values
-from yurecheck.synthetic import chain, scene
+from yurecheck.synthetic import chain, player, scene
 from yurecheck.synthetic.header import Engine as EngineName
 from yurecheck.trace import store, summary
 from yurecheck.trace.manifest import Rejected
@@ -234,3 +236,111 @@ def test_台帳の行と違う条件の軌跡は結び付けない(base: Observe
     ):
         with pytest.raises(Rejected, match=rf"合わない: {name}\(台帳 .*直し方: "):
             measure.observe(Entry(Axis.D_TOOLS_IN_ENGINE, changed), trace, FIGURE, LINES)
+
+
+def test_コマンドは回帰なしを0_回帰ありを2で返し_表を出す(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    before, after = tmp_path / "before", tmp_path / "after"
+    made(before)
+    made(after, {(11, 6): 0.05})
+    assert diff.main([str(before), str(before)]) == 0
+    same = capfd.readouterr()
+    assert same.out.startswith("判定: **回帰なし**\n") and same.err == ""
+    assert "計測: 前 成立、後 成立" in same.out
+    assert "| 貫通の深さ mm | — | — | — | 0.5 | 未観測 |" in same.out
+    assert diff.main([str(before), str(after)]) == 2
+    worse = capfd.readouterr().out
+    assert worse.startswith("判定: **回帰あり**\n")
+    assert "| 層① 骨の伸び | 合格 | 不合格 | 変化あり |" in worse
+    assert "刻み 11 の chain2(部位 chain)、50 mm" in worse
+
+
+def test_コマンドは人型の骨格も_素材の名前から選ぶ(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    ticks = [job.Tick(suite.swaying(frame)) for frame in range(FRAMES)]
+    for name, spring in (("loose", suite.SWAYING), ("stiff", suite.STIFF)):
+        case = suite.case(name, job.Tool.REFERENCE, spring, ticks)
+        store.write(tmp_path / name, player.simulated(case.job, spring))
+    loose, stiff = str(tmp_path / "loose"), str(tmp_path / "stiff")
+    assert diff.main([loose, loose]) == 0
+    assert "計測: 前 成立、後 成立" in capfd.readouterr().out
+    assert diff.main([loose, stiff]) == 2
+    assert "の chain3(部位 chain)、" in capfd.readouterr().out
+    made(tmp_path / "other")
+    assert diff.main([loose, str(tmp_path / "other")]) == 3
+    assert "素材 synthetic-chain、synthetic-humanoid の骨格を" in capfd.readouterr().err
+
+
+def test_コマンドは壊れた記録を_判定できないとして3で返す(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    before, after = tmp_path / "before", tmp_path / "after"
+    made(before)
+    made(after)
+    (after / "engine_summary.json").write_text("{}", encoding="utf-8")
+    assert diff.main([str(before), str(after)]) == 3
+    shown = capfd.readouterr().out
+    assert shown.startswith("判定: **判定できない")
+    assert "計測: 前 成立、後 計測不成立" in shown
+
+
+def test_コマンドは座標の合わない記録を_判定できないとして3で返す(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    before, after = tmp_path / "before", tmp_path / "after"
+    made(before)
+    made(after, sections={"coordinates": {"winding_reversed": False}})
+    assert store.read(after).status is Status.ESTABLISHED
+    assert diff.main([str(before), str(after)]) == 3
+    assert "計測: 前 成立、後 計測不成立" in capfd.readouterr().out
+
+
+def test_コマンドは骨格と部位を渡せる(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    sections = {"asset": {"id": "my-avatar", "sha256": "7" * 64}}
+    before, after, bones = tmp_path / "before", tmp_path / "after", tmp_path / "bones.json"
+    made(before, sections=sections)
+    made(after, {(11, 6): 0.000005}, sections=sections)
+    bones.write_text(skeleton.text(chain.SKELETON), encoding="utf-8")
+    both = [str(before), str(after)]
+    assert diff.main(both) == 3
+    assert "素材 my-avatar の骨格を" in capfd.readouterr().err
+    given = [*both, "--skeleton", str(bones), "--part"]
+    assert diff.main([*given, "chain1", "chain2"]) == 0
+    shown = capfd.readouterr().out
+    assert "層① 発散の変位(chain1)" in shown and "刻み 11 の chain2(部位 chain1)、0.00" in shown
+    for names, why in (
+        (["chain0", "tail"], "骨格に無い骨: tail"),
+        (["chain1"], "2本以上"),
+        (["chain1", "chain1"], "2本以上"),
+        (["root", "chain0"], "2本以上"),
+    ):
+        assert diff.main([*given, *names]) == 3
+        shown = capfd.readouterr().err
+        assert why in shown and "直し方: " in shown
+
+
+def test_コマンドは同梱の骨格でも部位を選べる(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    made(tmp_path)
+    assert diff.main([str(tmp_path), str(tmp_path), "--part", "chain0", "chain1"]) == 0
+    assert "層① 発散の変位(chain0)" in capfd.readouterr().out
+
+
+def test_コマンドは読めない入力を3で返し_直し方を出す(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    good, short, binary = tmp_path / "good", tmp_path / "short", tmp_path / "binary.json"
+    made(good)
+    made(short, frames=FRAMES - 1)
+    binary.write_bytes(b"\xff")
+    for given, why in (
+        ([good, tmp_path / "none"], "目録を読めない"),
+        ([good, short], "刻みの数が違い"),
+        ([good, good, "--skeleton", tmp_path / "none.json", "--part", "chain0", "chain1"], "骨格の定義を読めない"),
+        ([good, good, "--skeleton", binary, "--part", "chain0", "chain1"], "骨格の定義を読めない"),
+    ):
+        assert diff.main([str(part) for part in given]) == 3
+        found = capfd.readouterr()
+        assert found.out == ""
+        assert why in found.err and "直し方: " in found.err
+
+
+@pytest.mark.parametrize("given", [[], ["a"], ["a", "b", "c"], ["a", "b", "--json"], ["a", "b", "--skeleton", "c"]])
+def test_コマンドの引数の誤りは4で終わる(given: list[str], capfd: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as ended:
+        diff.main(given)
+    assert ended.value.code == 4
+    assert "python -m yurecheck diff" in capfd.readouterr().err

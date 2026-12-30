@@ -27,6 +27,7 @@ uv run --no-dev python -m yurecheck demo build/recheck/unity-third > report-unit
 | コマンド | すること |
 |---|---|
 | `python -m yurecheck demo` | 軌跡から、判定と比較表を1枚のレポートにする |
+| `python -m yurecheck diff` | 2つの軌跡フォルダを比べ、悪化があれば回帰あり(終了コード 2)にする |
 | `python -m yurecheck inspect` | VRM 1.0 を1体検品し、作風の線と比べた合否と最悪の刻みを出す |
 | `python -m yurecheck preview` | VRM 1.0 を動かし、貫通・浮きの値と動画を出す(ffmpeg が要る) |
 | `python -m yurecheck tuning` | VRM 1.0 の揺れものの設定を探し、比較表と設定のパッチを出す |
@@ -35,7 +36,7 @@ uv run --no-dev python -m yurecheck demo build/recheck/unity-third > report-unit
 | `python -m yurecheck serve` | 動画の良否を答えるページを、この機械の中だけに出す |
 | `python -m yurecheck preflight` | Unity の計測に要る物が、この機械にあるかを調べる |
 
-引数は、それぞれ `--help` で出ます。終了コードは、終わったら 0、計測の不成立か入力の不足・食い違いは 3、起動できないときは 4 です。2 は品質の未達で、`inspect` の不合格だけが返します。
+引数は、それぞれ `--help` で出ます。終了コードは、終わったら 0、計測の不成立か入力の不足・食い違いは 3、起動できないときは 4 です。2 は品質の未達で、`inspect` の不合格と `diff` の回帰ありだけが返します。
 
 1体を検品する例です。不合格の動きは、壊れた区間と骨だけを切り出した再現の JSON を書き出せます。
 

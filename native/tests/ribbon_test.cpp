@@ -87,6 +87,25 @@ bool rejects_count_mismatch(const std::filesystem::path &path) {
     return false;
 }
 
+bool rejects_bad_dt(const std::filesystem::path &path) {
+    const RibbonVector golden = yurecheck::vectors::read_ribbon(path);
+    const RibbonState state = yurecheck::at_rest(golden.start);
+    const std::vector<Pin> &pins = golden.frames.front().pins;
+    const double infinity = std::numeric_limits<double>::infinity();
+    const std::array<double, 6> refused = {
+        0.0, -0.0, -golden.dt, std::numeric_limits<double>::quiet_NaN(), infinity, -infinity,
+    };
+    const bool all_refused = std::ranges::all_of(refused, [&](double dt) {
+        try {
+            static_cast<void>(yurecheck::step(golden.cloth, state, {.pins = pins, .spheres = golden.spheres}, dt));
+        } catch (const std::invalid_argument &) {
+            return true;
+        }
+        return false;
+    });
+    return all_refused && first_mismatch(golden) == std::nullopt;
+}
+
 bool rejects(std::istream &text) {
     try {
         static_cast<void>(yurecheck::vectors::read_ribbon(text));
@@ -112,12 +131,13 @@ bool rejects_blank_line(const std::filesystem::path &path) {
 
 using Case = std::pair<std::string_view, bool (*)(const std::filesystem::path &)>;
 
-constexpr std::array<Case, 7> cases = {
+constexpr std::array<Case, 8> cases = {
     Case{"matches", matches},
     Case{"detects_mismatch", detects_mismatch},
     Case{"rejects_missing_pin", rejects_missing_pin},
     Case{"rejects_stray_pin", rejects_stray_pin},
     Case{"rejects_count_mismatch", rejects_count_mismatch},
+    Case{"rejects_bad_dt", rejects_bad_dt},
     Case{"rejects_other_format", rejects_other_format},
     Case{"rejects_blank_line", rejects_blank_line},
 };

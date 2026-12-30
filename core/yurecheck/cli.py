@@ -39,6 +39,12 @@ def inspect(arguments: Sequence[str]) -> int:
     return inspect.main(arguments)
 
 
+def diff(arguments: Sequence[str]) -> int:
+    from yurecheck.report import diff
+
+    return diff.main(arguments)
+
+
 def prepare(arguments: Sequence[str]) -> int:
     from yurecheck.engine import prepare
 
@@ -82,6 +88,11 @@ COMMANDS: Mapping[str, Command] = {
         inspect,
         {DONE: DONE, FAILED: FAILED, UNMEASURED: UNMEASURED},
     ),
+    "diff": Command(
+        "同じ動きを流した2つの軌跡を比べ、後の版で悪くなったか(回帰)を出す",
+        diff,
+        {DONE: DONE, FAILED: FAILED, UNMEASURED: UNMEASURED},
+    ),
     "preview": Command("VRM 1.0 を動きと変種で動かし、貫通・浮きの値と動画を出す", preview),
     "prepare": Command("VRM・動き・変種の組から、盲検の評価に使う動画と対応表を作る", prepare),
     "tuning": Command("VRM 1.0 の揺れものの設定を探し、比較表と設定のパッチを出す", tuning),
@@ -105,9 +116,9 @@ def usage() -> str:
             "引数の説明: python -m yurecheck <サブコマンド> --help",
             "",
             "終了コード:",
-            "  0  終わった。inspect では合格(ほかのサブコマンドは表と値を出すだけで、品質の合否は終了コードにしない)",
-            "  2  品質の未達。inspect の不合格だけが返す",
-            "  3  計測の不成立か、入力の不足や食い違い(パッチの衝突を含む)",
+            "  0  終わった。inspect では合格、diff では回帰なし(ほかのサブコマンドは表と値を出すだけで、品質の合否は終了コードにしない)",
+            "  2  品質の未達。inspect の不合格と、diff の回帰ありだけが返す",
+            "  3  計測の不成立か、判定できない比較か、入力の不足や食い違い(パッチの衝突を含む)",
             "  4  起動できない(引数の誤り、依存や環境の不足)",
             "",
         )

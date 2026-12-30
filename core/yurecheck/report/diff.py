@@ -1,11 +1,20 @@
+import argparse
 import math
-from collections.abc import Mapping
+import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
+from typing import NoReturn
 
+from yurecheck.assets import skeleton
+from yurecheck.assets.skeleton import Skeleton
 from yurecheck.experiment import ledger
 from yurecheck.ext import arrays, jsonvalue
-from yurecheck.report.measure import Observed, tool_name
+from yurecheck.judge import thresholds
+from yurecheck.metrics.breaking import Part
+from yurecheck.report import measure
+from yurecheck.report.measure import Figure, Observed, tool_name
 from yurecheck.report.result import (
     FLUTTER,
     LIFT,
@@ -21,12 +30,22 @@ from yurecheck.report.result import (
     table,
     written,
 )
+from yurecheck.synthetic import chain, humanoid
+from yurecheck.trace import inspect, store
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Outcome, Status
 
 POSITIONS = "bones/pos"
 OBSERVED = frozenset({Outcome.PASS, Outcome.FAIL})
+BUNDLED = (
+    Figure(chain.SKELETON, Part("chain", (4, 5, 6))),
+    Figure(humanoid.SKELETON, Part("chain", humanoid.CHAIN)),
+)
+DONE = 0
+FAILED = 2
+UNMEASURED = 3
+BROKEN = 4
 
 
 class Verdict(Enum):
@@ -42,6 +61,9 @@ class Mark(Enum):
     LOST = "測れなくなった"
     GAINED = "測れるようになった"
     MISSING = "未観測"
+
+
+CODES = {Verdict.NONE: DONE, Verdict.REGRESSED: FAILED, Verdict.UNDECIDED: UNMEASURED}
 
 
 def provisional() -> Mapping[str, float]:
@@ -230,3 +252,101 @@ def report(found: Regression) -> str:
         "揺れは、増えても減っても、許容の幅を超えたら悪化とする(固まりも見つけるため)。許容の既定の幅は仮の値。",
     ]
     return "\n".join(lines) + "\n"
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self.exit(BROKEN, f"{self.prog}: {message}\n")
+
+
+@dataclass
+class Options(argparse.Namespace):
+    before: Path = Path()
+    after: Path = Path()
+    skeleton: Path | None = None
+    part: list[str] = field(default_factory=list[str])
+
+
+def options(arguments: Sequence[str]) -> Options:
+    parser = Parser(
+        prog="python -m yurecheck diff",
+        description="同じ動きを流した2つの軌跡を測り、後の版で悪くなったかを標準出力へ出す",
+        epilog="終了コード: 0 回帰なし、2 回帰あり、3 判定できないか入力の不正、4 引数の誤り。"
+        "軌跡だけから測るので、体と布の面が要る貫通・浮きと、負荷は「未観測」になる",
+    )
+    parser.add_argument("before", type=Path, help="前の版の軌跡のフォルダ(manifest.json のある所)")
+    parser.add_argument("after", type=Path, help="後の版の軌跡のフォルダ")
+    parser.add_argument(
+        "--skeleton", type=Path, help="骨格の定義の JSON。省くと、同梱の骨格から素材の名前で選ぶ。--part と一緒に渡す"
+    )
+    parser.add_argument("--part", nargs="+", metavar="骨", help="揺れを測る骨の名前を、根元から先端の順に書く")
+    given = parser.parse_args(arguments, Options())
+    if given.skeleton is not None and not given.part:
+        parser.error("--skeleton には --part が要る。直し方: 揺れを測る骨の名前を、根元から先端の順に書く")
+    return given
+
+
+def loaded(path: Path) -> Skeleton:
+    try:
+        return skeleton.load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
+        raise Rejected(f"骨格の定義を読めない: {path}。直し方: --skeleton に、骨格の定義の JSON を渡す") from error
+
+
+def bundled(traces: Sequence[Trace]) -> Figure:
+    wanted = {jsonvalue.text(jsonvalue.member(trace.manifest.raw, "asset"), "id") for trace in traces}
+    for figure in BUNDLED:
+        if wanted == {figure.bones.asset_id}:
+            return figure
+    raise Rejected(
+        f"素材 {'、'.join(sorted(wanted))} の骨格を、同梱の骨格から1つに選べない。"
+        "直し方: 2つの軌跡に共通の骨格の定義を --skeleton に、揺れを測る骨を --part に渡す"
+    )
+
+
+def limb(bones: Skeleton, names: Sequence[str]) -> Part:
+    places = {bone.name: index for index, bone in enumerate(bones.bones)}
+    unknown = [name for name in names if name not in places]
+    if unknown:
+        raise Rejected(f"骨格に無い骨: {'、'.join(unknown)}。直し方: 次の中から書く: {'、'.join(places)}")
+    found = tuple(places[name] for name in names)
+    if len(set(found)) != len(found) or len(found) < 2 or bones.bones[found[0]].parent < 0:
+        raise Rejected("部位の骨が足りないか、重なるか、根元に親が無い。直し方: 親のある骨から先端まで、2本以上を書く")
+    return Part(names[0], found)
+
+
+def figured(given: Options, traces: Sequence[Trace]) -> Figure:
+    if given.skeleton is None:
+        figure = bundled(traces)
+        return Figure(figure.bones, limb(figure.bones, given.part)) if given.part else figure
+    bones = loaded(given.skeleton)
+    return Figure(bones, limb(bones, given.part))
+
+
+def main(arguments: Sequence[str]) -> int:
+    given = options(arguments)
+    lines = thresholds.load()
+    try:
+        traces = [store.read(directory) for directory in (given.before, given.after)]
+        figure = figured(given, traces)
+        before, after = (
+            measure.measured(
+                trace.manifest.run_id,
+                inspect.examine(trace, lines, figure.bones, trace.manifest.asset_sha256),
+                figure,
+                lines,
+            )
+            for trace in traces
+        )
+        found = diff(before, after)
+    except Rejected as error:
+        sys.stderr.write(f"{error}\n")
+        return UNMEASURED
+    sys.stdout.buffer.write(report(found).encode("utf-8"))
+    sys.stdout.buffer.flush()
+    return CODES[found.verdict]
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

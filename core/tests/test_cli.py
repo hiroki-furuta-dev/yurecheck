@@ -2,18 +2,21 @@ import re
 import runpy
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from yurecheck import cli
 from yurecheck.assets import patch
 from yurecheck.engine import inspect, preflight, prepare, preview, tuning
+from yurecheck.ext import arrays
 from yurecheck.rating import serve
-from yurecheck.report import demo
-from yurecheck.synthetic import dress
+from yurecheck.report import demo, diff
+from yurecheck.synthetic import dress, scene
+from yurecheck.trace import store, summary
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = ["demo", "inspect", "preview", "prepare", "tuning", "serve", "patch", "preflight"]
+NAMES = ["demo", "inspect", "diff", "preview", "prepare", "tuning", "serve", "patch", "preflight"]
 
 
 def test_ヘルプは全部のサブコマンドと終了コードを出す(capfd: pytest.CaptureFixture[str]) -> None:
@@ -95,9 +98,39 @@ def test_検品は合成のVRMで_0と2と3と4を返す(tmp_path: Path, capfd: 
     assert cli.main(["inspect", str(firm), "--style", "toon"]) == 4
 
 
-def test_ヘルプは_2を検品の不合格だけが返すと書く(capfd: pytest.CaptureFixture[str]) -> None:
+def test_回帰の比較の終了コードは_0と2と3をそのまま返し_ほかは4(monkeypatch: pytest.MonkeyPatch) -> None:
+    kept: list[list[str]] = []
+    for code, wanted in ((0, 0), (2, 2), (3, 3), (4, 4), (1, 4), (9, 4)):
+
+        def answering(arguments: Sequence[str], found: int = code) -> int:
+            kept.append(list(arguments))
+            return found
+
+        monkeypatch.setattr(diff, "main", answering)
+        assert cli.main(["diff", "a", "b"]) == wanted
+    assert kept == [["a", "b"]] * 6
+
+
+def test_回帰の比較は合成の軌跡で_0と2と3と4を返す(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    plain = scene.recording("unity", 40, 60)
+    points = arrays.floats(plain.arrays["bones/pos"])
+    points[11, 6, 1] += 0.05
+    loaded = {**plain.arrays, "bones/pos": arrays.view(arrays.block(points, "<f4"))}
+    before, after = tmp_path / "before", tmp_path / "after"
+    store.write(before, plain)
+    store.write(after, replace(plain, arrays=loaded, summary=summary.count(loaded, plain.ticks)))
+    assert cli.main(["diff", str(before), str(before)]) == 0
+    assert cli.main(["diff", str(before), str(after)]) == 2
+    assert re.findall(r"^判定: \*\*(.+)\*\*$", capfd.readouterr().out, re.MULTILINE) == ["回帰なし", "回帰あり"]
+    assert cli.main(["diff", str(before), str(tmp_path / "none")]) == 3
+    (after / "engine_summary.json").write_text("{}", encoding="utf-8")
+    assert cli.main(["diff", str(before), str(after)]) == 3
+    assert cli.main(["diff", str(before)]) == 4
+
+
+def test_ヘルプは_2を検品の不合格と回帰ありだけが返すと書く(capfd: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["--help"]) == 0
-    assert "  2  品質の未達。inspect の不合格だけが返す\n" in capfd.readouterr().out
+    assert "  2  品質の未達。inspect の不合格と、diff の回帰ありだけが返す\n" in capfd.readouterr().out
 
 
 def test_引数の誤りは4_入力の不足は3(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
@@ -138,7 +171,8 @@ def test_モジュールとして流すと_終了コードで終わる(
 
 def test_READMEのサブコマンドとリンクと数は_実物と合う() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert set(re.findall(r"python -m yurecheck ([a-z]+)", text)) == set(NAMES)
+    written = set(re.findall(r"python -m yurecheck ([a-z]+)", text))
+    assert written == set(NAMES)
     links = [found.group(1) for found in re.finditer(r"\]\(([^)]+)\)", text)]
     assert "docs/unity-results.md" in links
     assert [link for link in links if not link.startswith("https://") and not (ROOT / link).exists()] == []

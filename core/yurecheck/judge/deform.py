@@ -5,12 +5,12 @@ from collections.abc import Sequence
 from yurecheck.assets import mesh as meshes
 from yurecheck.assets import skeleton
 from yurecheck.assets.mesh import Mesh
+from yurecheck.assets.rigid import Rigid, affine
 from yurecheck.assets.skeleton import Affine, Skeleton
 from yurecheck.ext import arrays
 from yurecheck.ext.arrays import Values
 from yurecheck.judge.promises import unobserved
 from yurecheck.judge.thresholds import Thresholds
-from yurecheck.ruler.bone import Rigid, affine
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Judgment, Outcome
 

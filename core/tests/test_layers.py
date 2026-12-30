@@ -485,4 +485,4 @@ def test_指標と判定と取り込みは参照の計算を間接にも読ま�
         assert start != "yurecheck.metrics.layers" or "yurecheck.ext.meshes" in seen
         if any(name.startswith("yurecheck.ruler") for name in seen):
             tied.add(start)
-    assert tied <= {"yurecheck.judge.deform"}
+    assert tied == set()
