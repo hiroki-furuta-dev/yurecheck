@@ -43,6 +43,7 @@ add_test(NAME 試験ベクトルの答えが1ビット違えば一致しない�
 add_test(NAME ピンの位置が足りなければ布を計算しない COMMAND ribbon_test rejects_missing_pin ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME ピンでない頂点へのピンの位置は受け付けない COMMAND ribbon_test rejects_stray_pin ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 頂点の数が合わない状態は布を計算しない COMMAND ribbon_test rejects_count_mismatch ${VECTORS}/ribbon_swinging.vectors)
+add_test(NAME 刻みの長さが0以下か有限でなければ布を計算しない COMMAND ribbon_test rejects_bad_dt ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME 形式の版が違う試験ベクトルは読まない COMMAND ribbon_test rejects_other_format ${VECTORS}/ribbon_falling.vectors)
 add_test(NAME 空の行のある布の試験ベクトルは読まない COMMAND ribbon_test rejects_blank_line ${VECTORS}/ribbon_falling.vectors)
 
@@ -89,6 +90,7 @@ add_test(NAME DLLの骨のつまみは次の刻みから反映しrestの形は�
 add_test(NAME DLLの骨は失敗した呼び出しで状態を変えない COMMAND reference_test bone_failure_keeps_state ${VECTORS}/bone_swaying.vectors)
 add_test(NAME DLLの骨の生成はABIの版と引数を確かめる COMMAND reference_test bone_create_checks_arguments ${VECTORS}/bone_swaying.vectors)
 add_test(NAME DLLの布は失敗した呼び出しで状態を変えない COMMAND reference_test ribbon_failure_keeps_state ${VECTORS}/ribbon_swinging.vectors)
+add_test(NAME DLLの布は0以下か有限でない刻みの長さを断り状態を変えない COMMAND reference_test ribbon_refuses_bad_dt ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME DLLの布の生成はABIの版と引数を確かめる COMMAND reference_test ribbon_create_checks_arguments ${VECTORS}/ribbon_swinging.vectors)
 add_test(NAME DLLの戻り値とABIの版の数は取り決めの値のまま COMMAND reference_test numbers_are_fixed ${VECTORS}/bone_swaying.vectors)
 add_test(NAME DLLの骨は生成の直後に原点の親のrestの姿勢にある COMMAND reference_test bone_create_starts_from_rest ${VECTORS}/bone_zero_length.vectors)

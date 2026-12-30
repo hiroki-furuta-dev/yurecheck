@@ -17,7 +17,7 @@ from yurecheck.judge import breaking, thresholds
 from yurecheck.judge.thresholds import Thresholds
 from yurecheck.ruler.bone import Capsule, Joint, Rigid, Sphere
 from yurecheck.ruler.rot import IDENTITY
-from yurecheck.search import evaluate, knobs, optimize
+from yurecheck.search import evaluate, knobs, optimize, sensitivity
 from yurecheck.search.evaluate import Reading
 from yurecheck.search.knobs import Timing
 from yurecheck.search.optimize import Plan
@@ -419,7 +419,24 @@ def test_報告は元と2つの代表を並べ_言い過ぎない() -> None:
     assert best is not None
     assert f"| 0.4 | {best.setting[1]:.4g} | " in drags
     assert "動き: head_turn(25 fps、75 刻み)。種 1、予算 8、集団 3" in lines
-    assert "「直した」とは言えない" in lines[-1]
+    assert "「直した」とは言えない" in lines[lines.index("## 感度の説明") - 2]
+
+
+def test_報告の終わりに_NSGA2の試行から出した感度の説明を付ける() -> None:
+    found = searched()
+    explained = sensitivity.from_trials(found.bench.space, found.outcomes["NSGA-II"].trials)
+    other = sensitivity.from_trials(found.bench.space, found.outcomes["乱択"].trials)
+    text = tuning.report(found)
+    assert sensitivity.report(explained) != sensitivity.report(other)
+    assert text.endswith(sensitivity.report(explained))
+    section = text.split("## 感度の説明\n")[1]
+    assert "NSGA-II が試した設定から" in section
+    assert [line for line in section.splitlines() if line.startswith("### ")] == [
+        f"### {name}" for name in sensitivity.METRICS
+    ]
+    rows = [line for line in section.splitlines() if " | group0.drag_force | 全部の鎖 | " in line]
+    assert len(rows) == len(sensitivity.METRICS)
+    assert any(not line.endswith("| 未定 |") for line in rows)
 
 
 def test_表は制約の違反と代表の無い手法を書く() -> None:
@@ -520,6 +537,11 @@ def test_コマンドは比較表とパッチを書き_失敗は直し方を出�
     shown = capfd.readouterr().out
     assert (out / "report.md").read_text(encoding="utf-8") == shown
     assert "動き: spin(25 fps、75 刻み)。種 0、予算 3、集団 2" in shown
+    section = shown.split("## 感度の説明\n")[1]
+    assert "試した設定 3 個から計算した(測れずに除いた設定 0 個)" in section
+    drags = [line for line in section.splitlines() if "group0.drag_force" in line]
+    assert len(drags) == 6
+    assert all(line.endswith("| — | — | — | 未定 |") for line in drags)
     whole = opened((out / "patch.json").read_text(encoding="utf-8"))
     assert whole["schema"] == "yurecheck.tuning/1.0.0"
     assert whole["vrm_sha256"] == hashlib.sha256(DATA).hexdigest()

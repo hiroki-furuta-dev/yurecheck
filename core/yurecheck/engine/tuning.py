@@ -21,7 +21,7 @@ from yurecheck.metrics import lifting, penetration
 from yurecheck.metrics import swaying as sway
 from yurecheck.ruler import bone
 from yurecheck.ruler.bone import Chain, Joint, Rigid, Sphere
-from yurecheck.search import evaluate, knobs, optimize
+from yurecheck.search import evaluate, knobs, optimize, sensitivity
 from yurecheck.search.evaluate import Limits, Reading
 from yurecheck.search.knobs import Knob, Setting, Space, Timing
 from yurecheck.search.optimize import Outcome, Plan, Problem
@@ -43,7 +43,8 @@ MAX_LIFT = 0.1
 MAX_CHANGE = 0.5
 MIN_COVERAGE = 0.5
 MOTIONS = ("head_turn", "step_stop")
-SEARCHES: Mapping[str, optimize.Search] = {"NSGA-II": optimize.nsga2, "乱択": optimize.scattered}
+EXPLAINED = "NSGA-II"
+SEARCHES: Mapping[str, optimize.Search] = {EXPLAINED: optimize.nsga2, "乱択": optimize.scattered}
 
 
 @dataclass(frozen=True)
@@ -524,9 +525,14 @@ def report(found: Tuned) -> str:
                 "どの値も、動きと組の中の最悪",
                 "負荷は、当たり判定の数から数えた代理で、処理時間の実測ではない",
                 "線はどれも仮で、同じ動きで探して測った値。取り置きと人の比較の前なので「直した」とは言えない",
+                "",
+                "## 感度の説明",
+                "",
+                f"{EXPLAINED} が試した設定から、つまみごとに、指標がどれだけ動いたかを出す。",
             )
         )
         + "\n"
+        + sensitivity.report(sensitivity.from_trials(found.bench.space, found.outcomes[EXPLAINED].trials))
     )
 
 

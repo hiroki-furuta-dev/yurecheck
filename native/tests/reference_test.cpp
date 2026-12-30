@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -288,6 +289,21 @@ bool ribbon_failure_keeps_state(const std::filesystem::path &path) {
     return all_refused && !golden.frames.front().pins.empty() && first_mismatch(ribbon.get(), golden) == std::nullopt;
 }
 
+bool ribbon_refuses_bad_dt(const std::filesystem::path &path) {
+    const RibbonVector golden = yurecheck::vectors::read_ribbon(path);
+    const RibbonHandle ribbon = made(golden);
+    const double infinity = std::numeric_limits<double>::infinity();
+    const std::array<double, 5> refused = {
+        0.0, -golden.dt, std::numeric_limits<double>::quiet_NaN(), infinity, -infinity,
+    };
+    const bool all_refused = std::ranges::all_of(refused, [&](double dt) {
+        RibbonVector changed = golden;
+        changed.dt = dt;
+        return advance(ribbon.get(), changed, 0, true) == YRC_INVALID_ARGUMENT;
+    });
+    return all_refused && first_mismatch(ribbon.get(), golden) == std::nullopt;
+}
+
 bool ribbon_create_checks_arguments(const std::filesystem::path &path) {
     const RibbonVector golden = yurecheck::vectors::read_ribbon(path);
     const std::vector<double> &weights = golden.cloth.inverse_mass;
@@ -351,7 +367,7 @@ bool numbers_are_fixed(const std::filesystem::path &path) {
 
 using Case = std::pair<std::string_view, bool (*)(const std::filesystem::path &)>;
 
-constexpr std::array<Case, 11> cases = {
+constexpr std::array<Case, 12> cases = {
     Case{"bone_create_starts_from_rest", bone_create_starts_from_rest},
     Case{"ribbon_create_starts_at_origin", ribbon_create_starts_at_origin},
     Case{"numbers_are_fixed", numbers_are_fixed},
@@ -362,6 +378,7 @@ constexpr std::array<Case, 11> cases = {
     Case{"bone_create_checks_arguments", bone_create_checks_arguments},
     Case{"ribbon_matches", ribbon_matches},
     Case{"ribbon_failure_keeps_state", ribbon_failure_keeps_state},
+    Case{"ribbon_refuses_bad_dt", ribbon_refuses_bad_dt},
     Case{"ribbon_create_checks_arguments", ribbon_create_checks_arguments},
 };
 

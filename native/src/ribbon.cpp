@@ -3,6 +3,7 @@
 #include "vec.hpp"
 #include "yurecheck/coordinates.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -98,6 +99,10 @@ Vec3 pushed(const Vec3 &point, const Sphere &sphere) {
 }
 
 RibbonState step(const Ribbon &cloth, const RibbonState &state, const Surroundings &around, double dt) {
+    if (!std::isfinite(dt) || dt <= 0.0) {
+        throw std::invalid_argument("刻みの長さが 0 以下か有限でなく、計算を進められない。直し方: "
+                                    "dt に、0 より大きい有限の秒数を渡す");
+    }
     const std::size_t count = cloth.inverse_mass.size();
     if (state.positions.size() != count || state.velocities.size() != count) {
         throw std::invalid_argument("頂点の数が合わない。直し方: 質量の逆数・位置・速度を同じ頂点の数でそろえる");

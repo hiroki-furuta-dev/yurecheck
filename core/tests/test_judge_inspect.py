@@ -241,7 +241,7 @@ def reached(start: str) -> set[str]:
     return seen
 
 
-def test_判定と探索と報告の層で物差しに届くのは_前からある3つだけ() -> None:
+def test_判定の層は例外なしで物差しに届かず_探索と報告で届くのは前からある2つだけ() -> None:
     names = {
         f"yurecheck.{layer}.{path.stem}"
         for layer in ("judge", "search", "report")
@@ -249,5 +249,8 @@ def test_判定と探索と報告の層で物差しに届くのは_前からあ�
     }
     assert {"yurecheck.judge.inspect", "yurecheck.search.sensitivity", "yurecheck.report.repro"} <= names
     found = {name for name in names if any(one.startswith("yurecheck.ruler") for one in reached(name))}
-    assert found == {"yurecheck.judge.deform", "yurecheck.report.demo", "yurecheck.report.sample"}
+    judging = {name for name in names if name.startswith("yurecheck.judge.")}
+    assert "yurecheck.judge.deform" in judging
+    assert found & judging == set()
+    assert found == {"yurecheck.report.demo", "yurecheck.report.sample"}
     assert not [name for name in names if "numpy" in imported(CORE / f"{name.replace('.', '/')}.py")]

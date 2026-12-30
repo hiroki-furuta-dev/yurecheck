@@ -1,19 +1,14 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from yurecheck.assets import rigid
 from yurecheck.ruler import rot, vec
 from yurecheck.ruler.rot import Quat
 from yurecheck.trace.canonical import UP, Vector
 
-
-@dataclass(frozen=True)
-class Rigid:
-    position: Vector
-    rotation: Quat
-
-
+Rigid = rigid.Rigid
+affine = rigid.affine
 WORLD = Rigid((0.0, 0.0, 0.0), rot.IDENTITY)
-AXES: tuple[Vector, ...] = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 
 
 @dataclass(frozen=True)
@@ -63,11 +58,6 @@ def to_world(frame: Rigid, point: Vector) -> Vector:
 
 def under(parent: Rigid, own: Rigid) -> Rigid:
     return Rigid(to_world(parent, own.position), rot.multiply(parent.rotation, own.rotation))
-
-
-def affine(pose: Rigid) -> tuple[tuple[float, ...], ...]:
-    columns = [rot.rotate(pose.rotation, axis) for axis in AXES]
-    return tuple((*(column[row] for column in columns), pose.position[row]) for row in range(3))
 
 
 def to_local(frame: Rigid, point: Vector) -> Vector:

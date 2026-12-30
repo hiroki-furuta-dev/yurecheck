@@ -119,8 +119,8 @@ def lifted(trace: Trace, shapes: Shapes, length: float, lines: Thresholds) -> fl
     return None if found is None else found.high_m
 
 
-def observe(
-    entry: Entry,
+def measured(
+    execution_id: str,
     trace: Trace,
     figure: Figure,
     lines: Thresholds,
@@ -128,7 +128,6 @@ def observe(
     official: Sequence[Judgment] = (),
     load_ms: float | None = None,
 ) -> Observed:
-    linked(entry, trace.manifest)
     found = broken(trace, figure, lines)
     outcomes = {one.outcome for one in found}
     values, dent = Values(load_ms=load_ms), None
@@ -146,5 +145,18 @@ def observe(
             load_ms,
             unsettled,
         )
-    result = Result(entry.execution_id, trace.status, breaking.layer(found), breaking.layer(official), values)
+    result = Result(execution_id, trace.status, breaking.layer(found), breaking.layer(official), values)
     return Observed(trace, figure, found, tuple(official), dent, result)
+
+
+def observe(
+    entry: Entry,
+    trace: Trace,
+    figure: Figure,
+    lines: Thresholds,
+    shapes: Shapes | None = None,
+    official: Sequence[Judgment] = (),
+    load_ms: float | None = None,
+) -> Observed:
+    linked(entry, trace.manifest)
+    return measured(entry.execution_id, trace, figure, lines, shapes, official, load_ms)
