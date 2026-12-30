@@ -16,3 +16,4 @@
 {"date": "2026-12-30", "kind": "ci-venv-missing-pythonpath", "what": "依存の試験が env なしで sys.executable -c を呼び、CI の --project ../tool 環境で PR 側の新規モジュールを読めず落ちた", "check": null}
 {"date": "2026-12-30", "kind": "test-input-outside-contract", "what": "取り置きの試験で、学習側に固定する族の無い体と動きの軸にも割合 1.0 を渡し、分けられないと拒まれて落ちた", "check": null}
 {"date": "2026-12-30", "kind": "test-value-on-threshold", "what": "骨の伸びの試験で、線の 1e-4 とちょうど同じ伸びの値を「線の下」の例に選び、丸めで線を超えて落ちた", "check": null}
+{"date": "2026-12-30", "kind": "test-budget-below-convergence", "what": "CMA-ES の試験で、収束に要る評価の数を見積もらずに予算を置き、正しい実装なのに精度の assert が落ちた(球関数で評価の数を測り、予算を直した)", "check": null}

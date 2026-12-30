@@ -1,0 +1,111 @@
+import re
+import runpy
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+import pytest
+from yurecheck import cli
+from yurecheck.assets import patch
+from yurecheck.engine import preflight, prepare, preview, tuning
+from yurecheck.rating import serve
+from yurecheck.report import demo
+
+ROOT = Path(__file__).resolve().parents[2]
+NAMES = ["demo", "preview", "prepare", "tuning", "serve", "patch", "preflight"]
+
+
+def test_ヘルプは全部のサブコマンドと終了コードを出す(capfd: pytest.CaptureFixture[str]) -> None:
+    for flag in ("-h", "--help"):
+        assert cli.main([flag]) == 0
+        shown = capfd.readouterr().out
+        assert re.findall(r"^  ([a-z]+) +\S", shown, re.MULTILINE) == NAMES
+        assert re.findall(r"^  (\d)  ", shown, re.MULTILINE) == ["0", "2", "3", "4"]
+
+
+def test_サブコマンドが無いか知らない名前なら_使える名前を示して4で終わる(capfd: pytest.CaptureFixture[str]) -> None:
+    assert (cli.main([]), cli.main(["check"])) == (4, 4)
+    first, second = capfd.readouterr().err.splitlines()
+    assert first == f"サブコマンドが書かれていない。直し方: 次のどれかを書く: {', '.join(NAMES)}"
+    assert second == f"サブコマンド check が無い。直し方: 次のどれかを書く: {', '.join(NAMES)}"
+
+
+@pytest.mark.parametrize(
+    ("name", "module"),
+    [
+        ("demo", demo),
+        ("preview", preview),
+        ("prepare", prepare),
+        ("tuning", tuning),
+        ("serve", serve),
+        ("patch", patch),
+    ],
+)
+def test_引数をそのまま渡し_終了コードを決まりに直す(
+    name: str, module: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept: list[list[str]] = []
+
+    def answering(code: int) -> Callable[[Sequence[str]], int]:
+        def main(arguments: Sequence[str]) -> int:
+            kept.append(list(arguments))
+            return code
+
+        return main
+
+    for code, wanted in ((0, 0), (1, 3), (2, 4)):
+        monkeypatch.setattr(module, "main", answering(code))
+        assert cli.main([name, "a", "--b"]) == wanted
+    assert kept == [["a", "--b"]] * 3
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_どのサブコマンドもヘルプを出して0で終わる(name: str, capfd: pytest.CaptureFixture[str]) -> None:
+    assert cli.main([name, "--help"]) == 0
+    found = capfd.readouterr()
+    assert "python -m yurecheck" in found.out and found.err == ""
+
+
+def test_引数の誤りは4_入力の不足は3(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["patch"]) == 4
+    assert cli.main(["preview", "a.vrm"]) == 4
+    assert cli.main(["demo", str(tmp_path)]) == 3
+    assert "run/results が無い" in capfd.readouterr().err
+
+
+def test_preflightは足りない物があれば4_引数は取らない(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    for code, wanted in ((0, 0), (1, 4)):
+        monkeypatch.setattr(preflight, "main", lambda found=code: found)
+        assert cli.main(["preflight"]) == wanted
+    assert cli.main(["preflight", "x"]) == 4
+    assert "preflight は引数を取らない。直し方: " in capfd.readouterr().err
+
+
+def test_環境の障害は4で_直し方を示す(monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]) -> None:
+    def busy(_: Sequence[str]) -> int:
+        raise OSError("ポートが使われている")
+
+    monkeypatch.setattr(serve, "main", busy)
+    assert cli.main(["serve"]) == 4
+    assert capfd.readouterr().err.startswith("起動か環境の障害: ポートが使われている。直し方: ")
+
+
+def test_モジュールとして流すと_終了コードで終わる(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["yurecheck", "demo"])
+    with pytest.raises(SystemExit) as ended:
+        runpy.run_module("yurecheck", run_name="__main__")
+    assert ended.value.code == 0
+    assert capfd.readouterr().out.startswith("# Yurecheck デモ\n")
+
+
+def test_READMEのサブコマンドとリンクと数は_実物と合う() -> None:
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert set(re.findall(r"python -m yurecheck ([a-z]+)", text)) == set(NAMES)
+    links = [found.group(1) for found in re.finditer(r"\]\(([^)]+)\)", text)]
+    assert "docs/unity-results.md" in links
+    assert [link for link in links if not link.startswith("https://") and not (ROOT / link).exists()] == []
+    assert "36 / 36" in text and "合格 36 / 36" in (ROOT / "docs/unity-results.md").read_text(encoding="utf-8")
