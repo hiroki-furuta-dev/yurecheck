@@ -123,6 +123,10 @@ def turned(points: Values, axes: Values, center: Values) -> Floats:
     return arrays.floats(np.sum(apart[:, None, :] * axes.astype(np.float64)[None, :, :], axis=2))
 
 
+def lifted(points: Values, toward: tuple[float, float, float], amount: float) -> Floats:
+    return arrays.floats(points.astype(np.float64) + np.array(toward) * amount)
+
+
 def spread(points: Values, scale: float, width: int, height: int) -> Floats:
     found = points.astype(np.float64)
     across, down = found[:, 0] * scale + width / 2.0, height / 2.0 - found[:, 1] * scale

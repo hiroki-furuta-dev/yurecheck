@@ -6,7 +6,7 @@ from yurecheck.assets import skeleton
 from yurecheck.assets.skeleton import Skeleton
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.jsonvalue import Json
-from yurecheck.judge.promises import OUTPUTS, unobserved
+from yurecheck.judge.promises import OUTPUTS, motions, parted, unobserved
 from yurecheck.judge.thresholds import Thresholds
 from yurecheck.trace.store import Trace
 from yurecheck.trace.verdict import Judgment, Outcome
@@ -192,20 +192,27 @@ def reaction(trace: Trace, chain: Sequence[int], lines: Thresholds) -> Judgment:
             Outcome.NOT_OBSERVED,
             f"瞬間移動の刻みが {struck}。直し方: 3 番目以降の刻みの1つだけで、根を瞬間移動する",
         )
-    steps = arrays.steps(arrays.columns(trace.arrays["bones/final"], tuple(chain)))
+    shown = motions(arrays.columns(trace.arrays["bones/final"], tuple(chain)))
     line = lines.value(P04_LINE)
-    if any(step > line for step in steps[: struck[0]]):
+    if any(step > line for steps in shown.values() for step in steps[: struck[0]]):
         return Judgment(
             name, Outcome.NOT_OBSERVED, "瞬間移動の前から鎖が動いている。直し方: 重力 0 で静止させてから瞬間移動する"
         )
-    found = next((frame for frame in range(struck[0], len(steps)) if steps[frame] > line), None)
-    if found is None:
+    seen = {
+        channel: frame
+        for channel, steps in shown.items()
+        if (frame := next((index for index in range(struck[0], len(steps)) if steps[index] > line), None)) is not None
+    }
+    if not seen:
         return Judgment(
             name,
             Outcome.FAIL,
             "瞬間移動の後も鎖が動かない。直し方: 道具が刻みを受け取り、骨に書き戻しているかを確かめる",
         )
-    measured, declared = found - struck[0], trace.manifest.output_delay_ticks
+    split = parted(name, seen, struck[0])
+    if split is not None:
+        return split
+    measured, declared = min(seen.values()) - struck[0], trace.manifest.output_delay_ticks
     if measured != declared:
         return Judgment(
             name,

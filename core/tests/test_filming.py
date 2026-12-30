@@ -47,8 +47,8 @@ def test_食い込みが無ければ寄りは揺れの面の通る範囲の中�
 
 
 def test_寄りの向きは水平_真上の点は正面から見る() -> None:
-    assert filming.outward((1.0, 2.0, 3.0), (4.0, 9.0, 7.0)) == pytest.approx((0.6, 0.0, 0.8))
-    assert filming.outward((1.0, 2.0, 3.0), (1.0, 9.0, 3.0)) == FRONT
+    assert drawing.outward((1.0, 2.0, 3.0), (4.0, 9.0, 7.0)) == pytest.approx((0.6, 0.0, 0.8))
+    assert drawing.outward((1.0, 2.0, 3.0), (1.0, 9.0, 3.0)) == FRONT
 
 
 def test_揺れの面の番号は体の頂点の後に続く_体の頂点を指さない() -> None:
@@ -60,7 +60,7 @@ def test_揺れの面の番号は体の頂点の後に続く_体の頂点を指�
 
 def test_頂点の無い面の中心は求めない() -> None:
     with pytest.raises(Rejected, match="頂点が無い"):
-        filming.middle(arrays.rows(BODY, 0, 0))
+        drawing.middle(arrays.rows(BODY, 0, 0))
 
 
 def test_1刻みを1枚にし_4つの向きを横に並べる_寄りには食い込んだ面が写る(
