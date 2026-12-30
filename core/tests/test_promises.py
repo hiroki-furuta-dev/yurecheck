@@ -1,9 +1,10 @@
+import math
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
-from yurecheck.ext import jsonvalue
+from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import promises, thresholds
@@ -215,3 +216,79 @@ def test_反応の刻みは衝撃の半分を超える動きが最初に出た�
     assert promises.response((0.0, 0.1, 1.0, 0.5), (0.0, 0.1, 1.0, 0.1), 2) is None
     assert promises.response((0.0, 0.49, 1.0, 0.49), (0.0, 0.1, 1.0, 0.1), 2) == 2
     assert promises.response((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), 1) is None
+
+
+STRUCK = 4
+FRAMES = 12
+
+
+def spun(axis: tuple[float, float, float], degrees: float) -> np.ndarray[tuple[int, int], np.dtype[np.float64]]:
+    x, y, z = (part / math.hypot(*axis) for part in axis)
+    skew = np.array([[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]])
+    angle = math.radians(degrees)
+    return np.eye(3) + math.sin(angle) * skew + (1.0 - math.cos(angle)) * (skew @ skew)
+
+
+def struck(
+    slide: tuple[float, float], turn: tuple[float, float], slide_delay: int = 0, turn_delay: int = 0, declared: int = 0
+) -> Recording:
+    base = scene.recording("unity", FRAMES, 60, teleport_tick=STRUCK)
+
+    def posed(late: int, later: int) -> Values:
+        found = np.tile(np.eye(3, 4), (FRAMES, len(chain.PARENTS), 1, 1))
+        for frame in range(FRAMES):
+            then, before = max(frame - late, 0), max(frame - later, 0)
+            found[frame, 0, 1, 3] = then * slide[0] + (slide[1] - slide[0]) * (then >= STRUCK)
+            jump = spun((1.0, 1.0, 1.0), turn[1]) if before >= STRUCK else np.eye(3)
+            steady = before - (before >= STRUCK)
+            found[frame, 0, :, :3] = spun((0.0, 0.0, 1.0), turn[0] * steady) @ jump
+        return found
+
+    moved = {**base.arrays, "bones/primary": posed(0, 0), "bones/final": posed(slide_delay, turn_delay)}
+    return with_tool(replace(base, arrays=moved), output_delay_ticks=declared)
+
+
+def measured(directory: Path, recording: Recording) -> Judgment:
+    store.write(directory, recording)
+    return promises.delay(store.read(directory))
+
+
+def passed(ticks: int) -> Judgment:
+    return Judgment("P13 遅れ", Outcome.PASS, f"反応は {ticks} 刻み後に出て、目録の出力の遅れと一致した")
+
+
+def test_並進の無い回転だけの衝撃でも遅れを測る_回り続ける骨の動きを角度で比べる(tmp_path: Path) -> None:
+    recording = struck((0.0, 0.0), (40.0, 120.0), turn_delay=2, declared=2)
+    steps = arrays.turns_rad(recording.arrays["bones/primary"])
+    assert steps[STRUCK] == pytest.approx(math.radians(120.0))
+    assert steps[STRUCK + 1] == pytest.approx(math.radians(40.0))
+    assert arrays.slides_m(recording.arrays["bones/primary"]) == (0.0,) * FRAMES
+    assert measured(tmp_path / "moving", recording) == passed(2)
+    assert measured(tmp_path / "still", struck((0.0, 0.0), (0.0, 1.0), turn_delay=1, declared=1)) == passed(1)
+    wrong = measured(tmp_path / "wrong", struck((0.0, 0.0), (0.0, 90.0), turn_delay=2, declared=1))
+    assert wrong.outcome is Outcome.FAIL
+
+
+def test_並進と回転の一方だけが衝撃なら_もう一方の大きさに関わらず衝撃のある方で測る(tmp_path: Path) -> None:
+    assert measured(tmp_path / "turn", struck((0.3, 0.3), (0.0, 20.0), 1, 1, 1)) == passed(1)
+    assert measured(tmp_path / "slide", struck((0.0, 0.5), (60.0, 60.0), 2, 2, 2)) == passed(2)
+
+
+def test_並進と回転の両方が衝撃なら一致した刻みを使い_食い違えば小さい方も隠さず未観測にする(tmp_path: Path) -> None:
+    assert measured(tmp_path / "both", struck((0.0, 0.001), (0.0, 90.0), 1, 1, 1)) == passed(1)
+    for name, slide, turn, shown in (
+        ("late", 2, 0, "並進は 2 刻み後、回転は 0 刻み後"),
+        ("lost", 9, 1, "並進は反応なし、回転は 1 刻み後"),
+    ):
+        assert measured(tmp_path / name, struck((0.0, 0.001), (0.0, 90.0), slide, turn)) == Judgment(
+            "P13 遅れ",
+            Outcome.NOT_OBSERVED,
+            f"並進と回転で反応の刻みが違い、遅れが1つに決まらない({shown})。"
+            "直し方: 並進か回転の片方だけの衝撃で測り直し、受け口が両方を同じ刻みで書き戻しているかを確かめる",
+        )
+
+
+def test_丸めの大きさの動きは衝撃と数えない_もう一方の衝撃の判定を乱さない(tmp_path: Path) -> None:
+    assert measured(tmp_path / "slide", struck((0.0, 0.5), (0.0, 1e-4), 1, 9, 1)) == passed(1)
+    assert measured(tmp_path / "turn", struck((0.0, 1e-6), (0.0, 30.0), 9, 1, 1)) == passed(1)
+    assert measured(tmp_path / "none", struck((0.0, 1e-6), (0.0, 1e-4))).outcome is Outcome.NOT_OBSERVED
