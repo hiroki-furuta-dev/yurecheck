@@ -27,6 +27,7 @@ uv run --no-dev python -m yurecheck demo build/recheck/unity-third > report-unit
 | コマンド | すること |
 |---|---|
 | `python -m yurecheck demo` | 軌跡から、判定と比較表を1枚のレポートにする |
+| `python -m yurecheck inspect` | VRM 1.0 を1体検品し、作風の線と比べた合否と最悪の刻みを出す |
 | `python -m yurecheck preview` | VRM 1.0 を動かし、貫通・浮きの値と動画を出す(ffmpeg が要る) |
 | `python -m yurecheck tuning` | VRM 1.0 の揺れものの設定を探し、比較表と設定のパッチを出す |
 | `python -m yurecheck patch` | パッチを当てた、新しい VRM 1.0 を書く |
@@ -34,7 +35,33 @@ uv run --no-dev python -m yurecheck demo build/recheck/unity-third > report-unit
 | `python -m yurecheck serve` | 動画の良否を答えるページを、この機械の中だけに出す |
 | `python -m yurecheck preflight` | Unity の計測に要る物が、この機械にあるかを調べる |
 
-引数は、それぞれ `--help` で出ます。終了コードは、終わったら 0、計測の不成立か入力の不足・食い違いは 3、起動できないときは 4 です。2 は品質の未達のために空けてあり、今のコマンドは返しません。
+引数は、それぞれ `--help` で出ます。終了コードは、終わったら 0、計測の不成立か入力の不足・食い違いは 3、起動できないときは 4 です。2 は品質の未達で、`inspect` の不合格だけが返します。
+
+1体を検品する例です。不合格の動きは、壊れた区間と骨だけを切り出した再現の JSON を書き出せます。
+
+```
+uv run --no-dev python -m yurecheck inspect avatar.vrm --style anime --repro repro
+```
+
+作風は `anime`(アニメ調)と `realistic`(写実)があり、線はどちらも仮(`provisional`)です。`--profile` で、自分の線を書いた JSON を渡せます。
+
+```json
+{
+  "schema": "yurecheck.style/1.0.0",
+  "name": "my-style",
+  "state": "provisional",
+  "basis": "線を決めた理由",
+  "limits": {
+    "penetration_m": 0.005,
+    "penetration_share": 0.01,
+    "lift_ratio": 0.05,
+    "flutter_ratio": 0.03,
+    "swing_ratio": 0.6
+  }
+}
+```
+
+`_ratio` は鎖の長さで割った値です。
 
 設定を探して、新しい VRM に書き戻す例です。
 
