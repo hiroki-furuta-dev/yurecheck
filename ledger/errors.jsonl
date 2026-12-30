@@ -1,7 +1,7 @@
 {"date": "2026-12-29", "kind": "wrong-test-expectation", "what": "評価殻の試験で、つながらない三角形の数を面の対の数 6 と見込んだが、正しくは三角形ごとの 12 だった", "check": null}
 {"date": "2026-12-29", "kind": "sample-node-assumed", "what": "サンプル VRM の確認の台本で、節の名前と軸を確かめず、メッシュの節 head を頭の骨とみなし、局所の Y を縦の軸とみなして、首を振ったつもりの値を測った", "check": null}
 {"date": "2026-12-29", "kind": "formatter-bypassed", "what": "mad format を使わず ruff format を直接呼び、リポジトリの幅と違う書式に直した", "check": null}
-{"date": "2026-12-29", "kind": "subprocess-tests-installed-code", "what": "評価サーバを子プロセスで起動する試験が、検査の写しでなくインストールずみの元のコードを読み、コードを変えても落ちなかった", "check": null}
+{"date": "2026-12-29", "kind": "subprocess-tests-installed-code", "what": "評価サーバを子プロセスで起動する試験が、検査の写しでなくインストールずみの元のコードを読み、コードを変えても落ちなかった", "check": "bare-python-subprocess", "example": "ledger/examples/bare_python_subprocess.py"}
 {"date": "2026-12-29", "kind": "python-version-parser-diff", "what": "閉じ括弧のない深い配列の JSON が Python 3.14 では RecursionError でなく JSONDecodeError になり CI が落ちた", "check": null}
 {"date": "2026-12-29", "kind": "api-name-assumed", "what": "骨の定義を読まずに Bone の人型の名前の欄を human と書き(正しくは humanoid)、pytest.approx が入れ子の組を比べられないことも確かめずに、新しいテストを書いた", "check": null}
 {"date": "2026-12-29", "kind": "test-scene-misplaced", "what": "貫通の試験の場面で、揺れの面を 10 cm 前へずらせば体に食い込むと見込んだが、面が体の上端より高く、食い込みが 0 だった", "check": null}
@@ -13,7 +13,7 @@
 {"date": "2026-12-29", "kind": "crossover-without-swap", "what": "NSGA-II の交叉で変数ごとの親の入れ替えを書き忘れ、子が片親のほぼ複製になり、予算100〜200で乱択に負けた", "check": null}
 {"date": "2026-12-30", "kind": "censored-time-as-value", "what": "収まりの時間で、区間の中に収まらなかった実行に区間の長さを入れ、収まった実行と同じ値に見える比較表を出した(デモの出力を見て、収まらずと別に数える形に直した)", "check": null}
 {"date": "2026-12-30", "kind": "selection-ignores-tradeoff", "what": "デモの候補の選び方が、固めて揺れの減った候補を選んだ。揺れの下限に掛からない設定を、下限で外れる例として用意していた(値を測って設定を選び直した)", "check": null}
-{"date": "2026-12-30", "kind": "ci-venv-missing-pythonpath", "what": "依存の試験が env なしで sys.executable -c を呼び、CI の --project ../tool 環境で PR 側の新規モジュールを読めず落ちた", "check": null}
+{"date": "2026-12-30", "kind": "ci-venv-missing-pythonpath", "what": "依存の試験が env なしで sys.executable -c を呼び、CI の --project ../tool 環境で PR 側の新規モジュールを読めず落ちた", "check": "bare-python-subprocess", "example": "ledger/examples/bare_python_subprocess.py"}
 {"date": "2026-12-30", "kind": "test-input-outside-contract", "what": "取り置きの試験で、学習側に固定する族の無い体と動きの軸にも割合 1.0 を渡し、分けられないと拒まれて落ちた", "check": null}
 {"date": "2026-12-30", "kind": "test-value-on-threshold", "what": "骨の伸びの試験で、線の 1e-4 とちょうど同じ伸びの値を「線の下」の例に選び、丸めで線を超えて落ちた", "check": null}
 {"date": "2026-12-30", "kind": "test-budget-below-convergence", "what": "CMA-ES の試験で、収束に要る評価の数を見積もらずに予算を置き、正しい実装なのに精度の assert が落ちた(球関数で評価の数を測り、予算を直した)", "check": null}
@@ -23,3 +23,6 @@
 {"date": "2026-12-30", "kind": "two-sided-metric-overlooked", "what": "回帰の比較の試験で、壊れた軌跡から直った軌跡への比較を回帰なしと見込んだが、揺れは減っても悪化とする決まりなので回帰ありになった", "check": null}
 {"date": "2026-12-30", "kind": "slack-applied-partly", "what": "ヒートマップの寄りのカメラが、色を付け始める深さ以下の食い込みを食い込みと数え、色の付かない場面なのに通常の絵と画角が変わった(新しいテストが見つけて直した)", "check": null}
 {"date": "2026-12-30", "kind": "process-wait-matches-itself", "what": "検査の終わりを pgrep -f で待つコマンドが、自分のコマンド文の中の同じ句に当たって終わらず、時間の上限まで待った", "check": null}
+{"date": "2026-12-30", "kind": "formatter-bypassed", "what": "ruff format をリポジトリの設定なしで core 全体にかけ、触らない約束の search/ を含む130件ほどのファイルの整形を変えた(コミットの前に、編集していないファイルを元に戻した)", "check": "repo-format", "example": "ledger/examples/default_width_format.py"}
+{"date": "2026-12-30", "kind": "api-name-assumed", "what": "評価ページの動画の URL を読まずに /video/<ID> と書き、結合テストが 404 で落ちた", "check": "served-paths", "example": "ledger/examples/assumed_video_url.py"}
+{"date": "2026-12-30", "kind": "empty-path-variable", "what": "道具のモジュールの名前を mad と思い込んで置き場を変数に入れ、空になった変数を確かめずに grep に渡し、標準入力を待って2分の上限まで止まった", "check": null}
