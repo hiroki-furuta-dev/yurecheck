@@ -7,12 +7,13 @@ from pathlib import Path
 import pytest
 from yurecheck import cli
 from yurecheck.assets import patch
-from yurecheck.engine import preflight, prepare, preview, tuning
+from yurecheck.engine import inspect, preflight, prepare, preview, tuning
 from yurecheck.rating import serve
 from yurecheck.report import demo
+from yurecheck.synthetic import dress
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = ["demo", "preview", "prepare", "tuning", "serve", "patch", "preflight"]
+NAMES = ["demo", "inspect", "preview", "prepare", "tuning", "serve", "patch", "preflight"]
 
 
 def test_ヘルプは全部のサブコマンドと終了コードを出す(capfd: pytest.CaptureFixture[str]) -> None:
@@ -64,6 +65,39 @@ def test_どのサブコマンドもヘルプを出して0で終わる(name: str
     assert cli.main([name, "--help"]) == 0
     found = capfd.readouterr()
     assert "python -m yurecheck" in found.out and found.err == ""
+
+
+def test_検品の終了コードは_合格0と不合格2と計測の不成立3をそのまま返し_ほかは4(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kept: list[list[str]] = []
+    for code, wanted in ((0, 0), (2, 2), (3, 3), (4, 4), (1, 4), (9, 4)):
+
+        def answering(arguments: Sequence[str], found: int = code) -> int:
+            kept.append(list(arguments))
+            return found
+
+        monkeypatch.setattr(inspect, "main", answering)
+        assert cli.main(["inspect", "a.vrm", "--json"]) == wanted
+    assert kept == [["a.vrm", "--json"]] * 6
+
+
+def test_検品は合成のVRMで_0と2と3と4を返す(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    firm, soft = tmp_path / "firm.vrm", tmp_path / "soft.vrm"
+    firm.write_bytes(dress.glb(4.0, 0.0, 0.9))
+    soft.write_bytes(dress.glb(0.02, 0.3, 0.05))
+    short = ["--motions", "head_turn", "--fps", "30", "--seconds", "3"]
+    assert cli.main(["inspect", str(firm), *short]) == 0
+    assert cli.main(["inspect", str(soft), *short]) == 2
+    assert re.findall(r"^# 検品: (\w+)$", capfd.readouterr().out, re.MULTILINE) == ["PASS", "FAIL"]
+    assert cli.main(["inspect", str(tmp_path / "none.vrm")]) == 3
+    assert cli.main(["inspect"]) == 4
+    assert cli.main(["inspect", str(firm), "--style", "toon"]) == 4
+
+
+def test_ヘルプは_2を検品の不合格だけが返すと書く(capfd: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["--help"]) == 0
+    assert "  2  品質の未達。inspect の不合格だけが返す\n" in capfd.readouterr().out
 
 
 def test_引数の誤りは4_入力の不足は3(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:

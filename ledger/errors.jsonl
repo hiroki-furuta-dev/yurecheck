@@ -18,3 +18,4 @@
 {"date": "2026-12-30", "kind": "test-value-on-threshold", "what": "骨の伸びの試験で、線の 1e-4 とちょうど同じ伸びの値を「線の下」の例に選び、丸めで線を超えて落ちた", "check": null}
 {"date": "2026-12-30", "kind": "test-budget-below-convergence", "what": "CMA-ES の試験で、収束に要る評価の数を見積もらずに予算を置き、正しい実装なのに精度の assert が落ちた(球関数で評価の数を測り、予算を直した)", "check": null}
 {"date": "2026-12-30", "kind": "match-pattern-order-assumed", "what": "布の指標の試験で、pytest.raises の match に、エラー文では直し方の後ろに出る句を「句.*直し方: 」の順で書き、エラー文の語順と合わずに落ちた", "check": null}
+{"date": "2026-12-30", "kind": "sample-size-unplanned", "what": "感度説明の試験で、弱い主効果の順位相関のばらつきを見積もらずに標本を 600 個に置き、正しい実装なのに種の1つで向きの判定が落ちた(2000 個に増やした)", "check": null}

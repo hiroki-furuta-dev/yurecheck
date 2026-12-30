@@ -215,3 +215,62 @@ def probabilities(model: Logistic, rows: Sequence[Sequence[float]]) -> tuple[flo
     raw = np.array(rows, dtype=np.float64).reshape(len(rows), len(model.weights))
     inputs = (raw - np.array(model.center)) / np.array(model.scale)
     return arrays.numbers(chances(arrays.floats(inputs @ np.array(model.weights) + model.bias)))
+
+
+@dataclass(frozen=True)
+class Share:
+    value: float
+    by_chance: float
+
+
+def spread_out(values: Sequence[float]) -> Floats | None:
+    if not all(math.isfinite(value) for value in values):
+        raise Rejected("寄与を調べる値に有限でない数がある。直し方: 測れなかった候補を、つまみの値ごと除いて渡す")
+    top = max(map(abs, values), default=0.0)
+    if not top > 0.0:
+        return None
+    scaled = [value / top for value in values]
+    low, high = min(scaled), max(scaled)
+    return np.array([(value - low) / (high - low) for value in scaled], dtype=np.float64) if high > low else None
+
+
+def paired(values: Sequence[float], answers: Sequence[float]) -> tuple[Floats, Floats] | None:
+    if len(values) != len(answers):
+        raise Rejected(
+            f"つまみの値が {len(values)} 個で、指標の値が {len(answers)} 個。直し方: 同じ候補の値を、同じ順で渡す"
+        )
+    first, second = spread_out(values), spread_out(answers)
+    return None if first is None or second is None else (first, second)
+
+
+def main_effect(values: Sequence[float], answers: Sequence[float], bins: int) -> Share | None:
+    if bins < 2:
+        raise Rejected(f"分ける数 {bins} が 2 より小さい。直し方: 2 以上の整数にする")
+    pair = paired(values, answers)
+    if pair is None:
+        return None
+    first, second = pair
+    lines = np.quantile(first, np.linspace(0.0, 1.0, bins + 1)[1:-1])
+    _, owners = np.unique(np.searchsorted(lines, first, side="right"), return_inverse=True)
+    sizes = np.bincount(owners)
+    if len(sizes) < 2:
+        _, owners = np.unique(first > np.min(first), return_inverse=True)
+        sizes = np.bincount(owners)
+    means = np.bincount(owners, second) / sizes
+    middle = np.mean(second)
+    between, whole = np.sum(sizes * (means - middle) ** 2), np.sum((second - middle) ** 2)
+    return Share(min(1.0, float(between / whole)), (len(sizes) - 1) / (len(first) - 1))
+
+
+def ranks(values: Floats) -> Floats:
+    _, places, counts = np.unique(values, return_inverse=True, return_counts=True)
+    ends = np.cumsum(counts)
+    return arrays.floats((ends - (counts - 1) / 2.0)[places])
+
+
+def rank_correlation(values: Sequence[float], answers: Sequence[float]) -> float | None:
+    pair = paired(values, answers)
+    if pair is None:
+        return None
+    first, second = (arrays.floats(found - np.mean(found)) for found in map(ranks, pair))
+    return max(-1.0, min(1.0, float(first @ second / np.sqrt((first @ first) * (second @ second)))))
