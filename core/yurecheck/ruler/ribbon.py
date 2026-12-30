@@ -1,3 +1,4 @@
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -93,6 +94,8 @@ def collide(found: list[Vector], ribbon: Ribbon, spheres: Sequence[Sphere]) -> N
 
 
 def step(ribbon: Ribbon, state: State, pins: Mapping[int, Vector], spheres: Sequence[Sphere], dt: float) -> State:
+    if not (math.isfinite(dt) and dt > 0.0):
+        raise ValueError(f"刻みの長さが {dt} で、計算を進められない。直し方: dt に、0 より大きい有限の秒数を渡す")
     counts = (len(ribbon.inverse_mass), len(state.positions), len(state.velocities))
     if len(set(counts)) != 1:
         raise ValueError(

@@ -169,6 +169,12 @@ def test_頂点の数が合わない状態は計算しない_足りない頂点�
         ribbon.step(free(DOWN), state, {}, [], H)
 
 
+@pytest.mark.parametrize("dt", [0.0, -0.0, -H, math.nan, math.inf, -math.inf])
+def test_0以下か有限でない刻みは計算しない_0で割った値や逆向きの時間を答えにしない(dt: float) -> None:
+    with pytest.raises(ValueError, match=r"刻みの長さが .* で、計算を進められない。直し方: dt に、0 より大きい有限"):
+        ribbon.step(hanging(1e-6, 1), ribbon.at_rest([STILL, (0.0, -0.5, 0.0)]), {0: STILL}, [], dt)
+
+
 def test_重なった2頂点の拘束と両端がピンの拘束は飛ばす_0で割った値を答えに混ぜない() -> None:
     stacked = Ribbon((1.0, 1.0), (Distance(0, 1, 0.5, 0.0),), STILL, 2)
     same: Vector = (0.3, 0.3, 0.3)
