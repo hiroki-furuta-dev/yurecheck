@@ -24,9 +24,8 @@ VSWHERE_QUERY = (
     "*",
     "-requires",
     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-    "-property",
-    "installationVersion",
 )
+CMAKE = "Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin"
 MONO_PLAYER = "Editor/Data/PlaybackEngines/windowsstandalonesupport/Variations/win64_player_nondevelopment_mono"
 
 type Run = Callable[[Sequence[str]], str | None]
@@ -84,13 +83,31 @@ def dotnet(machine: Machine) -> Item:
     return Item(name, State.MISSING, f"ある版: {', '.join(found) or 'なし'}。.NET SDK {DOTNET_MAJOR} を入れる")
 
 
+def vswhere(machine: Machine, wanted: str) -> str | None:
+    home = folder(machine, "ProgramFiles(x86)")
+    if home is None or not (home / VSWHERE).is_file():
+        return None
+    return machine.run((str(home / VSWHERE), *VSWHERE_QUERY, "-utf8", "-property", wanted))
+
+
+def vs_install(machine: Machine) -> Path | None:
+    lines = (vswhere(machine, "installationPath") or "").split("\n")
+    place = lines[0].strip()
+    return Path(place) if place else None
+
+
+def cmake_tool(machine: Machine, name: str) -> str | None:
+    if machine.run((name, "--version")) is not None:
+        return name
+    home = vs_install(machine)
+    bundled = None if home is None else home / CMAKE / f"{name}.exe"
+    return str(bundled) if bundled is not None and bundled.is_file() else None
+
+
 def compiler(machine: Machine) -> Item:
     name = "C++ のコンパイラ(MSVC)"
     how = "Visual Studio か Build Tools の「C++ によるデスクトップ開発」を入れる"
-    home = folder(machine, "ProgramFiles(x86)")
-    if home is None or not (home / VSWHERE).is_file():
-        return Item(name, State.MISSING, how)
-    found = first_version(machine.run((str(home / VSWHERE), *VSWHERE_QUERY)))
+    found = first_version(vswhere(machine, "installationVersion"))
     return Item(name, State.PRESENT, found) if found else Item(name, State.MISSING, how)
 
 

@@ -59,13 +59,18 @@ class Step:
     log: Path | None = None
 
 
-def library_steps(layout: Layout) -> tuple[Step, ...]:
-    native = str(layout.work / "native")
-    source = str(layout.root / "native")
+def native_steps(root: Path, target: Path, cmake: str, ctest: str, options: Sequence[str] = ()) -> tuple[Step, ...]:
+    native = str(target)
     return (
-        Step("DLL のビルドの用意", ("cmake", "-S", source, "-B", native, "-A", "x64")),
-        Step("DLL のビルド", ("cmake", "--build", native, "--config", "Release")),
-        Step("DLL の試験ベクトルとの照合", ("ctest", "--test-dir", native, "-C", "Release", "--output-on-failure")),
+        Step("DLL のビルドの用意", (cmake, "-S", str(root / "native"), "-B", native, "-A", "x64", *options)),
+        Step("DLL のビルド", (cmake, "--build", native, "--config", "Release")),
+        Step("DLL の試験ベクトルとの照合", (ctest, "--test-dir", native, "-C", "Release", "--output-on-failure")),
+    )
+
+
+def library_steps(layout: Layout, cmake: str = "cmake", ctest: str = "ctest") -> tuple[Step, ...]:
+    return (
+        *native_steps(layout.root, layout.work / "native", cmake, ctest),
         Step(
             "Yurecheck.Trace のビルド",
             (
@@ -132,8 +137,8 @@ def prepare(layout: Layout, commit: str) -> None:
         suite.write(layout.results / found.name, found.cases)
 
 
-def committed(machine: Machine, layout: Layout) -> str:
-    git = ("git", "-C", str(layout.root))
+def committed(machine: Machine, root: Path) -> str:
+    git = ("git", "-C", str(root))
     changed = machine.run((*git, "status", "--porcelain"))
     commit = (machine.run((*git, "rev-parse", "HEAD")) or "").strip()
     if changed is None or not commit:
@@ -169,9 +174,10 @@ def operate(layout: Layout, machine: Machine, execute: Execute) -> int:
     items = preflight.inspect(machine)
     if any(item.state is State.MISSING for item in items):
         raise Rejected(f"要る道具が足りない。直し方: 表の「足りない」を入れる\n{preflight.report(items)}")
-    commit = committed(machine, layout)
+    commit = committed(machine, layout.root)
     sys.stdout.write(f"== 仕事の番号の照合\n{rounds.same_ids().detail}\n")
-    perform(library_steps(layout), execute)
+    cmake, ctest = (preflight.cmake_tool(machine, name) or name for name in ("cmake", "ctest"))
+    perform(library_steps(layout, cmake, ctest), execute)
     prepare(layout, commit)
     editor = preflight.editors(machine)[preflight.UNITY] / "Editor" / "Unity.exe"
     perform([build_step(layout, editor)], execute)
@@ -197,15 +203,19 @@ def execute(command: Sequence[str]) -> int:
     return subprocess.run((tool, *command[1:]), timeout=LIMIT_S, check=False).returncode
 
 
-def main() -> int:
+def guarded(work: Callable[[], int]) -> int:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8", line_buffering=True)
     try:
-        return operate(Layout(ROOT), preflight.this_machine(), execute)
+        return work()
     except (Rejected, subprocess.TimeoutExpired) as error:
         sys.stderr.write(f"{error}\n")
         return 1
+
+
+def main() -> int:
+    return guarded(lambda: operate(Layout(ROOT), preflight.this_machine(), execute))
 
 
 if __name__ == "__main__":

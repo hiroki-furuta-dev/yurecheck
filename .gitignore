@@ -12,3 +12,13 @@ engines/unity/host/Logs/
 engines/unity/host/Temp/
 engines/unity/host/UserSettings/
 engines/unity/host/ProjectSettings/
+
+engines/ue/host/commit.txt
+engines/ue/host/Binaries/
+engines/ue/host/DerivedDataCache/
+engines/ue/host/Intermediate/
+engines/ue/host/Saved/
+engines/ue/host/Plugins/*/Binaries/
+engines/ue/host/Plugins/*/Intermediate/
+engines/ue/host/Plugins/Yurecheck/Source/ThirdParty/YurecheckNative/include/
+engines/ue/host/Plugins/Yurecheck/Source/ThirdParty/YurecheckNative/lib/
