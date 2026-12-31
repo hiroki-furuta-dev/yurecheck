@@ -9,6 +9,21 @@
 
 namespace yurecheck {
 
+class ClothSource {
+  public:
+    ClothSource() = default;
+    ClothSource(const ClothSource &) = delete;
+    ClothSource(ClothSource &&) = delete;
+    ClothSource &operator=(const ClothSource &) = delete;
+    ClothSource &operator=(ClothSource &&) = delete;
+    virtual ~ClothSource() = default;
+
+    [[nodiscard]] virtual std::vector<std::string> solver_meshes() const = 0;
+    [[nodiscard]] virtual std::vector<std::string> render_meshes() const = 0;
+    [[nodiscard]] virtual std::vector<Vec3> solver_vertices(const std::string &mesh) const = 0;
+    [[nodiscard]] virtual std::vector<Vec3> render_vertices(const std::string &mesh) const = 0;
+};
+
 class Rig {
   public:
     Rig() = default;
@@ -23,6 +38,7 @@ class Rig {
     [[nodiscard]] virtual Rigid world(std::size_t bone) const = 0;
     virtual void place(std::size_t bone, const Rigid &local) = 0;
     [[nodiscard]] virtual std::vector<Vec3> vertices(const std::string &mesh) const = 0;
+    [[nodiscard]] virtual const ClothSource *cloth() const { return nullptr; }
 };
 
 class SpringTool {

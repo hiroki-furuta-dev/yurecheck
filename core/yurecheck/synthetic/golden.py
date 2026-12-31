@@ -140,7 +140,8 @@ def broken() -> Recording:
 
 def texts() -> Mapping[str, str]:
     return {
-        "job_moving": jobs.vector_text(FORMAT),
+        "job_cloth": jobs.vector_text(FORMAT, jobs.clothed()),
+        "job_moving": jobs.vector_text(FORMAT, jobs.recording()),
         "json_nested": json_text((*TEXTS, *NESTED)),
         "json_numbers": json_text(number_values()),
         "sha256": digest_text(),

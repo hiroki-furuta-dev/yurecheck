@@ -120,7 +120,7 @@ target_link_libraries(abi_test PRIVATE yurecheck_refsolver)
 add_test(NAME DLLの構造体の欄の位置はCSharpと共通の表のとおり_呼ぶ側と値がずれない COMMAND abi_test ${VECTORS}/abi.vectors)
 add_test(NAME DLLの構造体の表の位置が違えば見つける COMMAND abi_test ${VECTORS}/abi.vectors moved)
 
-add_library(yurecheck_job STATIC src/job.cpp src/pose.cpp src/runner.cpp src/summary.cpp)
+add_library(yurecheck_job STATIC src/job.cpp src/pose.cpp src/runner.cpp src/summary.cpp src/timing.cpp)
 target_include_directories(yurecheck_job PUBLIC include)
 target_link_libraries(yurecheck_job PUBLIC yurecheck_coordinates yurecheck_trace)
 
@@ -160,6 +160,19 @@ add_test(NAME Cppは仕事の節のキーと値の組の崩れを拒む COMMAND 
 add_test(NAME Cppは道具と鎖とメッシュの食い違う仕事を拒む COMMAND job_test refuses_contradictions ${JOB})
 add_test(NAME Cppは開けない仕事のファイルを黙って見逃さない COMMAND job_test reports_unreadable ${JOB})
 add_test(NAME Cppの要約は有限でない値を数えて有限の点だけで範囲を取る COMMAND job_test counts_nonfinite ${JOB})
+
+add_executable(cloth_test tests/cloth_test.cpp tests/cloth_rig.cpp tests/fake_rig.cpp tests/job_file.cpp tests/writer_vector_file.cpp)
+target_include_directories(cloth_test PRIVATE src)
+target_link_libraries(cloth_test PRIVATE yurecheck_job)
+
+set(CLOTH ${VECTORS}/job_cloth.vectors)
+
+add_test(NAME Cppの布の粒子と表示はUEの座標から正準へ写りPythonの答えと同じバイト列 COMMAND cloth_test golden_matches ${CLOTH})
+add_test(NAME Cppは配列の名前に使えない布と同じ名前の布を流す前に拒む COMMAND cloth_test refuses_names ${CLOTH})
+add_test(NAME Cppは布の頂点の数が0か刻みの途中で変われば拒む COMMAND cloth_test refuses_changed_count ${CLOTH})
+add_test(NAME Cppの刻みごとの処理時間は時計の差をmsで持ちPythonが読む形で書く COMMAND cloth_test writes_timing ${CLOTH})
+add_test(NAME Cppの処理時間は道具の計算だけを挟む COMMAND cloth_test times_only_tool ${CLOTH})
+add_test(NAME Cppの処理時間は軌跡と同じフォルダに書いても軌跡のファイルを変えない COMMAND cloth_test keeps_trace ${CLOTH})
 
 add_executable(reference_tool_test tests/reference_tool_test.cpp tests/fake_rig.cpp tests/job_file.cpp tests/writer_vector_file.cpp)
 target_include_directories(reference_tool_test PRIVATE src)

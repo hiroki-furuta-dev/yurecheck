@@ -28,3 +28,5 @@
 {"date": "2026-12-30", "kind": "empty-path-variable", "what": "道具のモジュールの名前を mad と思い込んで置き場を変数に入れ、空になった変数を確かめずに grep に渡し、標準入力を待って2分の上限まで止まった", "check": null}
 {"date": "2026-12-31", "kind": "unreachable-guard", "what": "軌跡に要る配列が無いときの指摘を dispatch に書いたが、目録のスキーマが必須の配列の欠けを先に拒むので、届かないコードだった(新しいテストが見つけて消した)", "check": null}
 {"date": "2026-12-31", "kind": "match-hits-tmp-path", "what": "pytest.raises の match の句がテスト名にも入っていて、エラー文の中の tmp_path に当たり、別の理由の拒否でもテストが通っていた(コードを変える確認で見つけ、先頭からの一致に直した)", "check": null}
+{"date": "2026-12-31", "kind": "fixture-header-assumed", "what": "合成の仕事の軌跡を骨格つきの検査に渡せると思い込んで布の試験を書き、見出しの素材の hash が骨格と対応しない素材なので試験が落ちた", "check": null}
+{"date": "2026-12-31", "kind": "analyzer-run-skipped", "what": "C# の手元の確かめを dotnet test と dotnet format だけで済ませ、解析器の設定つきのビルドを流さずにコミットを試み、10分の検査の終わりで CA1861 が2件出て差し戻された", "check": null}

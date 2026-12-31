@@ -8,13 +8,16 @@
 #include "yurecheck/rig.hpp"
 #include "yurecheck/sha256.hpp"
 #include "yurecheck/summary.hpp"
+#include "yurecheck/timing.hpp"
 #include "yurecheck/trace.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -25,12 +28,20 @@ namespace {
 using json::Member;
 using json::Value;
 
+constexpr std::string_view NAME_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_@.-";
+
+constexpr const char *SOLVER = "mesh/solver/";
+constexpr const char *RENDER = "mesh/render/";
+
+using Tracks = std::map<std::string, std::vector<float>>;
+
 struct Gathered {
     std::vector<double> primary;
     std::vector<double> final;
     std::vector<float> positions;
     std::vector<float> rotations;
-    std::map<std::string, std::vector<float>> checks;
+    Tracks checks;
+    Tracks cloths;
     std::vector<Value> ticks;
 };
 
@@ -71,6 +82,40 @@ std::vector<float> flat(const std::vector<Vec3> &points) {
     return found;
 }
 
+void open_tracks(Tracks &tracks, const std::string &prefix, const std::vector<std::string> &meshes) {
+    for (const std::string &mesh : meshes) {
+        if (mesh.empty() || mesh.find_first_not_of(NAME_LETTERS) != std::string::npos) {
+            throw std::invalid_argument("布の名前を配列の名前に使えない: " + mesh +
+                                        "。直し方: 英数字と _ @ . - だけの、1文字以上の名前にする");
+        }
+        std::string name = prefix;
+        name += mesh;
+        if (!tracks.try_emplace(name).second) {
+            throw std::invalid_argument("同じ名前の布が2回ある: " + name + "。直し方: 布の名前を1つずつにする");
+        }
+    }
+}
+
+void capture(Tracks &tracks, const std::string &name, std::size_t frame, const std::vector<Vec3> &points) {
+    std::vector<float> &track = tracks.at(name);
+    const std::vector<float> added = flat(points);
+    if (added.empty() || track.size() != added.size() * frame) {
+        throw std::invalid_argument(name + " の頂点の数が " + std::to_string(points.size()) +
+                                    " で、前の刻みと違うか 0。直し方: 全部の刻みで、同じ頂点を同じ順に渡す");
+    }
+    extend(track, added);
+}
+
+void add_cloth(Gathered &found, const ClothSource &cloth) {
+    const std::size_t frame = found.ticks.size();
+    for (const std::string &mesh : cloth.solver_meshes()) {
+        capture(found.cloths, SOLVER + mesh, frame, cloth.solver_vertices(mesh));
+    }
+    for (const std::string &mesh : cloth.render_meshes()) {
+        capture(found.cloths, RENDER + mesh, frame, cloth.render_vertices(mesh));
+    }
+}
+
 Value row(std::int64_t index, const JobTick &tick, const std::string &primary, double dt,
           const std::vector<Value> &inner) {
     return Value::table({
@@ -109,13 +154,20 @@ void prepare(const JobTick &tick, bool reset, Rig &rig, SpringTool *tool) {
     }
 }
 
-void advance(Gathered &found, const Job &job, const JobTick &tick, Rig &rig, SpringTool *tool) {
+void advance(Gathered &found, const Job &job, const JobTick &tick, Rig &rig, SpringTool *tool, StepTiming &timing) {
     const std::size_t index = found.ticks.size();
     prepare(tick, tick.reset || index == 0, rig, tool);
     const std::vector<double> before = affines(rig);
+    const double dt = tick_length(job);
+    std::optional<double> advanced;
+    timing.measure([&] {
+        if (tool != nullptr) {
+            advanced = tool->advance(dt);
+        }
+    });
     std::vector<Value> inner;
-    if (tool != nullptr) {
-        inner.push_back(Value::number(tool->advance(tick_length(job))));
+    if (advanced.has_value()) {
+        inner.push_back(Value::number(*advanced));
     }
     extend(found.primary, before);
     extend(found.final, affines(rig));
@@ -125,8 +177,11 @@ void advance(Gathered &found, const Job &job, const JobTick &tick, Rig &rig, Spr
             found.checks.emplace("check/" + mesh.kind + "/" + std::to_string(index), flat(rig.vertices(mesh.name)));
         }
     }
+    if (const ClothSource *cloth = rig.cloth(); cloth != nullptr) {
+        add_cloth(found, *cloth);
+    }
     const std::string primary = sha256(trace::block({before.size()}, before).data);
-    found.ticks.push_back(row(static_cast<std::int64_t>(index), tick, primary, tick_length(job), inner));
+    found.ticks.push_back(row(static_cast<std::int64_t>(index), tick, primary, dt, inner));
 }
 
 std::vector<Member> header(const Job &job, const Sections &received) {
@@ -162,6 +217,10 @@ trace::Recording finished(const Job &job, const Gathered &found, std::vector<Mem
         arrays.emplace(name, trace::block({points.size() / 3, 3}, points));
         extend(measured.singles, points);
     }
+    for (const auto &[name, points] : found.cloths) {
+        arrays.emplace(name, trace::block({frames, points.size() / frames / 3, 3}, points));
+        extend(measured.singles, points);
+    }
     return {
         .header = std::move(head),
         .arrays = arrays,
@@ -174,6 +233,11 @@ trace::Recording finished(const Job &job, const Gathered &found, std::vector<Mem
 }
 
 trace::Recording run_job(const Job &job, Rig &rig, SpringTool *tool, const Sections &received) {
+    StepTiming timing;
+    return run_job(job, rig, tool, received, timing);
+}
+
+trace::Recording run_job(const Job &job, Rig &rig, SpringTool *tool, const Sections &received, StepTiming &timing) {
     if (rig.count() != job.bones.size()) {
         throw std::invalid_argument("骨の数が仕事と違う。直し方: 仕事の骨の一覧と同じ順で骨を渡す");
     }
@@ -182,8 +246,12 @@ trace::Recording run_job(const Job &job, Rig &rig, SpringTool *tool, const Secti
     }
     const std::vector<Member> head = header(job, received);
     Gathered found;
+    if (const ClothSource *cloth = rig.cloth(); cloth != nullptr) {
+        open_tracks(found.cloths, SOLVER, cloth->solver_meshes());
+        open_tracks(found.cloths, RENDER, cloth->render_meshes());
+    }
     for (const JobTick &tick : job.ticks) {
-        advance(found, job, tick, rig, tool);
+        advance(found, job, tick, rig, tool, timing);
     }
     return finished(job, found, head);
 }

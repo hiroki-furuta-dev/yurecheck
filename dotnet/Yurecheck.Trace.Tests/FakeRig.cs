@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Yurecheck.Trace.Tests
 {
-    internal sealed class FakeRig : IRig
+    internal class FakeRig : IRig
     {
         private readonly IReadOnlyList<int> parents;
         private readonly RigidPose[] locals;

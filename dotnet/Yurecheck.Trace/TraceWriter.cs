@@ -40,9 +40,11 @@ namespace Yurecheck.Trace
             return found;
         }
 
-        public static void Write(string directory, Recording recording)
+        public static void Write(string directory, Recording recording) => Write(directory, Files(recording));
+
+        public static void Write(string directory, IReadOnlyDictionary<string, byte[]> files)
         {
-            foreach (KeyValuePair<string, byte[]> file in Files(recording))
+            foreach (KeyValuePair<string, byte[]> file in files ?? throw new ArgumentNullException(nameof(files)))
             {
                 string path = Path.Combine(directory, file.Key);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
