@@ -61,6 +61,18 @@
       "state": "provisional",
       "basis": "Unity の接着の関数の数の上限。約束の試験を P13 まで足した形が 22 個なので、道具を1つ足せる余裕を見て置いた。段2の後に決め直す"
     },
+    "J03.ue_adapter_lines": {
+      "value": 600.0,
+      "unit": "line",
+      "state": "provisional",
+      "basis": "UE の接着(engines/ue/host/ のプラグインの Private/)の C++ の行数の上限。約束の試験を P13 まで通した形が、P12 の素材のメッシュの読み込みを含めて 517 行なので、道具を1つ足せる余裕を見て置いた。道具を足した後に決め直す"
+    },
+    "J03.ue_adapter_functions": {
+      "value": 35.0,
+      "unit": "function",
+      "state": "provisional",
+      "basis": "UE の接着の、中身のある関数の数の上限。約束の試験を P13 まで通した形が 30 個なので、道具を1つ足せる余裕を見て置いた。道具を足した後に決め直す"
+    },
     "P01.probe_volume_rel": {
       "value": 0.001,
       "unit": "ratio",

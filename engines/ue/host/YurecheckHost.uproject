@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "Runs Yurecheck jobs in Unreal Engine",
+	"Modules": [
+		{
+			"Name": "YurecheckHost",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "Yurecheck",
+			"Enabled": true
+		}
+	]
+}

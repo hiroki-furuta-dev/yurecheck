@@ -34,4 +34,5 @@ pythonpath = ["core"]
 
 [tool.mad]
 languages = { "core/" = "python", "checks/" = "python", "native/" = "cpp", "dotnet/" = "csharp", "engines/unity/" = "csharp" }
+unchecked = ["engines/ue/"]
 protected = ["uv.lock", ".pre-commit-config.yaml", ".github/", "AGENTS.md", ".claude/"]

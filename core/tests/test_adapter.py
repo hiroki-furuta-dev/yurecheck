@@ -4,7 +4,9 @@ from yurecheck.judge import thresholds
 from yurecheck.trace import manifest
 
 ADAPTER = manifest.SCHEMAS.parent / "engines" / "unity" / "com.yurecheck.runner"
+UE_ADAPTER = manifest.SCHEMAS.parent / "engines/ue/host/Plugins/Yurecheck/Source/Yurecheck/Private"
 FUNCTION = re.compile(r"^\s+(?:public|private|internal|protected)\b[^=;(\n]*\(", re.MULTILINE)
+UE_FUNCTION = re.compile(r"^(?: {4})?(?!(?:if|for|while|switch|return)\b)[\w\[~][^\n;={}()]*\([^;{}]*\{", re.MULTILINE)
 CALCULATION = re.compile(r"\b(?:Mathf?|math)\.\w+\(|\b(?:Dot|Cross|Slerp|Lerp|Inverse)\(")
 SAMPLE = """
     internal sealed class Sample
@@ -20,6 +22,27 @@ SAMPLE = """
         private static string Name(
             int place) => $"{place}";
     }
+"""
+UE_SAMPLE = """
+constexpr int SIZE = 3;
+
+template <typename Item> std::vector<Item> items(int size) {
+    if (size > SIZE) {
+        refuse(size);
+    }
+    return std::vector<Item>(size);
+}
+
+Rig::Rig(int size)
+    : size_(size) {}
+
+class Module final : public Base {
+  public:
+    void start() override { use(SIZE); }
+    int count() const;
+};
+
+IMPLEMENT_MODULE(Module, Sample)
 """
 
 
@@ -51,3 +74,26 @@ def test_接着の上限は仮の状態で台帳にある() -> None:
     found = thresholds.load().entries
     for key, value in (("J03.adapter_lines", 400.0), ("J03.adapter_functions", 30.0)):
         assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
+
+
+def test_UEの接着は行数と中身のある関数の数の上限を超えない_計算はライブラリへ移す() -> None:
+    lines = thresholds.load()
+    found = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(UE_ADAPTER.rglob("*"))
+        if path.suffix in {".h", ".cpp"}
+    }
+    assert {"Avatar.cpp", "BoneRig.cpp", "BoneRig.h", "Received.cpp", "YurecheckModule.cpp"} <= set(found)
+    size = sum(len(text.splitlines()) for text in found.values())
+    functions = sum(len(UE_FUNCTION.findall(text)) for text in found.values())
+    assert 0 < size <= lines.value("J03.ue_adapter_lines")
+    assert 0 < functions <= lines.value("J03.ue_adapter_functions")
+    counted = [match.group().split("(")[0] for match in UE_FUNCTION.finditer(UE_SAMPLE)]
+    assert counted == ["template <typename Item> std::vector<Item> items", "Rig::Rig", "    void start"]
+
+
+def test_UEの接着の上限は仮の状態で台帳にある() -> None:
+    found = thresholds.load().entries
+    for key, value in (("J03.ue_adapter_lines", 600.0), ("J03.ue_adapter_functions", 35.0)):
+        assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
+        assert "決め直す" in found[key].basis
