@@ -65,7 +65,7 @@ FMeshDescription described(const AvatarSkin &skin, const Avatar &avatar, const F
 USkeletalMesh *skin_mesh(const AvatarSkin &skin, const Avatar &avatar, const FReferenceSkeleton &bones) {
     const FMeshDescription shape = described(skin, avatar, bones);
     const FMeshDescription *shapes[] = {&shape};
-    const TArray<FSkeletalMaterial> materials = {FSkeletalMaterial(nullptr, "skin", "skin")};
+    const TArray<FSkeletalMaterial> materials = {FSkeletalMaterial(nullptr, FName("skin"), FName("skin"))};
     FStaticToSkeletalMeshConverter::FInitializationParams options;
     options.Materials = materials;
     options.bRecomputeNormals = true;
