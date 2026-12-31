@@ -14,6 +14,11 @@
     <None Include="..\..\vectors\*.vectors" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\engines\unity\Stubs\UnityEngine.cs" LinkBase="unity" />
+    <Compile Include="..\..\engines\unity\Stubs\UnityModules.cs" LinkBase="unity" />
+    <Compile Include="..\..\engines\unity\com.yurecheck.runner\Runtime\TransformRig.cs" LinkBase="unity" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Yurecheck.Trace\Yurecheck.Trace.csproj" />
   </ItemGroup>
 </Project>

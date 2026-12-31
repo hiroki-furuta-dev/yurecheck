@@ -73,6 +73,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
+        "com.unity.modules.cloth": "1.0.0",
         "com.vrmc.gltf": "0.131.5",
         "com.vrmc.vrm": "0.131.5"
       }
@@ -88,6 +89,14 @@
       "depth": 2,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.unity.modules.cloth": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0"
+      }
     },
     "com.unity.modules.director": {
       "version": "1.0.0",
