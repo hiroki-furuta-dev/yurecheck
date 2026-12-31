@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import math
+import shlex
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -11,7 +12,9 @@ from yurecheck.assets.avatar import Avatar, Hit, Strand
 from yurecheck.assets.casing import Cover
 from yurecheck.assets.clips import Clip
 from yurecheck.assets.shell import Triangle
-from yurecheck.engine import denting, preview, swaying
+from yurecheck.engine import denting, dispatch, overrides, preview, swaying
+from yurecheck.engine.dispatch import Execute, Observation, Target
+from yurecheck.experiment.ledger import Engine
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Floats, Values
 from yurecheck.ext.jsonvalue import Json
@@ -20,22 +23,24 @@ from yurecheck.judge.thresholds import Thresholds
 from yurecheck.metrics import lifting, penetration
 from yurecheck.metrics import swaying as sway
 from yurecheck.ruler import bone
-from yurecheck.ruler.bone import Chain, Joint, Rigid, Sphere
+from yurecheck.ruler.bone import Joint, Rigid, Sphere
 from yurecheck.search import evaluate, knobs, optimize, sensitivity
 from yurecheck.search.evaluate import Limits, Reading
-from yurecheck.search.knobs import Knob, Setting, Space, Timing
+from yurecheck.search.knobs import Setting, Space
 from yurecheck.search.optimize import Outcome, Plan, Problem
 from yurecheck.trace.canonical import Vector, cross
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.tags import Tag
+from yurecheck.trace.verdict import Judgment, Status
+from yurecheck.trace.verdict import Outcome as Verdict
 
 SCHEMA = "yurecheck.tuning/1.0.0"
-WHOLE = "全部の鎖"
-STIFFNESS = "stiffness_scale"
-DRAG = "drag_force"
-GRAVITY = "gravity_power_scale"
-HIT = "hit_radius_scale"
-COLLIDER = "colliders.radius_scale"
+Group = overrides.Group
+WHOLE = overrides.WHOLE
+reach = overrides.reach
+grouped = overrides.grouped
+space = overrides.space
+applied = overrides.applied
 STILL = 1e-4
 MIN_SWING = 0.5
 MAX_SWING = 2.0
@@ -45,12 +50,6 @@ MIN_COVERAGE = 0.5
 MOTIONS = ("head_turn", "step_stop")
 EXPLAINED = "NSGA-II"
 SEARCHES: Mapping[str, optimize.Search] = {EXPLAINED: optimize.nsga2, "乱択": optimize.scattered}
-
-
-@dataclass(frozen=True)
-class Group:
-    name: str
-    strands: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -65,115 +64,6 @@ class Sampling:
 
 def pairs[A, B](first: Sequence[A], second: Sequence[B]) -> list[tuple[A, B]]:
     return list(zip(first, second, strict=True))
-
-
-def reach(strand: Strand) -> float:
-    return math.fsum(math.hypot(*joint.translation) for joint in strand.chain.joints[1:])
-
-
-def grouped(found: Avatar, wanted: Sequence[str] = ()) -> tuple[Group, ...]:
-    swaying_ = {number: strand.name for number, strand in enumerate(found.strands) if reach(strand) > 0.0}
-    groups = tuple(
-        Group(text or WHOLE, tuple(number for number, name in swaying_.items() if text in name))
-        for text in (wanted or ("",))
-    )
-    for group in groups:
-        if not group.strands:
-            raise Rejected(
-                f"{group.name} に当たる、長さのある揺れの鎖が無い。"
-                f"直し方: 次の名前の一部を書く: {', '.join(dict.fromkeys(swaying_.values()))}"
-            )
-    owned = [number for group in groups for number in group.strands]
-    repeated = sorted({swaying_[number] for number in owned if owned.count(number) > 1})
-    if repeated:
-        raise Rejected(f"2つの組に入る鎖がある: {', '.join(repeated)}。直し方: 組の名前を、重ならないように書く")
-    return groups
-
-
-def moving(found: Avatar, group: Group) -> list[Joint]:
-    return [joint for number in group.strands for joint in found.strands[number].chain.joints[:-1]]
-
-
-def mean_drag(found: Avatar, group: Group) -> float:
-    drags = [joint.drag_force for joint in moving(found, group)]
-    return math.fsum(drags) / len(drags)
-
-
-def touching(found: Avatar, groups: Sequence[Group]) -> frozenset[Hit]:
-    return frozenset(hit for group in groups for number in group.strands for hit in found.strands[number].hits)
-
-
-def label(number: int, name: str) -> str:
-    return f"group{number}.{name}"
-
-
-def space(found: Avatar, groups: Sequence[Group]) -> Space:
-    made: list[Knob] = []
-
-    def add(name: str, low: float, high: float, default: float, part: str, timing: Timing) -> None:
-        made.append(Knob(name, low, high, "1", default, part, timing, None, name))
-
-    for number, group in enumerate(groups):
-        joints = moving(found, group)
-        hitting = [
-            joint
-            for index in group.strands
-            if found.strands[index].hits
-            for joint in found.strands[index].chain.joints[:-1]
-        ]
-        if any(joint.stiffness != 0.0 for joint in joints):
-            add(label(number, STIFFNESS), 0.25, 4.0, 1.0, group.name, Timing.NEXT_TICK)
-        add(label(number, DRAG), 0.0, 1.0, mean_drag(found, group), group.name, Timing.NEXT_TICK)
-        if any(joint.gravity_power != 0.0 for joint in joints):
-            add(label(number, GRAVITY), 0.0, 2.0, 1.0, group.name, Timing.NEXT_TICK)
-        if any(joint.hit_radius != 0.0 for joint in hitting):
-            add(label(number, HIT), 0.5, 2.0, 1.0, group.name, Timing.NEXT_TICK)
-    if any(hit.shape.radius != 0.0 for hit in touching(found, groups)):
-        add(COLLIDER, 0.8, 1.25, 1.0, "当たり判定", Timing.REBUILD)
-    return Space(tuple(made))
-
-
-def tuned(strand: Strand, values: Mapping[str, float], number: int, drag: float) -> Strand:
-    stiff, heavy, thick = (values.get(label(number, name), 1.0) for name in (STIFFNESS, GRAVITY, HIT))
-    shift = values[label(number, DRAG)] - drag
-
-    def changed(joint: Joint) -> Joint:
-        return replace(
-            joint,
-            stiffness=joint.stiffness * stiff,
-            drag_force=min(1.0, max(0.0, joint.drag_force + shift)),
-            gravity_power=joint.gravity_power * heavy,
-            hit_radius=joint.hit_radius * thick,
-        )
-
-    *joints, last = strand.chain.joints
-    return replace(strand, chain=Chain((*(changed(joint) for joint in joints), last)))
-
-
-def resized(hit: Hit, scale: float) -> Hit:
-    return replace(hit, shape=replace(hit.shape, radius=hit.shape.radius * scale))
-
-
-def applied(found: Avatar, groups: Sequence[Group], values: Mapping[str, float]) -> Avatar:
-    names = {knob.name for knob in space(found, groups).knobs}
-    if set(values) != names:
-        raise Rejected(
-            f"つまみの名前が宣言と違う: {', '.join(sorted(set(values) ^ names))}。"
-            "直し方: space が作ったつまみの値を全部渡す"
-        )
-    strands = list(found.strands)
-    for number, group in enumerate(groups):
-        drag = mean_drag(found, group)
-        for index in group.strands:
-            strands[index] = tuned(strands[index], values, number, drag)
-    shared, scale = touching(found, groups), values.get(COLLIDER, 1.0)
-    return replace(
-        found,
-        strands=tuple(
-            replace(strand, hits=tuple(resized(hit, scale) if hit in shared else hit for hit in strand.hits))
-            for strand in strands
-        ),
-    )
 
 
 def load(found: Avatar, groups: Sequence[Group]) -> float:
@@ -340,9 +230,16 @@ def stage(
     )
 
 
-def observed(given: Stage, trial: Avatar, taken: Shot) -> list[Reading]:
-    frames = swinging.run(trial, taken.clip.ticks, 1.0 / taken.clip.fps)
-    placed = [frame.placed for frame in frames]
+type Placed = Sequence[Sequence[Rigid]]
+type Player = Callable[[Avatar, Clip], Placed]
+type Evaluator = Callable[[Stage, Avatar, Shot], Sequence[Reading]]
+
+
+def simulated(trial: Avatar, clip: Clip) -> Placed:
+    return [frame.placed for frame in swinging.run(trial, clip.ticks, 1.0 / clip.fps)]
+
+
+def scored(given: Stage, trial: Avatar, taken: Shot, placed: Placed) -> list[Reading]:
     found: list[list[Moves]] = [
         [
             moves(
@@ -398,31 +295,106 @@ def observed(given: Stage, trial: Avatar, taken: Shot) -> list[Reading]:
     ]
 
 
+def observed(given: Stage, trial: Avatar, taken: Shot) -> list[Reading]:
+    return scored(given, trial, taken, simulated(trial, taken.clip))
+
+
+def played(player: Player) -> Evaluator:
+    def evaluator(given: Stage, trial: Avatar, taken: Shot) -> list[Reading]:
+        return scored(given, trial, taken, player(trial, taken.clip))
+
+    return evaluator
+
+
+def readings(given: Stage, trial: Avatar, seen: Observation) -> list[Reading]:
+    scores = seen.scores
+    if seen.status is Status.NOT_ESTABLISHED:
+        reasons = "、".join(f"{finding.code}({finding.where}): {finding.detail}" for finding in seen.findings)
+        raise Rejected(f"計測不成立で、設定の良否ではない: {reasons}。直し方: 指摘を解消して、受け口で流し直す")
+    if scores is None:
+        raise Rejected("層① 非有限: 軌跡に NaN か無限大がある。直し方: 剛性と抗力を計算が安定する範囲に戻す")
+    if scores.lift is None:
+        raise Rejected("静止の浮きを測れなかった。直し方: 静止の刻みのある動きを渡す")
+    lift, common = scores.lift.high_m / given.length_m, failed(seen.whole)
+    strands = {strand.number: strand for strand in seen.strands}
+    found: list[Reading] = []
+    for group, coverage in pairs(given.groups, given.coverage):
+        own = [strands[number] for number in group.strands]
+        sways = [strand.sway for strand in own if strand.sway is not None]
+        flutters = [one.flutter_m / one.length_m for one in sways if one.flutter_m is not None]
+        if len(flutters) != len(own):
+            raise Rejected(f"{group.name} のばたつきを測れなかった。直し方: 途中でリセットしない、長い動きを渡す")
+        found.append(
+            Reading(
+                failures=common + sum(failed(strand.judgments) for strand in own),
+                penetration=max(scores.dent.deepest_m / given.length_m, scores.dent.share),
+                flutter=max(flutters),
+                load=load(trial, given.groups) / given.load,
+                swing=max(one.swing_m / one.length_m for one in sways),
+                lift=lift,
+                coverage=coverage,
+            )
+        )
+    return found
+
+
+def failed(judgments: Sequence[Judgment]) -> int:
+    return sum(judgment.outcome is Verdict.FAIL for judgment in judgments)
+
+
+def command_evaluator(
+    source: bytes, command: Sequence[str], directory: Path, target: Target, run: Execute = dispatch.execute
+) -> Evaluator:
+    if not command:
+        raise Rejected("外部のコマンドが空。直し方: 仕事のフォルダを最後の引数に受け取るコマンドを書く")
+
+    def evaluator(given: Stage, trial: Avatar, taken: Shot) -> list[Reading]:
+        plan = dispatch.prepare(source, trial, taken.clip, target)
+        home = directory / plan.name
+        results = dispatch.flow(plan, home, command, run)
+        sample = dispatch.Sample(taken.looked, taken.idle)
+        found = readings(given, trial, dispatch.collect(results, plan, given.body, given.cloth, sample, given.lines))
+        (home / "assets" / plan.job.asset_file).unlink()
+        return found
+
+    return evaluator
+
+
 @dataclass
 class Bench:
     stage: Stage
     space: Space
     base: tuple[Reading, ...]
     kept: dict[str, tuple[Reading, ...]] = field(default_factory=dict[str, tuple[Reading, ...]])
+    evaluator: Evaluator = observed
 
     def measure(self, values: Mapping[str, float]) -> tuple[Reading, ...]:
         trial = applied(self.stage.found, self.stage.groups, values)
         name = knobs.key(self.space, [values[knob.name] for knob in self.space.knobs])
         if name not in self.kept:
-            self.kept[name] = relative(raw(self.stage, trial), self.base)
+            self.kept[name] = relative(raw(self.stage, trial, self.evaluator), self.base)
         return self.kept[name]
 
 
-def raw(given: Stage, trial: Avatar) -> tuple[Reading, ...]:
-    return tuple(reading for taken in given.shots for reading in observed(given, trial, taken))
+def raw(given: Stage, trial: Avatar, evaluator: Evaluator = observed) -> tuple[Reading, ...]:
+    found: list[Reading] = []
+    for taken in given.shots:
+        own = evaluator(given, trial, taken)
+        if len(own) != len(given.groups):
+            raise Rejected(
+                f"評価器の返した値が {len(own)} 個で、組の {len(given.groups)} 個と違う。"
+                "直し方: 組ごとに1つずつ、組の順で値を返す"
+            )
+        found.extend(own)
+    return tuple(found)
 
 
 def relative(found: Sequence[Reading], base: Sequence[Reading]) -> tuple[Reading, ...]:
     return tuple(replace(own, swing=own.swing / first.swing) for own, first in pairs(found, base))
 
 
-def bench(given: Stage) -> Bench:
-    base = raw(given, given.found)
+def bench(given: Stage, evaluator: Evaluator = observed) -> Bench:
+    base = raw(given, given.found, evaluator)
     names = [(taken.clip.name, group.name) for taken in given.shots for group in given.groups]
     for (motion, group), reading in pairs(names, base):
         if reading.swing < STILL:
@@ -431,7 +403,7 @@ def bench(given: Stage) -> Bench:
                 "直し方: その鎖が揺れる動きを選ぶか、揺れない鎖を組から外す"
             )
     found = space(given.found, given.groups)
-    return Bench(given, found, base, {knobs.key(found, knobs.original(found)): relative(base, base)})
+    return Bench(given, found, base, {knobs.key(found, knobs.original(found)): relative(base, base)}, evaluator)
 
 
 def limits() -> Limits:
@@ -614,6 +586,9 @@ class Options(argparse.Namespace):
     seconds: float = 3.0
     every: int = 10
     idle_every: int = 30
+    runner: str | None = None
+    engine: str = "unity"
+    tool: str = "univrm"
 
 
 def options(arguments: Sequence[str] | None) -> Options:
@@ -629,6 +604,14 @@ def options(arguments: Sequence[str] | None) -> Options:
         ("--seconds", float, "1つの動きの長さ(既定 3 秒。前後の静止の 2 秒を含む)"),
         ("--every", int, "貫通を測る間隔(既定 10 刻み)"),
         ("--idle-every", int, "浮きを測る間隔(既定 30 刻み)"),
+        (
+            "--runner",
+            str,
+            "候補をエンジンで流すコマンド。空白で区切り、パスは / で書く。最後の引数に仕事のフォルダを付けて呼び、"
+            "results/ の軌跡を読む(既定は Python の計算)。仕事は --out の runs/ に置く",
+        ),
+        ("--engine", str, f"--runner のエンジン(既定 unity): {', '.join(Engine)}"),
+        ("--tool", str, f"--runner の道具(既定 univrm): {', '.join(dispatch.GEARS)}"),
     ]
     parser.add_argument("vrm", type=Path, help="VRM 1.0 のファイル")
     parser.add_argument("--out", required=True, type=Path, help="report.md と patch.json を書くフォルダ")
@@ -643,25 +626,40 @@ def options(arguments: Sequence[str] | None) -> Options:
     return parser.parse_args(arguments, Options())
 
 
-def tune(found: Avatar, given: Options) -> Tuned:
+def external(source: bytes, given: Options) -> Evaluator:
+    if given.runner is None:
+        return observed
+    try:
+        command = shlex.split(given.runner)
+    except ValueError as error:
+        raise Rejected(f"--runner を読めない: {error}。直し方: 引用符を閉じる") from error
+    return command_evaluator(source, command, given.out / "runs", Target(given.engine, given.tool, given.seed))
+
+
+def tune(found: Avatar, given: Options, evaluator: Evaluator = observed) -> Tuned:
     plan = Plan(given.budget, given.seed, given.population)
     if plan.population >= plan.budget:
         raise Rejected(
             f"集団 {plan.population} が予算 {plan.budget} 以上で、NSGA-II が1世代も進まず乱択と同じになる。"
             "直し方: --population を --budget より小さくする"
         )
-    played = [clips.clip(found, name, given.fps, given.seconds) for name in given.motion or MOTIONS]
+    clips_ = [clips.clip(found, name, given.fps, given.seconds) for name in given.motion or MOTIONS]
     sampling = Sampling(given.every, given.idle_every)
-    return search(bench(stage(found, grouped(found, given.group), played, sampling, thresholds.load())), plan)
+    staged = stage(found, grouped(found, given.group), clips_, sampling, thresholds.load())
+    return search(bench(staged, evaluator), plan)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     given = options(arguments)
     try:
         given.out.mkdir(parents=True, exist_ok=True)
-        found = tune(preview.loaded(given.vrm), given)
+        loaded = preview.loaded(given.vrm)
+        source = given.vrm.read_bytes()
+        found = tune(loaded, given, external(source, given))
         text = report(found)
-        sha256 = hashlib.sha256(given.vrm.read_bytes()).hexdigest()
+        if given.runner is not None:
+            text += f"\n値は、{given.engine} の {given.tool} を外部のコマンドで流した軌跡から測った\n"
+        sha256 = hashlib.sha256(source).hexdigest()
         (given.out / "report.md").write_text(text, encoding="utf-8")
         (given.out / "patch.json").write_text(patches(found, sha256), encoding="utf-8")
     except Rejected as error:

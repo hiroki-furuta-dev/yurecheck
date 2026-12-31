@@ -1,5 +1,7 @@
+import dataclasses
 import hashlib
 import math
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from functools import cache
@@ -10,20 +12,25 @@ from yurecheck.assets import avatar, casing, clips, swinging
 from yurecheck.assets.avatar import Avatar, Hit
 from yurecheck.assets.clips import Clip
 from yurecheck.engine import denting, preview, tuning
-from yurecheck.engine.tuning import Bench, Group, Sampling, Stage, Tuned
+from yurecheck.engine.dispatch import Observation, Scores, Swung, Target
+from yurecheck.engine.tuning import Bench, Group, Sampling, Shot, Stage, Tuned
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import breaking, thresholds
 from yurecheck.judge.thresholds import Thresholds
+from yurecheck.metrics.lifting import Lift
+from yurecheck.metrics.penetration import Dent
+from yurecheck.metrics.swaying import Sway
 from yurecheck.ruler.bone import Capsule, Joint, Rigid, Sphere
 from yurecheck.ruler.rot import IDENTITY
 from yurecheck.search import evaluate, knobs, optimize, sensitivity
 from yurecheck.search.evaluate import Reading
 from yurecheck.search.knobs import Timing
 from yurecheck.search.optimize import Plan
-from yurecheck.synthetic import dress
+from yurecheck.synthetic import dress, runner
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.tags import Tag
+from yurecheck.trace.verdict import Judgment, Outcome
 
 DATA = dress.glb(0.25, 0.5, 0.4)
 LOADED = avatar.load(DATA)
@@ -577,3 +584,123 @@ def test_長さの違う列は対にしない() -> None:
     assert tuning.pairs([1, 2], ["a", "b"]) == [(1, "a"), (2, "b")]
     with pytest.raises(ValueError, match="shorter"):
         tuning.pairs([1, 2], ["a"])
+
+
+def engine_command(command: Sequence[str]) -> None:
+    runner.run(Path(command[-1]))
+
+
+@cache
+def plain_stage() -> Stage:
+    clip = clips.clip(LOADED, "head_turn", 25, 3.0)
+    return tuning.stage(LOADED, tuning.grouped(LOADED), [clip], SHORT, LINES)
+
+
+def test_軌跡を返す評価器に差し替えられ_既定と同じ計算なら同じ値になる() -> None:
+    taken = plain_stage().shots[0]
+    asked: list[Avatar] = []
+
+    def player(trial: Avatar, clip: Clip) -> tuning.Placed:
+        asked.append(trial)
+        return tuning.simulated(trial, clip)
+
+    evaluator = tuning.played(player)
+    assert evaluator(plain_stage(), LOADED, taken) == tuning.observed(plain_stage(), LOADED, taken)
+    given = tuning.bench(plain_stage(), evaluator)
+    values = {**knobs.named(given.space, knobs.original(given.space)), "group0.stiffness_scale": 2.0}
+    given.measure(values)
+    assert asked[-1] == tuning.applied(LOADED, plain_stage().groups, values)
+
+
+def test_組の数と違う値を返す評価器は拒む() -> None:
+    def silent(*given: Stage | Avatar | Shot) -> list[Reading]:
+        assert len(given) == 3
+        return []
+
+    with pytest.raises(Rejected, match=r"値が 0 個で、組の 1 個と違う。直し方: "):
+        tuning.bench(plain_stage(), silent)
+
+
+def test_外部のコマンドで流した軌跡の値は_Pythonの計算とそろう(tmp_path: Path) -> None:
+    evaluator = tuning.command_evaluator(DATA, ["engine"], tmp_path, Target("unity", "univrm"), engine_command)
+    taken = plain_stage().shots[0]
+    (own,) = evaluator(plain_stage(), LOADED, taken)
+    (wanted,) = tuning.observed(plain_stage(), LOADED, taken)
+    assert dataclasses.astuple(own) == pytest.approx(dataclasses.astuple(wanted), abs=1e-5)
+    (home,) = tmp_path.iterdir()
+    assert list((home / "assets").iterdir()) == []
+    assert (home / "job.txt").is_file()
+    with pytest.raises(Rejected, match=r"外部のコマンドが空。直し方: "):
+        tuning.command_evaluator(DATA, [], tmp_path, Target("unity", "univrm"))
+
+
+def test_計測不成立と非有限の候補は_別の理由で失敗にする(tmp_path: Path) -> None:
+    taken = plain_stage().shots[0]
+    silent = tuning.command_evaluator(DATA, ["engine"], tmp_path, Target("unity", "univrm"), lambda _: None)
+    with pytest.raises(Rejected, match=r"^計測不成立で、設定の良否ではない: trace-unreadable.*直し方: "):
+        silent(plain_stage(), LOADED, taken)
+    seen = Observation("a", ())
+    with pytest.raises(Rejected, match=r"^層① 非有限.*直し方: "):
+        tuning.readings(plain_stage(), LOADED, seen)
+
+
+def test_観測の値から_組ごとの最悪を集める() -> None:
+    strands = (HAIR.strands[0], replace(HAIR.strands[0], name="b"))
+    two = replace(staged(), groups=(Group("a", (0,)), Group("ab", (1,))), coverage=(1.0, 0.5))
+    bad, good = Judgment("x", Outcome.FAIL, ""), Judgment("x", Outcome.PASS, "")
+    first = Swung(0, "a", (bad, good), Sway(0.0, 0.03, 0.003, 0.3), None)
+    second = Swung(1, "b", (bad, bad), Sway(0.0, 0.06, 0.006, 0.3), None)
+    scores = Scores(Dent(0.03, 0, 0.2), Lift(0.015, 0.05), 0.3)
+    seen = Observation("a", (), (good, bad), (first, second), None, scores)
+    trial = replace(HAIR, strands=strands)
+    one, other = tuning.readings(two, trial, seen)
+    assert (one.failures, other.failures) == (2, 3)
+    assert (one.swing, other.swing) == pytest.approx((0.1, 0.2))
+    assert (one.flutter, other.flutter) == pytest.approx((0.01, 0.02))
+    assert (one.penetration, one.lift, one.coverage, other.coverage) == pytest.approx((0.2, 0.05, 1.0, 0.5))
+    assert one.load == pytest.approx(18.0 / 9.0)
+    whole = replace(two, groups=(Group("all", (0, 1)),), coverage=(1.0,))
+    (both,) = tuning.readings(whole, trial, seen)
+    assert (both.failures, both.swing, both.flutter) == (4, pytest.approx(0.2), pytest.approx(0.02))
+    deep = replace(seen, scores=replace(scores, dent=Dent(0.09, 0, 0.2)))
+    assert tuning.readings(two, trial, deep)[0].penetration == pytest.approx(0.3)
+    unlifted = replace(seen, scores=replace(scores, lift=None))
+    brief = replace(seen, strands=(replace(first, sway=Sway(0.0, 0.03, None, 0.3)), second))
+    for broken, why in ((unlifted, "静止の浮きを測れなかった"), (brief, "a のばたつきを測れなかった")):
+        with pytest.raises(Rejected, match=f"{why}.*直し方: "):
+            tuning.readings(two, trial, broken)
+
+
+def test_外部のコマンドで_探索と比較表とパッチまで通る(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(thresholds, "load", lambda: LINES)
+    monkeypatch.setenv("PYTHONPATH", str(Path(runner.__file__).parents[2]))
+    path, out = tmp_path / "a.vrm", tmp_path / "out"
+    path.write_bytes(DATA)
+    command = f"'{Path(sys.executable).as_posix()}' -m yurecheck.synthetic.runner"
+    common = [str(path), "--out", str(out), "--fps", "25", "--every", "40", "--motion", "head_turn"]
+    given = [*common, "--budget", "3", "--population", "2", "--runner", command]
+    assert tuning.main(given) == 0
+    shown = capfd.readouterr().out
+    assert "値は、unity の univrm を外部のコマンドで流した軌跡から測った" in shown
+    assert "| 元の設定 | " in shown
+    whole = opened((out / "patch.json").read_text(encoding="utf-8"))
+    assert list(jsonvalue.member(whole, "candidates")) == ["NSGA-II", "乱択"]
+    runs = list((out / "runs").iterdir())
+    assert len(runs) >= 3
+    assert all((home / "results" / home.name / "manifest.json").is_file() for home in runs)
+    for extra, why in (
+        (["--runner", "'"], "--runner を読めない"),
+        (["--runner", ""], "外部のコマンドが空"),
+        (["--runner", "yurecheck-none"], "コマンド yurecheck-none が無い"),
+        (["--runner", command, "--tool", "kawaii"], "道具 kawaii は unity で動かない"),
+    ):
+        assert tuning.main([*common, "--budget", "3", "--population", "2", *extra]) == 1
+        assert why in capfd.readouterr().err
+
+
+def test_外部のコマンドを書かなければ_Pythonの計算を使う() -> None:
+    plain = tuning.options(["a.vrm", "--out", "x"])
+    assert (plain.runner, plain.engine, plain.tool) == (None, "unity", "univrm")
+    assert tuning.external(DATA, plain) is tuning.observed

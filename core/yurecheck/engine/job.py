@@ -14,6 +14,7 @@ class Tool(StrEnum):
     OFF = "off"
     REFERENCE = "reference"
     UNIVRM = "univrm"
+    KAWAII = "kawaii"
 
 
 @dataclass(frozen=True)
