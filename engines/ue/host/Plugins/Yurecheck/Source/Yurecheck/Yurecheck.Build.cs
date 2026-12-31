@@ -8,15 +8,12 @@ public class Yurecheck : ModuleRules
 		bEnableExceptions = true;
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "Json", "RHI", "YurecheckNative",
+			"AnimationCore", "Core", "CoreUObject", "Engine", "Json", "MeshDescription", "RHI",
+			"SkeletalMeshDescription", "StaticMeshDescription", "YurecheckNative",
 		});
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[]
-			{
-				"AnimationCore", "MeshDescription", "SkeletalMeshDescription", "SkeletalMeshUtilitiesCommon",
-				"StaticMeshDescription",
-			});
+			PrivateDependencyModuleNames.Add("SkeletalMeshUtilitiesCommon");
 		}
 	}
 }
