@@ -26,3 +26,5 @@
 {"date": "2026-12-30", "kind": "formatter-bypassed", "what": "ruff format をリポジトリの設定なしで core 全体にかけ、触らない約束の search/ を含む130件ほどのファイルの整形を変えた(コミットの前に、編集していないファイルを元に戻した)", "check": "repo-format", "example": "ledger/examples/default_width_format.py"}
 {"date": "2026-12-30", "kind": "api-name-assumed", "what": "評価ページの動画の URL を読まずに /video/<ID> と書き、結合テストが 404 で落ちた", "check": "served-paths", "example": "ledger/examples/assumed_video_url.py"}
 {"date": "2026-12-30", "kind": "empty-path-variable", "what": "道具のモジュールの名前を mad と思い込んで置き場を変数に入れ、空になった変数を確かめずに grep に渡し、標準入力を待って2分の上限まで止まった", "check": null}
+{"date": "2026-12-31", "kind": "toolset-family-missing", "what": "ue_station が cmake に -T version=14.44 だけを渡し、VS 2026 の既定の v145 の系列では 14.44 が見つからず、実機の最初の段で落ちた(系列の名前 v143 を付けて直した)", "check": null}
+{"date": "2026-12-31", "kind": "graceful-exit-code-dropped", "what": "UE の受け口が失敗を RequestExitWithStatus(false, 1) で返したが、UE 5.8 の -game は穏やかな終了の番号を捨てて 0 で終わり、失敗が成功に見えた(わざと落とす仕事を流して見つけ、失敗のときだけ強制の終了に替えた)", "check": null}

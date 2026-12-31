@@ -94,7 +94,7 @@ void begin() {
     } catch (const std::exception &error) {
         UE_LOG(LogYurecheck, Error, TEXT("%s"), UTF8_TO_TCHAR(error.what()));
     }
-    FPlatformMisc::RequestExitWithStatus(false, static_cast<uint8>(code));
+    FPlatformMisc::RequestExitWithStatus(code != 0, static_cast<uint8>(code));
 }
 
 }
