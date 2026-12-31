@@ -11,6 +11,8 @@ namespace Yurecheck.Trace
         private readonly Job job;
         private readonly IRig rig;
         private readonly ISpringTool? tool;
+        private readonly StepTiming timing;
+        private readonly IReadOnlyList<ClothTrack> cloths;
         private readonly List<double> primary = new List<double>();
         private readonly List<double> final = new List<double>();
         private readonly List<float> positions = new List<float>();
@@ -19,18 +21,28 @@ namespace Yurecheck.Trace
         private readonly SortedDictionary<string, float[]> checks =
             new SortedDictionary<string, float[]>(StringComparer.Ordinal);
 
-        private JobRunner(Job job, IRig rig, ISpringTool? tool)
+        private JobRunner(Job job, IRig rig, ISpringTool? tool, StepTiming timing)
         {
             this.job = job;
             this.rig = rig;
             this.tool = tool;
+            this.timing = timing;
+            cloths = ClothTrack.Of(rig);
         }
 
         public static Recording Run(
             Job job,
             IRig rig,
             ISpringTool? tool,
-            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received)
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received) =>
+            Run(job, rig, tool, received, new StepTiming());
+
+        public static Recording Run(
+            Job job,
+            IRig rig,
+            ISpringTool? tool,
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received,
+            StepTiming timing)
         {
             if (job is null)
             {
@@ -40,6 +52,11 @@ namespace Yurecheck.Trace
             if (received is null)
             {
                 throw new ArgumentNullException(nameof(received));
+            }
+
+            if (timing is null)
+            {
+                throw new ArgumentNullException(nameof(timing));
             }
 
             if (rig is null || rig.Count != job.BoneNames.Count)
@@ -52,7 +69,7 @@ namespace Yurecheck.Trace
                 throw new ArgumentException("道具の有無が仕事と違う。直し方: 仕事の tool の行のとおりに道具を渡す", nameof(tool));
             }
 
-            var runner = new JobRunner(job, rig, tool);
+            var runner = new JobRunner(job, rig, tool, timing);
             for (int index = 0; index < job.Ticks.Count; index++)
             {
                 runner.Advance(index, job.Ticks[index]);
@@ -80,9 +97,10 @@ namespace Yurecheck.Trace
             }
 
             double[] before = Affines();
-            JsonValue[] inner = tool is null
-                ? Array.Empty<JsonValue>()
-                : new[] { JsonValue.Number(tool.Advance(job.Dt)) };
+            double? advanced = timing.Measure(() => tool?.Advance(job.Dt));
+            JsonValue[] inner = advanced is double length
+                ? new[] { JsonValue.Number(length) }
+                : Array.Empty<JsonValue>();
             primary.AddRange(before);
             final.AddRange(Affines());
             foreach (RigidPose world in Enumerable.Range(0, rig.Count).Select(bone => rig.World(bone).AcrossUnity()))
@@ -100,6 +118,11 @@ namespace Yurecheck.Trace
             foreach (KeyValuePair<string, string> mesh in tick.Check ? job.Meshes : Array.Empty<KeyValuePair<string, string>>())
             {
                 checks.Add($"check/{mesh.Key}/{index}", Flat(rig.Vertices(mesh.Value)));
+            }
+
+            foreach (ClothTrack cloth in cloths)
+            {
+                cloth.Capture();
             }
 
             ticks.Add(JsonValue.Table(new Dictionary<string, JsonValue>
@@ -124,7 +147,7 @@ namespace Yurecheck.Trace
             }));
         }
 
-        private static float[] Flat(IEnumerable<Vector3d> points) => points
+        internal static float[] Flat(IEnumerable<Vector3d> points) => points
             .Select(point => point.AcrossUnity())
             .SelectMany(point => new[] { (float)point.X, (float)point.Y, (float)point.Z })
             .ToArray();
@@ -151,6 +174,11 @@ namespace Yurecheck.Trace
                 arrays.Add(check.Key, ArrayBlock.Of(new long[] { check.Value.Length / 3, 3 }, check.Value));
             }
 
+            foreach (ClothTrack cloth in cloths)
+            {
+                arrays.Add(cloth.Name, cloth.Block(frames));
+            }
+
             var header = new Dictionary<string, JsonValue> { ["schema"] = JsonValue.Text("yurecheck.trace/1.0.0") };
             foreach (string name in job.Sections.Keys.Union(received.Keys))
             {
@@ -162,7 +190,7 @@ namespace Yurecheck.Trace
                 rig.Count,
                 positions,
                 new IReadOnlyList<double>[] { dt, primary, final },
-                checks.Values.Append<IReadOnlyList<float>>(positions).Append(rotations));
+                checks.Values.Concat(cloths.Select(cloth => cloth.Values)).Append(positions).Append(rotations));
             return new Recording(header, arrays, ticks, Array.Empty<JsonValue>(), summary);
         }
 

@@ -1,12 +1,15 @@
 import hashlib
 from collections.abc import Mapping
+from dataclasses import replace
 
 from yurecheck.assets import skeleton
 from yurecheck.assets.skeleton import Affine, Bone, Skeleton
 from yurecheck.engine import job
 from yurecheck.engine.job import Job, JobBone, Tick, Tool
 from yurecheck.ext import arrays, tokens
+from yurecheck.ext.arrays import Values
 from yurecheck.ext.jsonvalue import Json
+from yurecheck.metrics.penetration import Surface
 from yurecheck.ruler.bone import Rigid
 from yurecheck.ruler.rot import IDENTITY, Quat
 from yurecheck.synthetic import header, scene
@@ -25,6 +28,13 @@ BONES = (
     Bone("front", 0, at(0.375, 0.125, 0.5), None),
 )
 SKELETON = Skeleton("synthetic-job", BONES, (0, 1, 2, 3))
+PATCH = Surface(
+    ((0.125, 0.25, 0.125), (0.375, 0.25, 0.125), (0.375, 0.5, 0.25), (0.125, 0.5, 0.25)), ((0, 1, 2), (0, 2, 3))
+)
+LIFT_M = 2.0**-14
+CLOTH = "yrcf"
+CAPE = "cape@0.1-b_2"
+CAPE_POINTS = ((-0.75, 0.125, 0.0625), (0.0625, -0.25, -0.125))
 RECEIVED: Mapping[str, Mapping[str, Json]] = {
     "engine": {"version": "synthetic"},
     "machine": {"cpu": "synthetic", "gpu": "none", "driver": "none", "os": "none"},
@@ -104,9 +114,28 @@ def recording() -> Recording:
     return Recording(whole, loaded, rows, [], summary.count(loaded, rows))
 
 
-def vector_text(first_line: str) -> str:
+def carried(points: tuple[tuple[float, float, float], ...], lift: float = 0.0) -> Values:
+    frames = [
+        [[x + across, y + up + lift, z + along] for across, up, along in points]
+        for x, y, z in (root(frame) for frame in range(FRAMES))
+    ]
+    return arrays.of(frames, "<f4")
+
+
+def clothed() -> Recording:
+    plain = recording()
+    loaded = {
+        **plain.arrays,
+        f"mesh/solver/{CLOTH}": carried(PATCH.rest),
+        f"mesh/render/{CLOTH}": carried(PATCH.rest, LIFT_M),
+        f"mesh/render/{CAPE}": carried(CAPE_POINTS),
+    }
+    return replace(plain, arrays=loaded, summary=summary.count(loaded, plain.ticks))
+
+
+def vector_text(first_line: str, expected: Recording) -> str:
     lines = [first_line, "kind job", *(f"line {line}" for line in job.text(moving()).splitlines())]
     for name, members in RECEIVED.items():
         lines.extend((f"received {name}", *tokens.words(members)))
-    lines.extend(f"expect {name} {tokens.hexed(data)}" for name, data in sorted(store.files(recording()).items()))
+    lines.extend(f"expect {name} {tokens.hexed(data)}" for name, data in sorted(store.files(expected).items()))
     return "\n".join(lines) + "\n"

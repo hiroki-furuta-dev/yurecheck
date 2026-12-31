@@ -33,5 +33,6 @@ struct Recording {
 [[nodiscard]] std::string npy(const Block &block);
 [[nodiscard]] Files files(const Recording &recording);
 void write(const std::filesystem::path &directory, const Recording &recording);
+void write(const std::filesystem::path &directory, const Files &files);
 
 }

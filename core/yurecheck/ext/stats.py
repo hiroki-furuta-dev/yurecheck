@@ -274,3 +274,7 @@ def rank_correlation(values: Sequence[float], answers: Sequence[float]) -> float
         return None
     first, second = (arrays.floats(found - np.mean(found)) for found in map(ranks, pair))
     return max(-1.0, min(1.0, float(first @ second / np.sqrt((first @ first) * (second @ second)))))
+
+
+def quantiles(values: Sequence[float], shares: Sequence[float]) -> tuple[float, ...]:
+    return arrays.numbers(np.quantile(np.array(values, dtype=np.float64), list(shares)))

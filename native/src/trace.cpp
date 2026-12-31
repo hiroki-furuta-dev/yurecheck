@@ -140,8 +140,10 @@ Files files(const Recording &recording) {
     return found;
 }
 
-void write(const std::filesystem::path &directory, const Recording &recording) {
-    for (const auto &[name, data] : files(recording)) {
+void write(const std::filesystem::path &directory, const Recording &recording) { write(directory, files(recording)); }
+
+void write(const std::filesystem::path &directory, const Files &files) {
+    for (const auto &[name, data] : files) {
         const std::filesystem::path path = directory / name;
         std::filesystem::create_directories(path.parent_path());
         std::ofstream file(path, std::ios::binary | std::ios::trunc);
