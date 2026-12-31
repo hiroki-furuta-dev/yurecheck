@@ -187,6 +187,11 @@ def test_道具の出力は無い道具と失敗した道具で空にする() ->
     assert preflight.output(("yurecheck-no-such-tool", "--version")) is None
 
 
+def test_道具の出力の改行は_Windowsの道具でも同じ形にそろえる() -> None:
+    script = r"import sys; sys.stdout.buffer.write(b'1.2\r\n3.4\r5.6\n\r\n')"
+    assert preflight.output((sys.executable, "-I", "-c", script)) == "1.2\n3.4\n5.6\n\n"
+
+
 def test_確かめは標準の道具だけの1ファイルとして流せる_依存を入れる前に使う(tmp_path: Path) -> None:
     done = subprocess.run(
         (sys.executable, "-I", "-S", preflight.__file__), cwd=tmp_path, capture_output=True, check=False

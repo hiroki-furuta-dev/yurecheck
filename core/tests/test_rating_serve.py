@@ -9,7 +9,7 @@ from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -309,6 +309,34 @@ def test_この機械の中だけに開く(sitting: Sitting) -> None:
             serve.server(sitting, server.server_port)
     with pytest.raises(Rejected, match="ポート 70000 を開けない"):
         serve.server(sitting, 70000)
+
+
+class Recorder(socket.socket):
+    def __init__(self) -> None:
+        super().__init__(socket.AF_INET, socket.SOCK_STREAM)
+        self.calls: list[tuple[int, int, object] | str] = []
+
+    def setsockopt(self, level: int, optname: int, value: object, optlen: int | None = None) -> None:
+        assert optlen is None
+        self.calls.append((level, optname, value))
+
+    def bind(self, address: object) -> None:
+        self.calls.append("bind")
+        super().bind(("127.0.0.1", 0))
+
+
+def test_Windowsではポートを独り占めしてから開く_二重の起動を止める(sitting: Sitting) -> None:
+    assert serve.server_class("posix") is ThreadingHTTPServer
+    with serve.server(sitting, 0) as server:
+        assert type(server) is serve.server_class(os.name)
+    windows = serve.server_class("nt")
+    assert windows.allow_reuse_address is False
+    with windows(("127.0.0.1", 0), BaseHTTPRequestHandler, bind_and_activate=False) as found:
+        found.socket.close()
+        recorder = Recorder()
+        found.socket = recorder
+        found.server_bind()
+        assert recorder.calls == [(socket.SOL_SOCKET, ~socket.SO_REUSEADDR, 1), "bind"]
 
 
 def test_違う評価者か群か種の記録には続けない(directory: Path, sitting: Sitting) -> None:
