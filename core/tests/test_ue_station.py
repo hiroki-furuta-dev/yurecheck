@@ -181,6 +181,20 @@ def test_台にライブラリとヘッダとcommitを置き_古い物を消し�
     assert jobs == {found.name: len(found.cases) for found in ue_suite.batches()}
 
 
+def test_渡した参照のDLLをビルドした物の代わりに置き_無ければ流さない(bench: Bench) -> None:
+    layout, given = bench.layout, bench.layout.root / "given.dll"
+    with pytest.raises(Rejected, match=r"--solver の DLL が無い。直し方: "):
+        ue_station.operate(layout, bench.machine, bench.execute, solver=given)
+    assert bench.commands == []
+    touch(given, "unity")
+    bench.broken = "YurecheckHostEditor"
+    with pytest.raises(Rejected):
+        ue_station.operate(layout, bench.machine, bench.execute, solver=given)
+    placed = layout.third_party / "lib/Win64"
+    assert (placed / station.LIBRARY).read_text(encoding="utf-8") == "unity"
+    assert (placed / "yurecheck_refsolver.lib").read_text(encoding="utf-8") == "yurecheck_refsolver.lib"
+
+
 def test_失敗はそこで止めてログの終わりと流せなかった仕事の理由を出す(bench: Bench) -> None:
     layout = bench.layout
     touch(layout.build_log("YurecheckHost"), "error C1083")

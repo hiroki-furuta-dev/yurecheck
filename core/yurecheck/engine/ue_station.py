@@ -116,7 +116,7 @@ def flow_step(layout: UeLayout, engine: Engine, found: Round) -> Step:
     )
 
 
-def prepare(layout: UeLayout, commit: str) -> None:
+def prepare(layout: UeLayout, commit: str, solver: Path | None = None) -> None:
     built, target = layout.native / "Release", layout.third_party
     for stale in (target / "include", target / "lib", layout.results):
         if stale.exists():
@@ -124,6 +124,8 @@ def prepare(layout: UeLayout, commit: str) -> None:
     shutil.copytree(layout.root / "native" / "include", target / "include")
     for name in (station.LIBRARY, *LIBRARIES):
         station.placed(built / name, target / "lib" / "Win64" / name)
+    if solver is not None:
+        station.placed(solver, target / "lib" / "Win64" / station.LIBRARY)
     layout.commit.write_text(f"{commit}\n", encoding="utf-8", newline="\n")
     ue_suite.prepare(layout.results)
 
@@ -144,7 +146,7 @@ def concluded(layout: UeLayout, unity: Path | None, lines: Thresholds) -> int:
     return 0 if passed and compared.passed else 1
 
 
-def checked(layout: UeLayout, machine: Machine, unity: Path | None) -> Engine:
+def checked(layout: UeLayout, machine: Machine, unity: Path | None, solver: Path | None) -> Engine:
     if not layout.project.is_file():
         raise Rejected(
             f"UE の台のプロジェクトが無い: {layout.project.relative_to(layout.root).as_posix()}。"
@@ -155,6 +157,8 @@ def checked(layout: UeLayout, machine: Machine, unity: Path | None) -> Engine:
             "--unity-results のフォルダに run/results が無い。"
             "直し方: python -m yurecheck.engine.station を流し、build/station/results を渡す"
         )
+    if solver is not None and not solver.is_file():
+        raise Rejected("--solver の DLL が無い。直し方: Unity の実行に使った yurecheck_refsolver.dll のパスを渡す")
     items = ue_preflight.inspect(machine)
     engine = ue_preflight.engine(machine)
     if engine is None or any(item.state is State.MISSING for item in items):
@@ -163,14 +167,19 @@ def checked(layout: UeLayout, machine: Machine, unity: Path | None) -> Engine:
 
 
 def operate(
-    layout: UeLayout, machine: Machine, execute: Execute, unity: Path | None = None, toolset: str | None = None
+    layout: UeLayout,
+    machine: Machine,
+    execute: Execute,
+    unity: Path | None = None,
+    toolset: str | None = None,
+    solver: Path | None = None,
 ) -> int:
-    engine = checked(layout, machine, unity)
+    engine = checked(layout, machine, unity, solver)
     commit = station.committed(machine, layout.root)
     cmake, ctest = (preflight.cmake_tool(machine, name) or name for name in ("cmake", "ctest"))
     chosen = toolset or ue_preflight.recommended(machine)
     station.perform(native_steps(layout, cmake, ctest, chosen), execute)
-    prepare(layout, commit)
+    prepare(layout, commit, solver)
     station.perform(build_steps(layout, engine), execute)
     for found in ue_suite.batches():
         try:
@@ -183,6 +192,7 @@ def operate(
 class Options(argparse.Namespace):
     unity_results: Path | None = None
     toolset: str | None = None
+    solver: Path | None = None
 
 
 def options(arguments: Sequence[str]) -> Options:
@@ -190,6 +200,9 @@ def options(arguments: Sequence[str]) -> Options:
     parser.add_argument("--unity-results", type=Path, help="Unity の station の結果のフォルダ。渡すと E0・E1 も比べる")
     parser.add_argument(
         "--toolset", help=f"MSVC のツールセットの版。省くと、{ue_preflight.TOOLSET} 系があればそれを使う"
+    )
+    parser.add_argument(
+        "--solver", type=Path, help="参照の DLL。Unity の実行に使った物を渡すと、同じ DLL になり E1 を判定できる"
     )
     return parser.parse_args(arguments, namespace=Options())
 
@@ -203,6 +216,7 @@ def main(arguments: Sequence[str]) -> int:
             station.execute,
             chosen.unity_results,
             chosen.toolset,
+            chosen.solver,
         )
     )
 
