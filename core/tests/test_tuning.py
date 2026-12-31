@@ -566,11 +566,12 @@ def test_コマンドは比較表とパッチを書き_失敗は直し方を出�
 
 def test_動きを書かなければ_2つの動きで測る(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(thresholds, "load", lambda: LINES)
+    found = searched()
     kept: list[tuple[Bench, Plan]] = []
 
     def keep(given: Bench, plan: Plan) -> Tuned:
         kept.append((given, plan))
-        return searched()
+        return found
 
     monkeypatch.setattr(tuning, "search", keep)
     tuning.tune(HAIR, tuning.options(["a.vrm", "--out", "x", "--fps", "25", "--every", "40", "--seed", "5"]))
