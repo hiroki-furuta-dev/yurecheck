@@ -102,6 +102,22 @@ def test_DLLを試験ベクトルと照合してからUnityをビルドし仕事
     assert {"-batchmode", "-nographics"} <= set(build) & set(flow)
 
 
+def test_PATHにcmakeが無ければVisualStudioに同梱のcmakeとctestで流す(bench: Bench, tmp_path: Path) -> None:
+    home = tmp_path / "vs"
+    for name in ("cmake", "ctest"):
+        touch(home / preflight.CMAKE / f"{name}.exe")
+
+    def run(arguments: Sequence[str]) -> str | None:
+        return f"{home}\r\n" if arguments[-1] == "installationPath" else bench.machine.run(arguments)
+
+    bench.broken = "ctest"
+    with pytest.raises(Rejected, match="照合"):
+        station.operate(bench.layout, replace(bench.machine, run=run), bench.execute)
+    assert [command[0] for command in bench.commands] == [
+        str(home / preflight.CMAKE / name) for name in ("cmake.exe", "cmake.exe", "ctest.exe")
+    ]
+
+
 def test_台のプロジェクトにDLLとcommitとUnityの版を置き仕事を書き直す(bench: Bench) -> None:
     touch(bench.layout.results / "run" / "results" / "old" / "manifest.json")
     touch(bench.layout.work / "native" / "Release" / station.LIBRARY)

@@ -149,6 +149,33 @@ def test_Cのコンパイラの部品が無いVisualStudioは足りないとす�
     assert preflight.compiler(without).state is State.MISSING
 
 
+def test_VisualStudioの場所はvswhereに文字コードを決めて尋ねる(machine: Machine) -> None:
+    asked: list[tuple[str, ...]] = []
+
+    def run(arguments: Sequence[str]) -> str | None:
+        asked.append(tuple(arguments))
+        return "C:/VS/18\r\nC:/VS/17\r\n"
+
+    assert preflight.vs_install(replace(machine, run=run)) == Path("C:/VS/18")
+    assert Path(asked[0][0]).name == "vswhere.exe"
+    assert asked[0][-3:] == ("-utf8", "-property", "installationPath")
+    assert preflight.vs_install(replace(machine, run=answering({"vswhere.exe": "\r\n"}))) is None
+    assert preflight.vs_install(replace(machine, environ={}, run=run)) is None
+
+
+def test_PATHに無いcmakeとctestはVisualStudioに同梱の物を使う(machine: Machine, tmp_path: Path) -> None:
+    home = tmp_path / "vs"
+    installed = replace(machine, run=answering({"vswhere.exe": f"{home}\r\n"}))
+    assert preflight.cmake_tool(installed, "cmake") is None
+    for name in ("cmake", "ctest"):
+        tool = home / "Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin" / f"{name}.exe"
+        touch(tool)
+        assert preflight.cmake_tool(installed, name) == str(tool)
+    known = replace(machine, run=answering({"vswhere.exe": f"{home}\r\n", "cmake": "cmake version 4.1.2\n"}))
+    assert preflight.cmake_tool(known, "cmake") == "cmake"
+    assert preflight.cmake_tool(replace(machine, environ={}), "cmake") is None
+
+
 def test_古いSDKだけなら足りないとする(machine: Machine) -> None:
     old = replace(machine, run=answering({"dotnet": "7.0.410 [x]\n"}))
     assert preflight.dotnet(old) == Item(".NET SDK 8 以降", State.MISSING, "ある版: 7.0.410。.NET SDK 8 を入れる")
