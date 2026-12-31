@@ -71,6 +71,12 @@ uv run --no-dev python -m yurecheck tuning avatar.vrm --out tuned
 uv run --no-dev python -m yurecheck patch avatar.vrm tuned/patch.json --out avatar-tuned.vrm
 ```
 
+`tuning` に `--runner "<コマンド>"` を付けると、候補を Python の計算でなく、エンジンで流した軌跡で測ります。候補ごとに仕事のフォルダ(`jobs/`、`assets/`、`job.txt`)を書き、そのパスを最後の引数に付けてコマンドを呼び、`results/` の軌跡を読みます。エンジンと道具は `--engine` と `--tool` で選びます。
+
+```
+uv run --no-dev python -m yurecheck tuning avatar.vrm --out tuned --engine unity --tool univrm --runner "yurecheck.exe -batchmode -nographics -yurecheck"
+```
+
 `patch` は元のファイルを書き換えません。元の VRM の SHA-256 がパッチを作ったときと違えば、食い違う箇所を示して、何も書かずに止まります。変えるのは `VRMC_springBone` の JSON だけで、メッシュや、ほかの拡張はそのまま残します。
 
 ## 構成
@@ -116,7 +122,7 @@ Unity での約束の試験(座標、単位、刻み、静止、重力、リセ�
 - エンジンや道具の、記録した版のほかでの挙動
 - 指標と人の判断の一致。人の評価の結果は、このリポジトリに入っていません
 - しきい値の妥当性。[しきい値の台帳](ledgers/thresholds.json)の線は今はどれも仮(`provisional`)で、これから測って決め直します
-- 探索で見つけた設定が、エンジンの中や、探索に使っていない体と動きで良いこと。`tuning` の表は、探したときと同じ動きで Python の計算が測った値です
+- 探索で見つけた設定が、エンジンの中や、探索に使っていない体と動きで良いこと。`tuning` の表は、探したときと同じ動きで測った値です(既定は Python の計算。`--runner` を付けたときは、エンジンで流した軌跡)
 - 負荷の実測。`tuning` の負荷は、当たり判定の数から数えた代理です
 
 ## ライセンス

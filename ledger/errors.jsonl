@@ -26,3 +26,5 @@
 {"date": "2026-12-30", "kind": "formatter-bypassed", "what": "ruff format をリポジトリの設定なしで core 全体にかけ、触らない約束の search/ を含む130件ほどのファイルの整形を変えた(コミットの前に、編集していないファイルを元に戻した)", "check": "repo-format", "example": "ledger/examples/default_width_format.py"}
 {"date": "2026-12-30", "kind": "api-name-assumed", "what": "評価ページの動画の URL を読まずに /video/<ID> と書き、結合テストが 404 で落ちた", "check": "served-paths", "example": "ledger/examples/assumed_video_url.py"}
 {"date": "2026-12-30", "kind": "empty-path-variable", "what": "道具のモジュールの名前を mad と思い込んで置き場を変数に入れ、空になった変数を確かめずに grep に渡し、標準入力を待って2分の上限まで止まった", "check": null}
+{"date": "2026-12-31", "kind": "unreachable-guard", "what": "軌跡に要る配列が無いときの指摘を dispatch に書いたが、目録のスキーマが必須の配列の欠けを先に拒むので、届かないコードだった(新しいテストが見つけて消した)", "check": null}
+{"date": "2026-12-31", "kind": "match-hits-tmp-path", "what": "pytest.raises の match の句がテスト名にも入っていて、エラー文の中の tmp_path に当たり、別の理由の拒否でもテストが通っていた(コードを変える確認で見つけ、先頭からの一致に直した)", "check": null}
