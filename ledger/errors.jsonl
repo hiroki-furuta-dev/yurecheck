@@ -31,3 +31,6 @@
 {"date": "2026-12-31", "kind": "fixture-header-assumed", "what": "合成の仕事の軌跡を骨格つきの検査に渡せると思い込んで布の試験を書き、見出しの素材の hash が骨格と対応しない素材なので試験が落ちた", "check": null}
 {"date": "2026-12-31", "kind": "analyzer-run-skipped", "what": "C# の手元の確かめを dotnet test と dotnet format だけで済ませ、解析器の設定つきのビルドを流さずにコミットを試み、10分の検査の終わりで CA1861 が2件出て差し戻された", "check": null}
 {"date": "2026-12-31", "kind": "emit-schema-roundtrip-missing", "what": "dispatch.emit が目録の config.requested に配列と辞書を入れ、数・文字列・真偽値だけを許すスキーマに反したが、試験の軌跡は設定を渡さない prepare から作っていて気付かず、Unity の実機の軌跡が trace-unreadable になって見つかった(emit から collect までの往復の試験を足した)", "check": null}
+{"date": "2026-12-31", "kind": "toolset-family-missing", "what": "ue_station が cmake に -T version=14.44 だけを渡し、VS 2026 の既定の v145 の系列では 14.44 が見つからず、実機の最初の段で落ちた(系列の名前 v143 を付けて直した)", "check": null}
+{"date": "2026-12-31", "kind": "graceful-exit-code-dropped", "what": "UE の受け口が失敗を RequestExitWithStatus(false, 1) で返したが、UE 5.8 の -game は穏やかな終了の番号を捨てて 0 で終わり、失敗が成功に見えた(わざと落とす仕事を流して見つけ、失敗のときだけ強制の終了に替えた)", "check": null}
+{"date": "2026-12-31", "kind": "format-diff-dismissed", "what": "設定なしの ruff format が出した差分を全部設定の違いによるものと決めつけ、自分の足した行の書式の違いを見落とし、10分の検査の終わりで差し戻された", "check": null}

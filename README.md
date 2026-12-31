@@ -87,8 +87,9 @@ uv run --no-dev python -m yurecheck tuning avatar.vrm --out tuned --engine unity
 | C++ の参照の実装 | `native/` | 比較の基準にする揺れの計算。DLL にしてエンジンから呼ぶ |
 | C# のライブラリ | `dotnet/` | 座標の変換、軌跡の書き出し、参照の DLL の呼び出し。Unity に依らない |
 | Unity の受け口 | `engines/unity/` | Player の中で道具(UniVRM、参照の実装)を動かし、値をライブラリに渡す |
+| UE の受け口 | `engines/ue/` | UE 5.8 の `-game` の中で参照の実装を動かし、値を `native/` のライブラリに渡す |
 
-エンジンの受け口は、今は Unity だけです。
+エンジンの受け口は、Unity と UE 5.8(道具なし・参照の実装)があります。UE 側の約束の試験の結果は、main への取り込み後に記録します。
 
 ## 主な設計の判断
 

@@ -1,0 +1,109 @@
+#include "Avatar.h"
+#include "BoneRig.h"
+#include "Received.h"
+
+#include "Engine/World.h"
+#include "HAL/PlatformMemory.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/Parse.h"
+#include "Modules/ModuleManager.h"
+#include "UObject/UObjectGlobals.h"
+
+#include "yurecheck/reference_tool.hpp"
+#include "yurecheck/runner.hpp"
+#include "yurecheck/sha256.hpp"
+
+#include <algorithm>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+
+DEFINE_LOG_CATEGORY_STATIC(LogYurecheck, Log, All);
+
+namespace yurecheck::unreal {
+
+namespace {
+
+std::unique_ptr<SpringTool> tool(const Job &job, Rig &rig) {
+    if (job.tool == "off") {
+        return nullptr;
+    }
+    if (job.tool == "reference") {
+        return std::make_unique<ReferenceTool>(rig, job);
+    }
+    throw std::invalid_argument("知らない道具: " + job.tool + "。直し方: 受け口と Python の commit をそろえる");
+}
+
+void flow(const std::filesystem::path &directory, const std::filesystem::path &path) {
+    const Job job = read_job(path);
+    const std::string asset = contents(directory / "assets" / job.asset_file);
+    if (sha256(asset) != job.asset_sha256) {
+        throw std::invalid_argument("素材の SHA-256 が仕事と違う。直し方: 仕事と素材を一緒に書き出し直す");
+    }
+    const Sections given = received(job);
+    BoneRig rig(*GWorld, read_avatar(asset), job);
+    const std::unique_ptr<SpringTool> spring = tool(job, rig);
+    trace::write(directory / "results" / path.stem(), run_job(job, rig, spring.get(), given));
+}
+
+std::string attempt(const std::filesystem::path &directory, const std::filesystem::path &path) {
+    try {
+        flow(directory, path);
+        return "";
+    } catch (const std::exception &error) {
+        return path.stem().string() + ": " + error.what() + "\n";
+    }
+}
+
+int run(const std::filesystem::path &directory) {
+    std::vector<std::filesystem::path> jobs;
+    for (const auto &entry : std::filesystem::directory_iterator(directory / "jobs")) {
+        if (entry.path().extension() == ".job") {
+            jobs.push_back(entry.path());
+        }
+    }
+    std::ranges::sort(jobs);
+    std::ofstream failures(directory / "failures.txt", std::ios::binary);
+    std::ofstream usage(directory / "usage.tsv", std::ios::binary);
+    bool failed = jobs.empty();
+    for (const std::filesystem::path &path : jobs) {
+        const double start = FPlatformTime::Seconds();
+        const std::string problem = attempt(directory, path);
+        const double seconds = FPlatformTime::Seconds() - start;
+        CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+        failures << problem;
+        usage << path.stem().string() << '\t' << seconds << "\t0\t" << FPlatformMemory::GetStats().UsedPhysical << '\n';
+        failed = failed || !problem.empty();
+        UE_LOG(LogYurecheck, Display, TEXT("%s %s"), path.stem().c_str(), UTF8_TO_TCHAR(problem.c_str()));
+    }
+    return failed || !failures.flush() || !usage.flush() ? 1 : 0;
+}
+
+void begin() {
+    FString directory;
+    if (!FParse::Value(FCommandLine::Get(), TEXT("-yurecheck="), directory, false)) {
+        return;
+    }
+    int code = 1;
+    try {
+        code = run(*directory);
+    } catch (const std::exception &error) {
+        UE_LOG(LogYurecheck, Error, TEXT("%s"), UTF8_TO_TCHAR(error.what()));
+    }
+    FPlatformMisc::RequestExitWithStatus(code != 0, static_cast<uint8>(code));
+}
+
+}
+
+class Module final : public IModuleInterface {
+  public:
+    void StartupModule() override { FCoreDelegates::OnFEngineLoopInitComplete.AddStatic(&begin); }
+};
+
+}
+
+IMPLEMENT_MODULE(yurecheck::unreal::Module, Yurecheck)
