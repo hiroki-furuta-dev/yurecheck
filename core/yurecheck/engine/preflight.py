@@ -191,7 +191,9 @@ def output(arguments: Sequence[str]) -> str | None:
         done = subprocess.run((tool, *arguments[1:]), capture_output=True, timeout=TIMEOUT_S, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
+    if done.returncode != 0:
+        return None
+    return done.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def this_machine() -> Machine:

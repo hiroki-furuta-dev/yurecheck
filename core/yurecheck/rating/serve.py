@@ -1,6 +1,8 @@
 import argparse
 import io
+import os
 import re
+import socket
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -22,6 +24,7 @@ HOST = "127.0.0.1"
 PORT = 8765
 PAGE = Path(__file__).with_name("page.html")
 LARGEST_BODY = 65536
+SO_EXCLUSIVEADDRUSE = ~socket.SO_REUSEADDR
 RANGE = re.compile(r"bytes=([0-9]{0,18})-([0-9]{0,18})")
 VIDEO = re.compile(r"/videos/([0-9a-f]+)\.mp4")
 
@@ -229,9 +232,21 @@ def sit(directory: Path, rater: str, group: str, out: Path, seed: int = 0, repea
     return sitting
 
 
+class ExclusiveServer(ThreadingHTTPServer):
+    allow_reuse_address: bool = False
+
+    def server_bind(self) -> None:
+        self.socket.setsockopt(socket.SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def server_class(system: str) -> type[ThreadingHTTPServer]:
+    return ExclusiveServer if system == "nt" else ThreadingHTTPServer
+
+
 def server(sitting: Sitting, port: int) -> ThreadingHTTPServer:
     try:
-        return ThreadingHTTPServer((HOST, port), handler(sitting))
+        return server_class(os.name)((HOST, port), handler(sitting))
     except (OSError, OverflowError) as error:
         raise Rejected(f"ポート {port} を開けない: {error}。直し方: --port に、空いている番号か 0 を渡す") from error
 
