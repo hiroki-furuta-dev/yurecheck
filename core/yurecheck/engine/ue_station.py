@@ -70,8 +70,13 @@ class UeLayout:
         return self.work / f"game-{name}.log"
 
 
+def named(toolset: str) -> str:
+    family = "v143" if toolset.startswith(("14.3", "14.4")) else "v145"
+    return f"{family},version={toolset}"
+
+
 def native_steps(layout: UeLayout, cmake: str, ctest: str, toolset: str | None) -> tuple[Step, ...]:
-    chosen = () if toolset is None else ("-T", f"version={toolset}")
+    chosen = () if toolset is None else ("-T", named(toolset))
     return station.native_steps(layout.root, layout.native, cmake, ctest, (*chosen, "--fresh"))
 
 

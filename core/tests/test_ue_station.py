@@ -110,7 +110,7 @@ def test_ビルドから判定までを決まった順と引数で流す(
     assert Path(configure[0]).name == "cmake.exe"
     assert configure[1:] == (
         *("-S", str(layout.root / "native"), "-B", native),
-        *("-A", "x64", "-T", "version=14.44", "--fresh"),
+        *("-A", "x64", "-T", "v143,version=14.44", "--fresh"),
     )
     assert build[1:] == ("--build", native, "--config", "Release")
     assert Path(check[0]).name == "ctest.exe"
@@ -151,7 +151,7 @@ def test_ツールセットは指定を優先し_推奨の版が無ければ指�
     bench.broken = "-S"
     with pytest.raises(Rejected):
         ue_station.operate(bench.layout, bench.machine, bench.execute, toolset="14.51")
-    assert "version=14.51" in bench.commands[-1]
+    assert "v145,version=14.51" in bench.commands[-1]
     (bench.unreal.parent / "vs/VC/Tools/MSVC/14.44.35207").rmdir()
     with pytest.raises(Rejected):
         ue_station.operate(bench.layout, bench.machine, bench.execute)
@@ -255,7 +255,7 @@ def test_入口は引数を渡し_止まった理由を出して失敗で終わ�
     monkeypatch.setattr(station, "execute", bench.execute)
     bench.broken = "-S"
     assert ue_station.main(["--toolset", "14.51"]) == 1
-    assert "version=14.51" in bench.commands[-1]
+    assert "v145,version=14.51" in bench.commands[-1]
     assert "「DLL のビルドの用意」が終了コード 3 で失敗した" in capsys.readouterr().err
     assert ue_station.main(["--unity-results", str(bench.layout.root)]) == 1
     assert "run/results が無い" in capsys.readouterr().err
