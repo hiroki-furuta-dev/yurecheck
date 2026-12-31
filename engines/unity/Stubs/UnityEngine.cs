@@ -59,11 +59,6 @@ namespace UnityEngine
         public static Shader Find(string name) => throw new NotSupportedException(name);
     }
 
-    internal sealed class Material : Object
-    {
-        public Material(Shader shader) => GC.KeepAlive(shader);
-    }
-
     internal abstract class SkinnedMeshRenderer : Component
     {
         public abstract void BakeMesh(Mesh mesh, bool useScale);

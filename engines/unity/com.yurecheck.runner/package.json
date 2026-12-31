@@ -5,6 +5,7 @@
   "description": "Runs yurecheck jobs in a Unity player and records trajectories",
   "unity": "6000.3",
   "dependencies": {
+    "com.unity.modules.cloth": "1.0.0",
     "com.vrmc.gltf": "0.131.5",
     "com.vrmc.vrm": "0.131.5"
   }

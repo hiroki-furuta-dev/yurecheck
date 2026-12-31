@@ -82,9 +82,10 @@ namespace Yurecheck.Unity
                 instance.UpdateType = Vrm10Instance.UpdateTypes.None;
                 var rig = new TransformRig(instance.transform, job.BoneNames);
                 using ISpringTool? tool = Tool(job, rig, spring);
-                TraceWriter.Write(
-                    Path.Combine(directory, "results", name),
-                    JobRunner.Run(job, rig, tool, Received.For(job)));
+                var timing = new StepTiming();
+                string output = Path.Combine(directory, "results", name);
+                TraceWriter.Write(output, JobRunner.Run(job, rig, tool, Received.For(job), timing));
+                TraceWriter.Write(output, timing.Files());
             }
             finally
             {

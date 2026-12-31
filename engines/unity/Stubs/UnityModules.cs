@@ -14,6 +14,14 @@ namespace Unity.Mathematics
     }
 }
 
+namespace UnityEngine
+{
+    internal abstract class Cloth : Component
+    {
+        public abstract Vector3[] vertices { get; }
+    }
+}
+
 namespace UnityEngine.Profiling
 {
     internal static class Profiler
