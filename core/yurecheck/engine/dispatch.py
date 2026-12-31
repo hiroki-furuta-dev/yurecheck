@@ -66,9 +66,11 @@ TAIL = 2000
 PLACE_LINE = "P01.rest_abs"
 BONED = ("bones/primary", "bones/final", "bones/pos", "bones/rot")
 HEADERS: Mapping[Engine, header.Engine] = {Engine.UNITY: "unity", Engine.UNREAL: "unreal"}
-NOTHING: Mapping[str, Json] = {}
 
+type Scalar = str | int | float | bool
 type Execute = Callable[[Sequence[str]], None]
+
+NOTHING: Mapping[str, Scalar] = {}
 
 
 @dataclass(frozen=True)
@@ -350,7 +352,7 @@ def baked(source: bytes, trial: Avatar) -> bytes:
 
 
 def sections(
-    source: str, trial: Avatar, clip: Clip, target: Target, settings: Mapping[str, Json], asset: str, springs: str
+    source: str, trial: Avatar, clip: Clip, target: Target, settings: Mapping[str, Scalar], asset: str, springs: str
 ) -> dict[str, dict[str, Json]]:
     case, cloth = casing.built(trial)
     heights = [point[1] for point in case.cover.rest]
@@ -411,7 +413,7 @@ def run_id(found: Job, seed: int) -> str:
     return hashlib.sha256(job.text(replace(found, sections=kept)).encode("utf-8")).hexdigest()
 
 
-def prepare(source: bytes, trial: Avatar, clip: Clip, target: Target, settings: Mapping[str, Json] = NOTHING) -> Plan:
+def prepare(source: bytes, trial: Avatar, clip: Clip, target: Target, settings: Mapping[str, Scalar] = NOTHING) -> Plan:
     checked_clip(trial, clip)
     moving = swinging_strands(trial, target)
     posed = flowed(trial, clip)
@@ -480,6 +482,11 @@ def write(plan: Plan, directory: Path) -> None:
         raise Rejected(f"仕事を書けない: {error}。直し方: 書き込めるフォルダを渡す") from error
 
 
+def requested(order: Order) -> Mapping[str, Scalar]:
+    groups = {f"group{number}": name for number, name in enumerate(order.groups)}
+    return {"variant": order.variant, **groups, **order.values}
+
+
 def emit(path: Path, directory: Path, order: Order) -> Plan:
     try:
         source = path.read_bytes()
@@ -488,8 +495,7 @@ def emit(path: Path, directory: Path, order: Order) -> Plan:
     trial = variants.applied(avatar.load(source), order.variant)
     if order.values:
         trial = overrides.overridden(trial, order.groups, order.values)
-    settings: Mapping[str, Json] = {"variant": order.variant, "groups": order.groups, "values": dict(order.values)}
-    plan = prepare(source, trial, acted(trial, order), order.target, settings)
+    plan = prepare(source, trial, acted(trial, order), order.target, requested(order))
     write(plan, directory)
     return plan
 
