@@ -7,7 +7,7 @@ from pathlib import Path
 from yurecheck.assets import skeleton
 from yurecheck.assets.census import Body, Counts
 from yurecheck.assets.mesh import Mesh
-from yurecheck.engine import breakage, denting, job, suite
+from yurecheck.engine import breakage, denting, job, suite, timing
 from yurecheck.engine.job import Tick
 from yurecheck.engine.suite import Case, Poses, Read, Spring
 from yurecheck.experiment.ledger import (
@@ -160,12 +160,18 @@ def shapes(trace: Trace, body: Mesh, every: int) -> Shapes:
     )
 
 
+def load_ms(directory: Path) -> float | None:
+    if not (directory / timing.FILE).exists():
+        return None
+    return timing.spent(timing.read(directory)).cpu_p95_ms
+
+
 def observed(shot: Shot, scenario: Scenario, lines: Thresholds) -> tuple[Entry, Observed]:
     trace = scenario.read(shot.case.name)
     entry = Entry(Axis.A_BEFORE_AFTER, condition(shot, trace))
     official = standards.cluster(TOOLS[shot.case.job.tool], CENSUS).judgments
     worn = shapes(trace, shot.body, scenario.every) if measure.readable(trace) else None
-    return entry, measure.observe(entry, trace, FIGURE, lines, worn, official)
+    return entry, measure.observe(entry, trace, FIGURE, lines, worn, official, load_ms(trace.directory))
 
 
 def stopping(move: Callable[[int], Poses]) -> list[Tick]:

@@ -208,7 +208,7 @@ def test_つまみの上書きは_書いた値だけを変えて_VRMに入る(tm
     assert [joint.stiffness for joint in strand.chain.joints] == [0.5, 0.5, 0.5, 0.25]
     assert [joint.drag_force for joint in strand.chain.joints] == [joint.drag_force for joint in before.chain.joints]
     assert [hit.shape.radius for hit in strand.hits] == pytest.approx([0.12, 0.06])
-    assert jsonvalue.member(plan.job.sections["config"], "requested")["values"] == values
+    assert jsonvalue.member(plan.job.sections["config"], "requested") == {"variant": "default", **values}
     named = replace(order(), values={"group0.stiffness_scale": 2.0}, groups=("無い",))
     for bad, why in (
         (replace(order(), values={"group0.stiffness_scale": 9.0}), "範囲 0.25〜4.0 の外"),
@@ -555,6 +555,39 @@ def test_仕事を書いてコマンドを呼び_前の結果を残さない(tmp
     assert dispatch.collect(results, prepared(), lines=LINES).status is Status.ESTABLISHED
     dispatch.flow(prepared(), tmp_path, ("tool",), lambda _: None)
     assert codes(dispatch.collect(results, prepared(), lines=LINES)) == {"trace-unreadable"}
+
+
+@pytest.mark.parametrize(
+    ("wanted", "requested"),
+    [
+        (order(), {"variant": "default"}),
+        (order(variant="stiff"), {"variant": "stiff"}),
+        (
+            replace(order(), values={"group0.stiffness_scale": 2.0, "colliders.radius_scale": 1.2}),
+            {"variant": "default", "group0.stiffness_scale": 2.0, "colliders.radius_scale": 1.2},
+        ),
+        (
+            replace(order(variant="stiff"), groups=("cha",), values={"group0.drag_force": 0.5}),
+            {"variant": "stiff", "group0": "cha", "group0.drag_force": 0.5},
+        ),
+    ],
+)
+def test_書き出した仕事を流した軌跡は_目録のスキーマを通り_3つの層を測れる(
+    tmp_path: Path, wanted: Order, requested: Mapping[str, Json]
+) -> None:
+    plan = emitted(tmp_path, wanted, collided())
+    results = dispatch.flow(plan, tmp_path / "work", ("engine",), simulate)
+    found = dispatch.collect(results, plan, lines=LINES)
+    assert (found.status, found.findings, found.broken) == (Status.ESTABLISHED, (), Outcome.PASS)
+    assert found.manifest is not None
+    assert jsonvalue.member(jsonvalue.member(found.manifest.raw, "config"), "requested") == requested
+    assert found.official is not None
+    assert found.official.counts == Counts(1, 4, 2, 8)
+    assert found.scores is not None
+    assert found.scores.lift is not None
+    (strand,) = found.strands
+    assert strand.sway is not None
+    assert strand.sway.swing_m > 0.0
 
 
 def test_コマンドの失敗は_受け口の残した理由を付けて出す(tmp_path: Path) -> None:

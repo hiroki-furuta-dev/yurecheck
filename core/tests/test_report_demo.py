@@ -1,10 +1,11 @@
 import re
 import runpy
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from yurecheck.engine import suite
+from yurecheck.engine import suite, timing
 from yurecheck.judge import thresholds
 from yurecheck.report import demo, sample
 from yurecheck.report.demo import Seen
@@ -79,6 +80,47 @@ def test_demoは結果のフォルダを渡すと_その軌跡から同じ順で
     assert "- 論理の行: 14\n- 新しい実行: 8(再利用 6 行" in text
     assert "Unity × 参照、候補" in text
     assert "fps 120、Unity × UniVRM、元の設定" in text
+
+
+def loads(text: str) -> dict[str, str]:
+    rows = [line.strip("| ").split(" | ") for line in sections(text)[3].splitlines() if line.startswith("| ")]
+    place = rows[0].index("負荷 ms")
+    return {row[0]: row[place] for row in rows[2:]}
+
+
+def test_負荷の欄は_timing_jsonのある軌跡だけにCPUのp95を出し_無ければ棒のまま(
+    recorded: Path, tmp_path: Path, capfdbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    assert demo.main([str(recorded)]) == 0
+    before = capfdbinary.readouterr().out.decode("utf-8")
+    assert set(loads(before).values()) == {"—"}
+    shutil.copytree(recorded, tmp_path / "timed")
+    steps = ",".join(str(value) for value in range(100, -1, -1))
+    (tmp_path / "timed" / "run" / "results" / "univrm-sway-0" / timing.FILE).write_text(
+        f'{{"gpu_ms":null,"schema":"{timing.SCHEMA_ID}","step_ms":[{steps}]}}', encoding="utf-8"
+    )
+    assert demo.main([str(tmp_path / "timed")]) == 0
+    after = capfdbinary.readouterr().out.decode("utf-8")
+    assert loads(after) == {"今の設定": "95", "候補1 剛性と抗力を上げる": "—"}
+    compared = sections(after)[-1]
+    assert "負荷 ms" in compared
+    assert "| 95 |" in compared
+    assert "| 95 |" not in sections(before)[-1]
+
+
+@pytest.mark.parametrize("data", [b"{", b"\xff", b'{"gpu_ms":null,"schema":"yurecheck.timing/1.0.0","step_ms":[]}'])
+def test_壊れたtiming_jsonは_棒にせず_直し方を添えて拒む(
+    recorded: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], data: bytes
+) -> None:
+    shutil.copytree(recorded, tmp_path / "broken")
+    home = tmp_path / "broken" / "run" / "results" / "univrm-sway-0"
+    (home / timing.FILE).write_bytes(data)
+    with pytest.raises(Rejected, match=r"直し方: "):
+        sample.load_ms(home)
+    assert demo.main([str(tmp_path / "broken")]) == 1
+    written = capsys.readouterr()
+    assert written.out == ""
+    assert "。直し方: " in written.err
 
 
 def test_demoは結果の無いフォルダに直し方を返す(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
