@@ -26,7 +26,10 @@ OWN = ("engine", "measurement", "coordinates")
 DEFORM = f"{Tool.REFERENCE}-deform"
 AGAIN = tuple(f"{Tool.REFERENCE}-{kind}" for kind in ("sway-0", "hang", "reset"))
 COMPARED = (Outcome.PASS, Outcome.FAIL)
-USAGE = "使い方: python -m yurecheck.engine.ue_suite write|judge <UE のフォルダ> | compare <Unity のフォルダ> <UE のフォルダ>\n"
+USAGE = (
+    "使い方: python -m yurecheck.engine.ue_suite write|judge <UE のフォルダ> [道具]"
+    " | compare <Unity のフォルダ> <UE のフォルダ>\n"
+)
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,14 @@ def jobs() -> tuple[Case, ...]:
     return tuple(map(rehosted, (*shared(), suite.deforming(Tool.REFERENCE))))
 
 
+def tool_jobs(tool: Tool) -> tuple[Case, ...]:
+    return tuple(map(rehosted, suite.tool_jobs(tool, UNREAL)))
+
+
+def judge_tool(directory: Path, tool: Tool, lines: Thresholds) -> list[Judgment]:
+    return suite.judged_tool(tool, suite.reader(directory, tool_jobs(tool), lines), lines)
+
+
 def batches() -> tuple[Round, ...]:
     whole = jobs()
     known = {entry.name: entry for entry in whole}
@@ -197,26 +208,30 @@ def compare(unity: Path, unreal: Path, lines: Thresholds) -> Comparison:
     return compare_engines({name: first(name) for name in names}, {name: second(name) for name in names}, lines)
 
 
+def verdict(judged: Sequence[Judgment]) -> tuple[str, bool]:
+    return suite.report(judged), all(entry.outcome is Outcome.PASS for entry in judged)
+
+
 def main(arguments: Sequence[str]) -> int:
-    match arguments:
-        case ["write", directory]:
-            prepare(Path(directory))
-            return 0
-        case ["judge", directory]:
-            wanted = None
-        case ["compare", directory, other]:
-            wanted = Path(other)
-        case _:
-            sys.stderr.write(USAGE)
-            return 2
     lines = thresholds.load()
     try:
-        if wanted is None:
-            judged = judge(Path(directory), lines)
-            text, passed = suite.report(judged), all(entry.outcome is Outcome.PASS for entry in judged)
-        else:
-            compared = compare(Path(directory), wanted, lines)
-            text, passed = compared.report, compared.passed
+        match arguments:
+            case ["write", directory]:
+                prepare(Path(directory))
+                return 0
+            case ["write", directory, word]:
+                suite.write(Path(directory), tool_jobs(suite.named(word)))
+                return 0
+            case ["judge", directory]:
+                text, passed = verdict(judge(Path(directory), lines))
+            case ["judge", directory, word]:
+                text, passed = verdict(judge_tool(Path(directory), suite.named(word), lines))
+            case ["compare", directory, other]:
+                compared = compare(Path(directory), Path(other), lines)
+                text, passed = compared.report, compared.passed
+            case _:
+                sys.stderr.write(USAGE)
+                return 2
     except Rejected as error:
         sys.stderr.write(f"{error}\n")
         return 1

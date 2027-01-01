@@ -45,7 +45,7 @@ from yurecheck.metrics.settling import Settling
 from yurecheck.metrics.swaying import Sway
 from yurecheck.report.measure import SETTLED_FLOOR_M
 from yurecheck.ruler import bone
-from yurecheck.ruler.bone import Rigid
+from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.synthetic import header
 from yurecheck.trace import inspect, orientation, store
 from yurecheck.trace.manifest import Manifest, Rejected
@@ -66,6 +66,8 @@ TAIL = 2000
 PLACE_LINE = "P01.rest_abs"
 BONED = ("bones/primary", "bones/final", "bones/pos", "bones/rot")
 HEADERS: Mapping[Engine, header.Engine] = {Engine.UNITY: "unity", Engine.UNREAL: "unreal"}
+
+SHARED = (Tool.ANIM_DYNAMICS, Tool.MAGICACLOTH2_BONE)
 
 type Scalar = str | int | float | bool
 type Execute = Callable[[Sequence[str]], None]
@@ -89,6 +91,12 @@ GEARS: Mapping[str, Gear] = {
     "reference": Gear(Tool.REFERENCE, standards.Tool.REFERENCE),
     "univrm": Gear(Tool.UNIVRM, standards.Tool.UNIVRM),
     "kawaii": Gear(Tool.KAWAII, standards.Tool.KAWAII_PHYSICS, steady=False),
+    "magicacloth2_bone": Gear(Tool.MAGICACLOTH2_BONE, standards.Tool.MAGICA_CLOTH_2, steady=False),
+    "magicacloth2_mesh": Gear(Tool.MAGICACLOTH2_MESH, standards.Tool.MAGICA_CLOTH_2, steady=False),
+    "anim_dynamics": Gear(Tool.ANIM_DYNAMICS, standards.Tool.ANIM_DYNAMICS, steady=False),
+    "chaos_cloth": Gear(Tool.CHAOS_CLOTH, standards.Tool.CHAOS_CLOTH, steady=False),
+    "chiffon": Gear(Tool.CHIFFON, standards.Tool.CHIFFON, steady=False),
+    "physbone": Gear(Tool.PHYSBONE, standards.Tool.PHYSBONE, steady=False),
 }
 
 
@@ -103,6 +111,7 @@ class Target:
             raise Rejected(f"エンジン {self.engine} が無い。直し方: 次のどれかを書く: {', '.join(Engine)}")
         if self.tool not in GEARS:
             raise Rejected(f"道具 {self.tool} が無い。直し方: 次のどれかを書く: {', '.join(GEARS)}")
+        ledger.guard(self.tool, self.engine)
         if self.home not in self.gear.homes:
             raise Rejected(
                 f"道具 {self.tool} は {self.engine} で動かない。"
@@ -259,7 +268,58 @@ def swinging_strands(found: Avatar, target: Target) -> tuple[int, ...]:
                 f"参照の道具は、当たり判定も中心も無い鎖を1本だけ動かす(鎖 {len(moving)} 本、"
                 f"{only.name} の当たり判定 {len(only.hits)} 個)。直し方: univrm を使うか、鎖が1本の素材で変種 no_colliders を使う"
             )
+    if target.gear.word in SHARED:
+        confirm_bare(target, [found.strands[number] for number in moving])
     return moving
+
+
+def confirm_bare(target: Target, strands: Sequence[Strand]) -> None:
+    if target.gear.word is Tool.ANIM_DYNAMICS and len(strands) > 1:
+        raise Rejected(
+            f"{target.tool} は、枝分かれの無い鎖を1本だけ動かす(鎖 {len(strands)} 本)。"
+            "直し方: 長さのある揺れの鎖が1本だけの素材を使う"
+        )
+    for strand in strands:
+        if strand.hits or strand.center is not None:
+            raise Rejected(
+                f"{target.tool} の受け口は、揺れの鎖の当たり判定と中心を道具に渡さない({strand.name} の当たり判定 "
+                f"{len(strand.hits)} 個)。直し方: 中心の無い素材で、変種 no_colliders を使う"
+            )
+
+
+def settings(joint: Joint) -> tuple[float, float, tuple[float, float, float], float]:
+    return (joint.stiffness, joint.gravity_power, joint.gravity_dir, joint.drag_force)
+
+
+def shared_joints(strand: Strand) -> tuple[Joint, ...]:
+    *held, last = strand.chain.joints
+    first = held[0]
+    if any(settings(joint) != settings(first) for joint in held):
+        raise Rejected(
+            f"揺れの鎖 {strand.name} の関節ごとに剛性・重力・減衰が違うが、この道具は鎖に1組しか持てない。"
+            "直し方: 末端を除く全部の関節に同じ値を書いた素材を使う"
+        )
+    tail = replace(
+        last,
+        stiffness=first.stiffness,
+        gravity_power=first.gravity_power,
+        gravity_dir=first.gravity_dir,
+        drag_force=first.drag_force,
+    )
+    return (*held, tail)
+
+
+def joined(found: Avatar, moving: Sequence[int], word: Tool) -> tuple[ChainJoint, ...]:
+    if word not in (Tool.REFERENCE, *SHARED):
+        return ()
+    strands = [found.strands[number] for number in moving]
+    return tuple(
+        ChainJoint(index, joint)
+        for strand in strands
+        for index, joint in zip(
+            strand.bones, shared_joints(strand) if word in SHARED else strand.chain.joints, strict=True
+        )
+    )
 
 
 def swayed_bones(found: Avatar) -> frozenset[int]:
@@ -420,8 +480,10 @@ def prepare(source: bytes, trial: Avatar, clip: Clip, target: Target, settings: 
     asset = baked(source, trial)
     sha256, original = (hashlib.sha256(data).hexdigest() for data in (asset, source))
     word = target.gear.word
-    only = trial.strands[moving[0]]
-    chain = enumerate(only.bones) if word is Tool.REFERENCE else ()
+    joints = joined(trial, moving, word)
+    ticks = ticked(trial, clip, posed)
+    if word is Tool.MAGICACLOTH2_BONE:
+        ticks[0] = replace(ticks[0], knobs={entry.bone: entry.joint for entry in joints})
     whole = Job(
         sections(original, trial, clip, target, settings, sha256, patch.settings_sha256(source)),
         f"{sha256}.vrm",
@@ -430,8 +492,8 @@ def prepare(source: bytes, trial: Avatar, clip: Clip, target: Target, settings: 
         1,
         clip.fps,
         tuple(JobBone(node.name, node.parent) for node in trial.nodes),
-        tuple(ChainJoint(index, only.chain.joints[place]) for place, index in chain),
-        ticked(trial, clip, posed),
+        joints if word in suite.CHAINED else (),
+        ticks,
     )
     run: dict[str, Json] = {"run_id": run_id(whole, target.seed), "attempt_id": "0001", "kind": "trace"}
     return Plan(
@@ -657,6 +719,8 @@ def official(plan: Plan) -> Official | None:
     tool = plan.target.gear.judged
     if tool is None:
         return None
+    if tool is standards.Tool.PHYSBONE:
+        return standards.physbone(standards.PhysBone(standards.Platform.PC, None), None)
     body = counting.counted(plan.found)
     if tool in standards.VRM_TOOLS:
         return standards.cluster(tool, body)

@@ -113,6 +113,32 @@ namespace Yurecheck.Trace.Tests
             Assert.Equal(chained ? 1 : 0, job.ChainBones.Count);
         }
 
+        [Theory]
+        [InlineData("bone x6c656674 0", "bone x6c656674 4", "bone x6c656674 3")]
+        [InlineData("bone x6c656674 0", "bone x6c656674 -2", "bone x6c656674 -1")]
+        [InlineData("tool off", "tool reference\njoint 4{0}", "tool reference\njoint 3{0}")]
+        [InlineData("tool off", "tool reference\njoint -1{0}", "tool reference\njoint 0{0}")]
+        [InlineData("tick reset", "tick reset\npose 4{1}", "tick reset\npose 3{1}")]
+        [InlineData("tick reset", "tick reset\npose -1{1}", "tick reset\npose 0{1}")]
+        [InlineData("tick reset", "knob 4{0}\ntick reset", "knob 3{0}\ntick reset")]
+        [InlineData("tick reset", "knob -1{0}\ntick reset", "knob 0{0}\ntick reset")]
+        public void 骨の一覧に無い番号は親と鎖と姿勢とつまみのどこにあっても拒む(string before, string after, string sound)
+        {
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Changed(before, after).Select(Filled)));
+            Assert.Equal(
+                "骨の番号が 0〜3 の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)",
+                error.Message);
+            Assert.Equal(4, Job.Parse(Changed(before, sound).Select(Filled)).BoneParents.Count);
+        }
+
+        [Fact]
+        public void 同じ名前の骨が2つある仕事は拒む()
+        {
+            var error = Assert.Throws<InvalidDataException>(
+                () => Job.Parse(Changed("bone x6c656674 0", "bone x7570 0")));
+            Assert.Equal("同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする", error.Message);
+        }
+
         [Fact]
         public void 道具は姿勢を置いた後にリセットと1刻みを受けて渡した刻みを台帳に書く()
         {
@@ -227,6 +253,10 @@ namespace Yurecheck.Trace.Tests
             JsonValue none = TraceSummary.Count(1, 1, points[3..6], Array.Empty<double[]>(), Array.Empty<float[]>());
             Assert.Contains("\"position_max\":null", Encoding.UTF8.GetString(none.Line()), StringComparison.Ordinal);
         }
+
+        private static string Filled(string line) => line
+            .Replace("{0}", string.Concat(Enumerable.Repeat(" 3ff0000000000000", 14)), StringComparison.Ordinal)
+            .Replace("{1}", string.Concat(Enumerable.Repeat(" 3ff0000000000000", 7)), StringComparison.Ordinal);
 
         private static IEnumerable<string> Changed(string before, string after)
         {

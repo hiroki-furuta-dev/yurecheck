@@ -1,9 +1,15 @@
+import hashlib
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from yurecheck.engine import suite
+from yurecheck.assets import vrm
+from yurecheck.assets.skeleton import Bone, Skeleton
+from yurecheck.assets.vrm import SpringJoint
+from yurecheck.engine import suite, ue_suite
+from yurecheck.engine.job import Job, JobBone, JobMesh, Tick, Tool
+from yurecheck.engine.suite import Case
 from yurecheck.ext import arrays
 from yurecheck.judge import cloth as judges
 from yurecheck.judge import deform, promises, thresholds
@@ -13,8 +19,10 @@ from yurecheck.metrics import cloth as metrics
 from yurecheck.metrics.cloth import Chamfer, Norm
 from yurecheck.render import silhouette
 from yurecheck.render.silhouette import Paint
-from yurecheck.ruler import vec
-from yurecheck.synthetic import chain, cloth
+from yurecheck.ruler import rot, vec
+from yurecheck.ruler.bone import Rigid
+from yurecheck.synthetic import chain, cloth, humanoid, scene
+from yurecheck.synthetic.header import Engine
 from yurecheck.trace import inspect, store
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Trace
@@ -27,7 +35,29 @@ LATE = 1
 RENDER, SOLVER = f"mesh/render/{cloth.ID}", f"mesh/solver/{cloth.ID}"
 CONTROL = f"負の対照 {LATE} 刻み遅れの表示"
 ENGINES = ("unity", "unreal")
-USAGE = "使い方: python -m yurecheck.engine.cloth_suite judge <フォルダ> | compare <左の軌跡> <右の軌跡>\n"
+HOMES: Mapping[Tool, Engine] = {
+    Tool.CHAOS_CLOTH: "unreal",
+    Tool.UNITY_CLOTH: "unity",
+    Tool.MAGICACLOTH2_MESH: "unity",
+}
+KIND = "body"
+EXTRA = len(chain.SKELETON.bones) - 1
+WORN = Skeleton(
+    chain.SKELETON.asset_id,
+    (
+        *chain.SKELETON.bones,
+        *(
+            Bone(bone.name, bone.parent and bone.parent + EXTRA, bone.rest_local, bone.humanoid)
+            for bone in humanoid.BONES[1:15]
+        ),
+    ),
+    chain.SKELETON.probe,
+)
+SPRING = tuple(SpringJoint(bone, 0.0, 1.0, 0.0, (0.0, -1.0, 0.0), 0.4) for bone in (4, 5, 6))
+USAGE = (
+    "使い方: python -m yurecheck.engine.cloth_suite judge <フォルダ> | compare <左の軌跡> <右の軌跡>"
+    " | write <unity か unreal> <道具> <フォルダ>\n"
+)
 
 
 @dataclass(frozen=True)
@@ -240,8 +270,56 @@ def judge(found: Cases, lines: Thresholds, allowed: float = ALLOWED) -> Verdict:
     return Verdict(tuple(judged), None if found.pair is None else compare(*found.pair, lines, allowed))
 
 
+def asset() -> bytes:
+    vertices = tuple(replace(vertex, joints=(0, 1, 2, 3)) for vertex in SHEET.mesh.vertices)
+    return vrm.glb(WORN, SPRING, (replace(SHEET.mesh, vertices=vertices),))
+
+
+def root(frame: int) -> Rigid:
+    _, height, depth = (row[3] for row in chain.SKELETON.bones[0].rest_local)
+    return Rigid((scene.SWAY_M * suite.wave(scene.SWAY_HZ * frame / suite.FPS), height, depth), rot.IDENTITY)
+
+
+def case(name: str, tool: Tool, ticks: Sequence[Tick], meshes: Sequence[JobMesh] = ()) -> Case:
+    data = asset()
+    digest = hashlib.sha256(data).hexdigest()
+    sections = suite.planned(tool, len(ticks), suite.FPS, digest)
+    sections["asset"]["id"] = chain.SKELETON.asset_id
+    sections["counts"]["cloth_vertices"] = len(SHEET.points)
+    bones = tuple(JobBone(bone.name, bone.parent) for bone in chain.SKELETON.bones)
+    return suite.identified(
+        name, Job(sections, f"{digest}.vrm", digest, tool, 1, suite.FPS, bones, (), ticks, meshes), data
+    )
+
+
+def cases(engine: str, tool: Tool) -> tuple[Case, ...]:
+    if HOMES.get(tool) != engine:
+        known = "、".join(f"{home} {found}" for found, home in HOMES.items())
+        raise Rejected(f"布の約束の試験に無い組: {engine} {tool}。直し方: 次のどれかを渡す: {known}")
+    swayed = [Tick({0: root(frame)}, check=True) for frame in range(suite.FRAMES)]
+    found = (
+        case("rigid", Tool.OFF, swayed, (JobMesh(KIND, cloth.ID),)),
+        case("hanging", tool, [Tick({0: root(0)})] * suite.FRAMES),
+    )
+    return tuple(map(ue_suite.rehosted, found)) if engine == ue_suite.UNREAL else found
+
+
+def write(directory: Path, engine: str, tool: Tool) -> None:
+    suite.write(directory, cases(engine, tool))
+
+
+def skinned(trace: Trace) -> Trace:
+    frames = deform.checked(trace, KIND)
+    if trace.manifest.tool_enabled or RENDER in trace.arrays or frames != list(range(trace.manifest.frames)):
+        return trace
+    shown = cloth.stacked([trace.arrays[f"check/{KIND}/{frame}"] for frame in frames])
+    return replace(trace, arrays={**trace.arrays, RENDER: shown})
+
+
 def read(directory: Path, lines: Thresholds) -> Trace:
-    return inspect.examine(store.read(directory), lines, chain.SKELETON)
+    trace, digest = store.read(directory), hashlib.sha256(asset()).hexdigest()
+    known = digest if trace.manifest.asset_sha256 == digest else None
+    return skinned(inspect.examine(trace, lines, chain.SKELETON, known))
 
 
 def engines(directory: Path, lines: Thresholds) -> tuple[Trace, Trace] | None:
@@ -278,6 +356,9 @@ def main(arguments: Sequence[str]) -> int:
                 found = judge(load(Path(directory), lines), lines)
             case ["compare", left, right]:
                 found = compare(read(Path(left), lines), read(Path(right), lines), lines)
+            case ["write", engine, word, directory]:
+                write(Path(directory), engine, suite.named(word))
+                return 0
             case _:
                 sys.stderr.write(USAGE)
                 return 2

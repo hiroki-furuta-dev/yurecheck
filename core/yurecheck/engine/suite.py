@@ -13,6 +13,7 @@ from yurecheck.judge.thresholds import Thresholds
 from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.ruler.rot import IDENTITY
 from yurecheck.synthetic import dress, header, humanoid
+from yurecheck.synthetic.header import Engine
 from yurecheck.trace import inspect, store
 from yurecheck.trace.canonical import Vector
 from yurecheck.trace.manifest import Rejected
@@ -30,6 +31,9 @@ CHECK_EVERY = 10
 BENT = ((1, 0.25), (2, -0.375), (9, 0.5))
 MESHES = (JobMesh("body", dress.BODY.name), JobMesh("spring", dress.SPRING.name))
 SPRUNG = (Tool.REFERENCE, Tool.UNIVRM)
+COMPARABLE = (Tool.OFF, *SPRUNG)
+CHAINED = (Tool.REFERENCE, Tool.ANIM_DYNAMICS)
+USAGE = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ> [道具]\n"
 RECEIVED: Mapping[str, tuple[str, ...]] = {
     "run": ("created_at",),
     "engine": ("version", "render", "rhi", "job_workers"),
@@ -47,6 +51,13 @@ class Spring:
 
 
 @dataclass(frozen=True)
+class Trial:
+    engines: tuple[Engine, ...]
+    hang: int = FRAMES
+    told: bool = False
+
+
+@dataclass(frozen=True)
 class Case:
     name: str
     job: Job
@@ -56,6 +67,13 @@ class Case:
 type Poses = Mapping[int, Rigid]
 type Read = Callable[[str], Trace]
 
+TRIALS: Mapping[Tool, Trial] = {
+    Tool.REFERENCE: Trial(("unity", "unreal")),
+    Tool.UNIVRM: Trial(("unity",)),
+    Tool.MAGICACLOTH2_BONE: Trial(("unity",), hang=300, told=True),
+    Tool.ANIM_DYNAMICS: Trial(("unreal",), hang=1200),
+    Tool.KAWAII: Trial(("unreal",)),
+}
 STILL = Spring(1.0, 0.0, 0.4)
 HANGING = Spring(0.0, 1.0, 0.4)
 SWAYING = Spring(0.6, 0.5, 0.4)
@@ -118,6 +136,8 @@ def planned(tool: Tool, frames: int, fps: int, asset: str) -> dict[str, dict[str
             found[name] = {key: value for key, value in members.items() if key not in RECEIVED.get(name, ())}
     enabled = tool is not Tool.OFF
     found["tool"] = {**found["tool"], "name": str(tool) if enabled else "none", "enabled": enabled}
+    if tool not in COMPARABLE:
+        found["tool"]["cross_engine_comparable"] = False
     found["asset"] = {**found["asset"], "id": humanoid.SKELETON.asset_id, "sha256": asset, "format": "vrm1"}
     found["receiver"] = {"name": "yurecheck-unity"}
     return found
@@ -152,18 +172,39 @@ def packed(
     digest = hashlib.sha256(asset).hexdigest()
     sections = planned(tool, len(ticks), fps, digest)
     bones = tuple(JobBone(bone.name, bone.parent) for bone in humanoid.BONES)
-    joints = chain(spring) if tool is Tool.REFERENCE else ()
-    whole = Job(sections, f"{digest}.vrm", digest, tool, 1, fps, bones, joints, ticks, meshes)
-    sections["run"] = {
-        "run_id": run_id(whole),
-        "attempt_id": f"{repeat + 1:04d}",
-        "kind": "trace",
+    joints = chain(spring) if tool in CHAINED else ()
+    return identified(
+        name, Job(sections, f"{digest}.vrm", digest, tool, 1, fps, bones, joints, ticks, meshes), asset, repeat
+    )
+
+
+def identified(name: str, whole: Job, asset: bytes, repeat: int = 0) -> Case:
+    sections: dict[str, Mapping[str, Json]] = {
+        **whole.sections,
+        "run": {"run_id": run_id(whole), "attempt_id": f"{repeat + 1:04d}", "kind": "trace"},
+        "repeat": {**whole.sections["repeat"], "index": repeat, "process": "warm"},
     }
-    sections["repeat"] = {**sections["repeat"], "index": repeat, "process": "warm"}
-    return Case(name, whole, asset)
+    return Case(name, replace(whole, sections=sections), asset)
+
+
+def trial(tool: Tool) -> Trial:
+    if tool not in TRIALS:
+        raise Rejected(f"揺れの骨の約束の試験に無い道具: {tool}。直し方: 次のどれかを渡す: {', '.join(TRIALS)}")
+    return TRIALS[tool]
+
+
+def told(ticks: Sequence[Tick], spring: Spring) -> list[Tick]:
+    first, *rest = ticks
+    return [first if first.knobs else replace(first, knobs=knobs(spring)), *rest]
 
 
 def sprung(tool: Tool) -> list[Case]:
+    wanted = trial(tool)
+
+    def made(kind: str, spring: Spring, ticks: Sequence[Tick], fps: int = FPS, repeat: int = 0) -> Case:
+        given = told(ticks, spring) if wanted.told else ticks
+        return case(f"{tool}-{kind}", tool, spring, given, fps, repeat)
+
     sway = [Tick(swaying(frame)) for frame in range(FRAMES)]
     before = [Tick(standing(0.01 * frame)) for frame in range(RESTART)]
     after = [Tick(swaying(frame), reset=frame == 0) for frame in range(RESTART)]
@@ -171,15 +212,15 @@ def sprung(tool: Tool) -> list[Case]:
     first = [Tick(swaying(frame), knobs=knobs(STIFF) if frame == 0 else {}) for frame in range(FRAMES)]
     later = [Tick(swaying(frame), knobs=knobs(STIFF) if frame == RESTART else {}) for frame in range(FRAMES)]
     return [
-        case(f"{tool}-still", tool, STILL, [Tick(standing())] * FRAMES),
-        case(f"{tool}-hang", tool, HANGING, [Tick(standing())] * FRAMES),
-        *(case(f"{tool}-sway-{index}", tool, SWAYING, sway, repeat=index) for index in range(REPEATS)),
-        *(case(f"{tool}-rate-{fps}", tool, SWAYING, sway[:SHORT], fps) for fps in RATES),
-        case(f"{tool}-reset", tool, SWAYING, [*before, *after]),
-        case(f"{tool}-struck", tool, STILL, struck),
-        case(f"{tool}-stiff", tool, STIFF, sway),
-        case(f"{tool}-knob-first", tool, SWAYING, first),
-        case(f"{tool}-knob-later", tool, SWAYING, later),
+        made("still", STILL, [Tick(standing())] * FRAMES),
+        made("hang", HANGING, [Tick(standing())] * wanted.hang),
+        *(made(f"sway-{index}", SWAYING, sway, repeat=index) for index in range(REPEATS)),
+        *(made(f"rate-{fps}", SWAYING, sway[:SHORT], fps) for fps in RATES),
+        made("reset", SWAYING, [*before, *after]),
+        made("struck", STILL, struck),
+        made("stiff", STIFF, sway),
+        made("knob-first", SWAYING, first),
+        made("knob-later", SWAYING, later),
     ]
 
 
@@ -245,6 +286,25 @@ def judge(directory: Path, found: Sequence[Case], lines: Thresholds) -> list[Jud
     ]
 
 
+def named(word: str) -> Tool:
+    if word not in tuple(Tool):
+        raise Rejected(f"知らない道具: {word}。直し方: 次のどれかを渡す: {', '.join(Tool)}")
+    return Tool(word)
+
+
+def tool_jobs(tool: Tool, engine: Engine = "unity") -> tuple[Case, ...]:
+    homes = trial(tool).engines
+    if engine not in homes:
+        raise Rejected(
+            f"道具 {tool} は {engine} で動かない。直し方: {'・'.join(homes)} の一式(Unity は suite、UE は ue_suite)で流す"
+        )
+    return tuple(sprung(tool))
+
+
+def judge_tool(directory: Path, tool: Tool, lines: Thresholds) -> list[Judgment]:
+    return judged_tool(tool, reader(directory, tool_jobs(tool), lines), lines)
+
+
 def report(found: Sequence[Judgment]) -> str:
     rows = [f"| {entry.name} | {entry.outcome.value} | {entry.detail} |" for entry in found]
     passed = sum(entry.outcome is Outcome.PASS for entry in found)
@@ -252,15 +312,18 @@ def report(found: Sequence[Judgment]) -> str:
 
 
 def main(arguments: Sequence[str]) -> int:
-    if len(arguments) != 2 or arguments[0] not in ("write", "judge"):
-        sys.stderr.write("使い方: python -m yurecheck.engine.suite write|judge <フォルダ>\n")
+    if len(arguments) not in (2, 3) or arguments[0] not in ("write", "judge"):
+        sys.stderr.write(USAGE)
         return 2
-    directory, found = Path(arguments[1]), cases()
-    if arguments[0] == "write":
-        write(directory, found)
-        return 0
+    action, directory, *words = arguments
+    home = Path(directory)
     try:
-        judged = judge(directory, found, thresholds.load())
+        tools = [named(word) for word in words]
+        if action == "write":
+            write(home, tool_jobs(tools[0]) if tools else cases())
+            return 0
+        lines = thresholds.load()
+        judged = judge_tool(home, tools[0], lines) if tools else judge(home, cases(), lines)
     except Rejected as error:
         sys.stderr.write(f"{error}\n")
         return 1

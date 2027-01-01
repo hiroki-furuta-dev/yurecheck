@@ -1,5 +1,6 @@
+import hashlib
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -254,3 +255,36 @@ def test_比較が合格でなければ_表を出して1で終わる(
     changed(results / name, THEIRS[name], "bones/primary", slid)
     assert ue_suite.main(["compare", str(ran / "unity"), str(tmp_path)]) == 1
     assert capfdbinary.readouterr().out.decode("utf-8").endswith("両エンジンの比較: 合格でない\n")
+
+
+def digest(entries: Sequence[Case]) -> str:
+    rows = [f"{entry.name}\n{job.text(entry.job)}" for entry in entries]
+    return hashlib.sha256("".join(rows).encode("utf-8")).hexdigest()
+
+
+@pytest.mark.parametrize("tool", [Tool.ANIM_DYNAMICS, Tool.KAWAII])
+def test_UEの道具の一式を書いて判定でき_同梱の結果を作った仕事は1バイトも変わらない(
+    tmp_path: Path, tool: Tool, capfdbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    found = ue_suite.tool_jobs(tool)
+    assert [entry.name for entry in found] == [entry.name for entry in suite.sprung(tool)]
+    for entry in found:
+        assert entry.job.sections["engine"] == {"name": "unreal", "build": "game"}
+        assert entry.job.sections["tool"]["cross_engine_comparable"] is False
+        assert entry.job.sections["run"]["run_id"] == suite.run_id(entry.job)
+    assert ue_suite.main(["write", str(tmp_path), str(tool)]) == 0
+    assert {path.stem for path in (tmp_path / "jobs").iterdir()} == {entry.name for entry in found}
+    for entry in found:
+        flowed(tmp_path, entry)
+    assert ue_suite.main(["judge", str(tmp_path), str(tool)]) == 0
+    assert capfdbinary.readouterr().out.decode("utf-8").endswith("合格 11 / 11\n")
+    (tmp_path / "results" / f"{tool}-hang" / "manifest.json").unlink()
+    assert ue_suite.main(["judge", str(tmp_path), str(tool)]) == 1
+    assert ue_suite.main(["write", str(tmp_path / "bad"), "univrm"]) == 1
+    assert "道具 univrm は unreal で動かない" in capfdbinary.readouterr().err.decode("utf-8")
+    assert digest(suite.cases()) == "6ff7b4fd7b7783c8fdafd11a87f49451f780e81d98a32f4f6dcafd442d50119d"
+    assert digest(ue_suite.jobs()) == "1e148e87dcbfcb6c81b71da366bfac01b8359c376555085893b56410fc5099cb"
+    assert (
+        digest([entry for batch in ue_suite.batches() for entry in batch.cases])
+        == "70fcf3195e2a847a50d40e74dc5c96ccc7e8fd267153e7c2bd8b8bfbf1a52b0b"
+    )
