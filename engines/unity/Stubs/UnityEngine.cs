@@ -145,9 +145,9 @@ namespace UnityEngine
 
         public static string unityVersion { get; } = string.Empty;
 
-        public static string dataPath { get; } = string.Empty;
+        public static string dataPath { get; set; } = string.Empty;
 
-        public static string streamingAssetsPath { get; } = string.Empty;
+        public static string streamingAssetsPath { get; set; } = string.Empty;
 
         public static void Quit(int exitCode) => Environment.ExitCode = exitCode;
     }

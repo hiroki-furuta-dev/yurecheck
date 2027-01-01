@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UniGLTF;
 using UniVRM10;
 using UnityEngine;
@@ -17,6 +18,8 @@ namespace Yurecheck.Unity
 
         private static readonly Dictionary<string, Func<Job, TransformRig, ISpringTool>> Factories =
             new Dictionary<string, Func<Job, TransformRig, ISpringTool>>();
+
+        internal static Dictionary<string, Assembly> Sources { get; } = new Dictionary<string, Assembly>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Begin()
@@ -40,8 +43,11 @@ namespace Yurecheck.Unity
             Application.Quit(failures.Length == 0 ? 0 : 1);
         }
 
-        internal static void Register(string name, Func<Job, TransformRig, ISpringTool> factory) =>
+        internal static void Register(string name, Assembly source, Func<Job, TransformRig, ISpringTool> factory)
+        {
             Factories[name] = factory;
+            Sources[name] = source;
+        }
 
         internal static ISpringTool Registered(Job job, TransformRig rig) =>
             Factories.TryGetValue(job.Tool, out Func<Job, TransformRig, ISpringTool>? factory)

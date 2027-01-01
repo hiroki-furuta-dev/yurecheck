@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using Unity.Jobs.LowLevel.Unsafe;
 using UniVRM10;
 using UnityEngine;
@@ -55,16 +56,18 @@ namespace Yurecheck.Unity
         private static Dictionary<string, JsonValue> Tool(Job job, string mode)
         {
             string library = Digest(Path.Combine(Application.dataPath, "Plugins", "x86_64", LibraryFile));
-            string source = job.Tool == "univrm" ? Digest(typeof(Vrm10).Assembly.Location) : library;
+            Runner.Sources.TryGetValue(job.Tool, out Assembly? registered);
+            Assembly? source = job.Tool == "univrm" ? typeof(Vrm10).Assembly : registered;
+            string version = registered?.GetName().Version?.ToString() ?? Version;
             return new Dictionary<string, JsonValue>
             {
-                ["version"] = JsonValue.Text(job.Tool == "univrm" ? UniVrmVersion : Version),
-                ["source_sha256"] = JsonValue.Text(source),
+                ["version"] = JsonValue.Text(job.Tool == "univrm" ? UniVrmVersion : version),
+                ["source_sha256"] = JsonValue.Text(source is null ? library : Digest(source.Location)),
                 ["reference_library_sha256"] = job.Tool == "reference" ? JsonValue.Text(library) : JsonValue.Null,
                 ["solver_mode"] = JsonValue.Table(new Dictionary<string, JsonValue>
                 {
                     ["requested"] = JsonValue.Text("cpu"),
-                    ["actual"] = JsonValue.Text(job.Tool == "univrm" ? mode : "cpu"),
+                    ["actual"] = JsonValue.Text(source is null ? "cpu" : mode),
                 }),
             };
         }

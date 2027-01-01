@@ -40,3 +40,4 @@
 {"date": "2027-01-01", "kind": "shared-process-killed", "what": "検査を流し直すとき、pkill -f で文字列の合うプロセスを止め、同じ機械の別のプロジェクトの検査まで止めうる書き方をした(自分の PID だけを止めるべきだった)", "check": null}
 {"date": "2027-01-01", "kind": "rotation-expected-by-guess", "what": "布の根の骨の試験で、四元数 (0.5, -0.5, 0.5, 0.5) の回転の答えを行列で計算せずに軸の入れ替えの見当で書き、正しい実装なのに試験が落ちた(行列を手で計算して直した)", "check": null}
 {"date": "2027-01-01", "kind": "python-type-run-skipped", "what": "C# の変更に合わせて足した Python の試験を pytest だけで確かめ、型の検査を流さずにコミットを試み、json.loads の Any が14分の検査の終わりで差し戻された", "check": null}
+{"date": "2027-01-02", "kind": "stub-name-collision-missing", "what": "MagicaCloth 2 のスタブに本体の MagicaCloth2.TimeSpan を置かず、System.TimeSpan との名前の衝突が Linux のビルドと試験を通り抜け、実機の 2.18.1 のコンパイルで初めて CS0104 で落ちた(スタブに同じ名前の型を足した)", "check": null}

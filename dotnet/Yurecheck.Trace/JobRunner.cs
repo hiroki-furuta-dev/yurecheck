@@ -82,7 +82,7 @@ namespace Yurecheck.Trace
         {
             if (tool is IPrepareTool prepared)
             {
-                prepared.Prepare(job.Dt);
+                timing.Prepare(() => prepared.Prepare(job.Dt));
             }
 
             foreach (KeyValuePair<int, RigidPose> pose in tick.Poses)
