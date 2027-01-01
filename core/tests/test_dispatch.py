@@ -14,12 +14,12 @@ from yurecheck.assets.clips import Clip
 from yurecheck.assets.swinging import Tick
 from yurecheck.engine import denting, dispatch, job, overrides, preview
 from yurecheck.engine.dispatch import Observation, Order, Plan, Sample, Target
-from yurecheck.experiment.ledger import Axis, Cross, Engine, Familiarity, Ledger, Origin
+from yurecheck.experiment.ledger import HOMES, Axis, Cross, Engine, Familiarity, Ledger, Origin
 from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import standards, thresholds
 from yurecheck.judge.thresholds import Thresholds
-from yurecheck.ruler.bone import Rigid
+from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.ruler.rot import IDENTITY
 from yurecheck.synthetic import dress, humanoid, runner
 from yurecheck.trace import store, summary
@@ -628,3 +628,111 @@ def test_模擬の受け口は_仕事のファイルだけから動き_違う版
     assert runner.main([str(tmp_path)]) == 1
     assert "素材が仕事" in capfd.readouterr().err
     assert runner.main([]) == 2
+
+
+NEW_GEARS = (
+    ("magicacloth2_bone", "unity", standards.Tool.MAGICA_CLOTH_2),
+    ("magicacloth2_mesh", "unity", standards.Tool.MAGICA_CLOTH_2),
+    ("anim_dynamics", "unreal", standards.Tool.ANIM_DYNAMICS),
+    ("chaos_cloth", "unreal", standards.Tool.CHAOS_CLOTH),
+    ("chiffon", "unreal", standards.Tool.CHIFFON),
+    ("physbone", "unity", standards.Tool.PHYSBONE),
+)
+
+
+def planned(tool: str, engine: str, data: bytes = PLAIN, variant: str = "default") -> Plan:
+    trial = variants.applied(avatar.load(data), variant)
+    return dispatch.prepare(data, trial, prepared().clip, Target(engine, tool))
+
+
+@pytest.mark.parametrize(("tool", "engine", "judged"), NEW_GEARS)
+def test_追加の道具は_動くエンジンでだけ仕事になり_比較に入れない印が付く(
+    tool: str, engine: str, judged: standards.Tool
+) -> None:
+    plan = planned(tool, engine)
+    assert (str(plan.job.tool), plan.target.gear.judged) == (tool, judged)
+    assert plan.target.gear.homes == HOMES[judged] == {Engine(engine)}
+    row = plan.job.sections["tool"]
+    assert (row["name"], row["enabled"], row["determinism"], row["cross_engine_comparable"]) == (
+        tool,
+        True,
+        "tolerance",
+        False,
+    )
+    assert job.text(plan.job)
+    found = dispatch.official(plan)
+    assert found is not None
+    assert found.tool is judged
+    assert [judgment.outcome for judgment in found.judgments] == [
+        Outcome.NOT_OBSERVED if tool == "physbone" else Outcome.NOT_APPLICABLE
+    ]
+    other = "unity" if engine == "unreal" else "unreal"
+    with pytest.raises(Rejected, match=r"PhysBone を.*J50" if tool == "physbone" else f"{tool} は {other} で動かない"):
+        Target(other, tool)
+
+
+def test_PhysBoneの観測は軸Eの行にできない(tmp_path: Path) -> None:
+    plan = planned("physbone", "unity")
+    store.write(tmp_path, runner.recorded(plan.found, runner.parsed(job.text(plan.job))))
+    found = dispatch.collect(tmp_path, plan, lines=LINES)
+    assert dispatch.entry(plan, found, "合成", Familiarity.KNOWN).condition.instrument.tool is standards.Tool.PHYSBONE
+    with pytest.raises(Rejected, match=r"PhysBone を軸 Eの比較に"):
+        dispatch.entry(plan, found, "合成", Familiarity.KNOWN, Axis.E_CROSS_ENGINE, Cross.E3_ACROSS_TOOLS)
+
+
+OTHERS: Mapping[str, Json] = {
+    "stiffness": 0.75,
+    "gravityPower": 0.25,
+    "gravityDir": [0.0, 0.0, 1.0],
+    "dragForce": 0.125,
+}
+
+
+def uneven(place: int, changes: Mapping[str, Json]) -> bytes:
+    (spring,) = jsonvalue.tables(patch.springs(PLAIN), "springs")
+    joints = [
+        {**joint, **changes} if index == place else joint
+        for index, joint in enumerate(jsonvalue.tables(spring, "joints"))
+    ]
+    return sprung({"springs": [{**spring, "joints": joints}]})
+
+
+def test_鎖はAnimDynamicsに_つまみはMagicaClothに_末端まで同じ設定で渡す() -> None:
+    data = uneven(3, OTHERS)
+    anim, magica = planned("anim_dynamics", "unreal", data).job, planned("magicacloth2_bone", "unity", data).job
+    assert [entry.bone for entry in anim.chain] == list(humanoid.CHAIN)
+    given = [(one.stiffness, one.gravity_power, one.gravity_dir, one.drag_force) for _, one in knobbed(anim)]
+    assert given == [(0.25, 0.5, (0.0, -1.0, 0.0), 0.4)] * 4
+    assert [entry.joint.translation for entry in anim.chain] == [
+        joint.translation for joint in avatar.load(data).strands[0].chain.joints
+    ]
+    assert not any(tick.knobs for tick in anim.ticks)
+    assert magica.ticks[0].knobs == dict(knobbed(anim))
+    assert not any(tick.knobs for tick in magica.ticks[1:])
+    assert magica.chain == ()
+    plain = planned("reference", "unreal", data).job
+    assert [entry.joint.stiffness for entry in plain.chain] == [0.25, 0.25, 0.25, 0.75]
+
+
+def knobbed(found: job.Job) -> list[tuple[int, Joint]]:
+    return [(entry.bone, entry.joint) for entry in found.chain]
+
+
+@pytest.mark.parametrize("key", list(OTHERS))
+def test_鎖の途中で設定が1つでも違えば_1組しか持てない道具は拒む(key: str) -> None:
+    for tool, engine in (("anim_dynamics", "unreal"), ("magicacloth2_bone", "unity")):
+        with pytest.raises(Rejected, match=r"^揺れの鎖 chain の関節ごとに剛性・重力・減衰が違う.*直し方: "):
+            planned(tool, engine, uneven(1, {key: OTHERS[key]}))
+
+
+def test_AnimDynamicsとMagicaClothは_渡せない当たり判定と中心を拒み_鎖1本だけなのはAnimDynamics() -> None:
+    (spring,) = jsonvalue.tables(patch.springs(PLAIN), "springs")
+    for tool, engine in (("anim_dynamics", "unreal"), ("magicacloth2_bone", "unity")):
+        for data, count in ((collided(), 2), (sprung({"springs": [{**spring, "center": 0}]}), 0)):
+            with pytest.raises(Rejected, match=f"^{tool} の受け口は.*当たり判定 {count} 個.*直し方: "):
+                planned(tool, engine, data)
+        assert planned(tool, engine, collided(), "no_colliders").job.ticks
+    twice = replace(prepared().found, strands=prepared().found.strands * 2)
+    with pytest.raises(Rejected, match=r"^anim_dynamics は、枝分かれの無い鎖を1本だけ動かす\(鎖 2 本\)。直し方: "):
+        dispatch.swinging_strands(twice, Target("unreal", "anim_dynamics"))
+    assert dispatch.swinging_strands(twice, Target("unity", "magicacloth2_bone")) == (0, 1)

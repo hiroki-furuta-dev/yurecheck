@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 from yurecheck.assets import skeleton
-from yurecheck.engine import job, suite
+from yurecheck.engine import dispatch, job, suite
+from yurecheck.engine.job import Tool
 from yurecheck.ext.jsonvalue import Json
 from yurecheck.judge import receiver, thresholds
 from yurecheck.synthetic import humanoid, player
@@ -106,7 +107,7 @@ def test_入口は仕事を書き結果を判定し足りなければ失敗で�
     assert "合格 27 / 27" in capfdbinary.readouterr().out.decode("utf-8")
     assert suite.main(["other", str(ran)]) == 2
     assert suite.main(["judge"]) == 2
-    usage = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ>\n"
+    usage = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ> [道具]\n"
     assert capfdbinary.readouterr().err.decode("utf-8") == usage * 2
 
 
@@ -235,3 +236,81 @@ def test_変形の仕事は体と揺れの骨を曲げ間引いた刻みで両�
     assert [suite.bending(5)[place].rotation[0] for place in (1, 2, 9)] == [
         reach * suite.wave(5 / 60 + 0.125) for reach in (0.25, -0.375, 0.5)
     ]
+
+
+ADDED = (Tool.MAGICACLOTH2_BONE, Tool.ANIM_DYNAMICS, Tool.KAWAII)
+
+
+@pytest.mark.parametrize(
+    ("tool", "hang", "chained"),
+    [(Tool.MAGICACLOTH2_BONE, 300, False), (Tool.ANIM_DYNAMICS, 1200, True), (Tool.KAWAII, 60, False)],
+)
+def test_追加の道具の一式は_重力の刻みの数と鎖の有無が道具ごとに決まり_両エンジンの比較に入れない(
+    tool: Tool, hang: int, chained: bool
+) -> None:
+    found = {entry.name.removeprefix(f"{tool}-"): entry.job for entry in suite.sprung(tool)}
+    plain = {entry.name.removeprefix("univrm-"): entry.job for entry in suite.sprung(Tool.UNIVRM)}
+    assert set(found) == set(plain)
+    for kind, made in found.items():
+        assert len(made.ticks) == (hang if kind == "hang" else len(plain[kind].ticks))
+        assert [tick.poses for tick in made.ticks[:10]] == [tick.poses for tick in plain[kind].ticks[:10]]
+        assert made.sections["tick"]["frames"] == len(made.ticks)
+        assert (made.sections["tool"]["name"], made.sections["tool"]["enabled"]) == (str(tool), True)
+        assert made.sections["tool"]["cross_engine_comparable"] is False
+        assert plain[kind].sections["tool"]["cross_engine_comparable"] is True
+        assert made.sections["run"]["run_id"] == suite.run_id(made)
+        assert bool(made.chain) is chained
+        assert job.problem(made) is None
+    if chained:
+        assert found["stiff"].chain == suite.chain(suite.STIFF)
+        assert found["hang"].chain == suite.chain(suite.HANGING)
+
+
+def test_MagicaClothの仕事は_どれも最初の刻みに自分のつまみを持ち_途中のつまみは刻み30だけ() -> None:
+    wanted = {"still": suite.STILL, "struck": suite.STILL, "hang": suite.HANGING}
+    wanted |= {"stiff": suite.STIFF, "knob-first": suite.STIFF}
+    for entry in suite.sprung(Tool.MAGICACLOTH2_BONE):
+        kind = entry.name.removeprefix("magicacloth2_bone-")
+        given = {index: tick.knobs for index, tick in enumerate(entry.job.ticks) if tick.knobs}
+        later = {suite.RESTART: suite.knobs(suite.STIFF)} if kind == "knob-later" else {}
+        assert given == {0: suite.knobs(wanted.get(kind, suite.SWAYING)), **later}
+    for tool in (Tool.ANIM_DYNAMICS, Tool.KAWAII):
+        told = {entry.name.removeprefix(f"{tool}-") for entry in suite.sprung(tool) if entry.job.ticks[0].knobs}
+        assert told == {"knob-first"}
+
+
+def test_試験の表のエンジンは_dispatchの道具の動くエンジンと同じ() -> None:
+    gears = {gear.word: {str(home) for home in gear.homes} for gear in dispatch.GEARS.values()}
+    assert {tool: set(trial.engines) for tool, trial in suite.TRIALS.items()} == {
+        tool: gears[tool] for tool in (Tool.REFERENCE, Tool.UNIVRM, *ADDED)
+    }
+
+
+def test_試験に無い道具と_そのエンジンで動かない道具の一式は作らない() -> None:
+    for tool in set(Tool) - set(suite.TRIALS):
+        with pytest.raises(Rejected, match=f"^揺れの骨の約束の試験に無い道具: {tool}。直し方: "):
+            suite.sprung(tool)
+    with pytest.raises(Rejected, match=r"^道具 anim_dynamics は unity で動かない。直し方: unreal の一式"):
+        suite.tool_jobs(Tool.ANIM_DYNAMICS)
+    with pytest.raises(Rejected, match=r"^道具 univrm は unreal で動かない"):
+        suite.tool_jobs(Tool.UNIVRM, "unreal")
+
+
+def test_入口は追加の道具1つの仕事だけを書いて判定する(
+    tmp_path: Path, capfdbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    tool = Tool.MAGICACLOTH2_BONE
+    assert suite.main(["write", str(tmp_path), "magicacloth2_bone"]) == 0
+    assert {path.stem for path in (tmp_path / "jobs").iterdir()} == {entry.name for entry in suite.sprung(tool)}
+    assert suite.main(["judge", str(tmp_path), "magicacloth2_bone"]) == 1
+    assert "目録を読めない" in capfdbinary.readouterr().err.decode("utf-8")
+    for entry in suite.tool_jobs(tool):
+        store.write(tmp_path / "results" / entry.name, player.simulated(entry.job, player.spring_of(entry)))
+    assert suite.main(["judge", str(tmp_path), "magicacloth2_bone"]) == 0
+    shown = capfdbinary.readouterr().out.decode("utf-8")
+    assert "| magicacloth2_bone: P05 重力 | 合格 |" in shown
+    assert shown.endswith("合格 11 / 11\n")
+    for word, problem in (("magica", "知らない道具: magica。直し方: "), ("kawaii", "道具 kawaii は unity で動かない")):
+        assert suite.main(["write", str(tmp_path / "bad"), word]) == 1
+        assert problem in capfdbinary.readouterr().err.decode("utf-8")
+    assert not (tmp_path / "bad").exists()

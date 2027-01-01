@@ -1,19 +1,27 @@
+import hashlib
 import math
+import re
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from yurecheck.engine import cloth_suite
+from yurecheck.assets import avatar, skeleton
+from yurecheck.assets.rigid import Rigid, affine
+from yurecheck.engine import cloth_suite, job, suite
 from yurecheck.engine.cloth_suite import Cases, Shots
-from yurecheck.ext import arrays
+from yurecheck.engine.job import Tool
+from yurecheck.engine.suite import Case
+from yurecheck.ext import arrays, jsonvalue
 from yurecheck.ext.arrays import Values
-from yurecheck.judge import thresholds
+from yurecheck.ext.jsonvalue import Json
+from yurecheck.judge import deform, thresholds
 from yurecheck.metrics.cloth import Norm
 from yurecheck.render.drawing import Image
 from yurecheck.render.silhouette import DRAWN_BACK, Pair
-from yurecheck.synthetic import cloth
+from yurecheck.ruler.rot import IDENTITY
+from yurecheck.synthetic import chain, cloth, scene
 from yurecheck.synthetic.header import Engine
-from yurecheck.trace import store, summary
+from yurecheck.trace import manifest, store, summary
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.store import Recording, Trace
 from yurecheck.trace.verdict import Finding, Judgment, Outcome
@@ -21,6 +29,7 @@ from yurecheck.trace.verdict import Finding, Judgment, Outcome
 FRAMES, FPS = 30, 60
 LINES = thresholds.load()
 SHEET = cloth.sheet()
+RESTS = [bone.rest_local for bone in chain.SKELETON.bones]
 RENDER, SOLVER = cloth_suite.RENDER, cloth_suite.SOLVER
 CHECKS = ("層① 布の非有限(yrcf)", "層① 布の伸び(yrcf)", "J09 粒子と表示の一致(yrcf)")
 
@@ -240,3 +249,131 @@ def test_両エンジンの組は両側がそろい名前とエンジンが合�
     store.write(tmp_path / "unreal", hung())
     with pytest.raises(Rejected, match="unreal のフォルダに unity の軌跡がある"):
         cloth_suite.engines(tmp_path, LINES)
+
+
+RIG = manifest.SCHEMAS.parent / "engines/ue/host/Plugins/Yurecheck/Source/Yurecheck/Private/ChaosClothRig.cpp"
+PAIRS = [("unreal", Tool.CHAOS_CLOTH), ("unity", Tool.UNITY_CLOTH), ("unity", Tool.MAGICACLOTH2_MESH)]
+
+
+def flowed(entry: Case, engine: Engine) -> Recording:
+    made = cloth.hanging(engine, len(entry.job.ticks), entry.job.dt_den, SHEET)
+    loaded = dict(made.arrays)
+    poses = [
+        [tick.poses[0], *(Rigid((row[0][3], row[1][3], row[2][3]), IDENTITY) for row in RESTS[1:])]
+        for tick in entry.job.ticks
+    ]
+    nested = arrays.of([scene.nested([affine(pose) for pose in row]) for row in poses], "<f8")
+    places = [
+        [list(p) for p in skeleton.positions(skeleton.world(chain.PARENTS, [affine(q) for q in row]))] for row in poses
+    ]
+    loaded |= {"bones/primary": nested, "bones/final": nested, "bones/pos": arrays.of(places, "<f4")}
+    if entry.job.tool is Tool.OFF:
+        loaded = {name: values for name, values in loaded.items() if not name.startswith("mesh/")}
+        for frame, row in enumerate(places):
+            turned = [Rigid((x, y, z), IDENTITY) for x, y, z in row]
+            loaded[f"check/body/{frame}"] = arrays.of(
+                arrays.triples(deform.skinned(SHEET.mesh, chain.SKELETON, turned)), "<f4"
+            )
+    sections: dict[str, Json] = {"schema": made.header["schema"]}
+    for name, members in entry.job.sections.items():
+        given = jsonvalue.member(made.header, name)
+        sections[name] = {**members, **{key: given[key] for key in suite.RECEIVED.get(name, ())}}
+    ticks = [scene.tick_row(frame, entry.job.dt_den, [affine(pose) for pose in row]) for frame, row in enumerate(poses)]
+    return Recording(sections, loaded, ticks, [], summary.count(loaded, ticks))
+
+
+@pytest.mark.parametrize(("engine", "tool"), PAIRS)
+def test_書いた布の仕事を流した軌跡は_そのまま布の判定に通る(
+    engine: Engine, tool: Tool, tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    assert cloth_suite.main(["write", engine, str(tool), str(tmp_path)]) == 0
+    found = {entry.name: entry for entry in cloth_suite.cases(engine, tool)}
+    assert [(name, entry.job.tool) for name, entry in found.items()] == [("rigid", Tool.OFF), ("hanging", tool)]
+    for name, entry in found.items():
+        made = entry.job
+        assert (tmp_path / "jobs" / f"{name}.job").read_text(encoding="utf-8") == job.text(made)
+        asset = (tmp_path / "assets" / made.asset_file).read_bytes()
+        assert hashlib.sha256(asset).hexdigest() == made.asset_sha256 == made.sections["asset"]["sha256"]
+        assert made.sections["engine"]["name"] == engine
+        assert made.sections["run"]["run_id"] == suite.run_id(made)
+        assert made.sections["counts"]["cloth_vertices"] == 20
+        assert made.sections["asset"]["id"] == chain.SKELETON.asset_id
+        assert (made.dt_num, made.dt_den, len(made.ticks), made.chain) == (1, 60, 60, ())
+        assert [(bone.name, bone.parent) for bone in made.bones] == [
+            (bone.name, bone.parent) for bone in chain.SKELETON.bones
+        ]
+        assert not any(tick.knobs for tick in made.ticks)
+        store.write(tmp_path / "results" / name, flowed(entry, engine))
+    assert cloth_suite.main(["judge", str(tmp_path / "results")]) == 0
+    assert "合格 7 / 7" in capfd.readouterr().out
+
+
+def test_布の仕事の素材は_受け口が名前で引く骨と布を持つVRMで_骨も布も合成の布と同じ場所にある() -> None:
+    rigid, hanging = cloth_suite.cases("unreal", Tool.CHAOS_CLOTH)
+    assert rigid.asset == hanging.asset
+    found = avatar.load(rigid.asset)
+    nodes = {node.name: node for node in found.nodes}
+    for bone in chain.SKELETON.bones:
+        assert affine(nodes[bone.name].rest) == bone.rest_local
+        above = nodes[bone.name].parent
+        assert (found.nodes[above].name if above >= 0 else None) == (
+            chain.SKELETON.bones[bone.parent].name if bone.parent >= 0 else None
+        )
+    (strand,) = found.strands
+    assert {(joint.stiffness, joint.gravity_power, joint.drag_force) for joint in strand.chain.joints} == {
+        (1.0, 0.0, 0.4)
+    }
+    assert [found.nodes[index].name for index in strand.bones] == ["chain0", "chain1", "chain2"]
+    swayed = [tick.poses[0].position for tick in rigid.job.ticks]
+    assert swayed == [(0.05 * suite.wave(frame / 60), 1.0, 0.0) for frame in range(60)]
+    (worn,) = found.worn
+    assert (worn.mesh, "yrcf" in nodes) == ("yrcf", True)
+    assert arrays.numbers(worn.points) == pytest.approx([axis for point in SHEET.points for axis in point])
+    assert list(arrays.numbers(worn.joints)) == [0, 1, 2, 3] * len(SHEET.points)
+    assert list(arrays.numbers(worn.weights)) == [1, 0, 0, 0] * len(SHEET.points)
+    assert list(arrays.numbers(worn.triangles)) == [corner for face in SHEET.mesh.triangles for corner in face]
+    assert set(hanging.job.ticks[0].poses) == {0}
+    assert affine(hanging.job.ticks[0].poses[0]) == chain.SKELETON.bones[0].rest_local
+
+
+def test_ChaosClothRigの布の定数は_合成の布と同じ() -> None:
+    text = RIG.read_text(encoding="utf-8")
+    written = {str(found[1]): str(found[2]) for found in re.finditer(r"constexpr [^=;]*?(\w+) = ([^;]+);", text)}
+    assert written["CLOTH"] == f'"{cloth.ID}"' == '"yrcf"'
+    across, down = int(written["ACROSS"]), int(written["DOWN"])
+    assert cloth.sheet(across, down, float(written["SPACING_M"])) == cloth_suite.SHEET
+    assert float(written["HEIGHT_M"]) == cloth.HEIGHT_M == chain.SKELETON.bones[0].rest_local[1][3]
+    assert float(written["GRAVITY_CM"]) == pytest.approx(cloth.GRAVITY[1] * 100.0)
+    assert "index == 0 || index == ACROSS - 1 ? 0.0F : LOOSE_CM" in text
+    assert cloth_suite.SHEET.pins == (0, across - 1)
+    (entry,) = [entry for entry in cloth_suite.cases("unreal", Tool.CHAOS_CLOTH) if entry.name == "hanging"]
+    assert entry.job.sections["counts"]["cloth_vertices"] == across * down
+
+
+def test_動かないエンジンと道具の組の布の仕事は書かない(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    for engine, word, problem in (
+        ("unity", "chaos_cloth", "布の約束の試験に無い組: unity chaos_cloth。直し方: "),
+        ("unreal", "magicacloth2_mesh", "布の約束の試験に無い組: unreal magicacloth2_mesh。"),
+        ("unity", "off", "布の約束の試験に無い組: unity off。"),
+        ("unity", "silk", "知らない道具: silk。直し方: "),
+    ):
+        assert cloth_suite.main(["write", engine, word, str(tmp_path / "bad")]) == 1
+        assert problem in capfd.readouterr().err
+    assert not (tmp_path / "bad").exists()
+
+
+def test_読み戻した布の頂点は_道具を切って全部の刻みがそろう時だけ表示の布に数える(tmp_path: Path) -> None:
+    rigid, hanging = cloth_suite.cases("unity", Tool.UNITY_CLOTH)
+    good = flowed(rigid, "unity")
+    assert RENDER in kept(tmp_path / "good", good).arrays
+    gone = {name: values for name, values in good.arrays.items() if name != "check/body/59"}
+    short = replace(good, arrays=gone, summary=summary.count(gone, good.ticks))
+    assert RENDER not in kept(tmp_path / "short", short).arrays
+    checks = {name: values for name, values in good.arrays.items() if name.startswith("check/")}
+    made = flowed(hanging, "unity")
+    drawn = {**good.arrays, RENDER: made.arrays[RENDER]}
+    both = kept(tmp_path / "both", replace(good, arrays=drawn, summary=summary.count(drawn, good.ticks)))
+    assert arrays.same_bits(both.arrays[RENDER], made.arrays[RENDER])
+    bare = {name: values for name, values in {**made.arrays, **checks}.items() if name != RENDER}
+    tooled = replace(made, arrays=bare, summary=summary.count(bare, made.ticks))
+    assert RENDER not in kept(tmp_path / "tooled", tooled).arrays

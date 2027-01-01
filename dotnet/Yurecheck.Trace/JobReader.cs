@@ -58,6 +58,20 @@ namespace Yurecheck.Trace
                     "仕事のファイルが途中で終わっている。直し方: 素材・刻み・骨の行がそろったファイルを渡す");
             }
 
+            if (names.Distinct().Count() != names.Count)
+            {
+                throw new InvalidDataException("同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする");
+            }
+
+            IEnumerable<int> used = ticks
+                .SelectMany(tick => tick.Poses.Select(pose => pose.Key).Concat(tick.Knobs.Select(knob => knob.Key)))
+                .Concat(chainBones);
+            if (!parents.All(parent => parent == -1 || Exists(parent)) || !used.All(Exists))
+            {
+                throw new InvalidDataException(
+                    $"骨の番号が 0〜{names.Count - 1} の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)");
+            }
+
             bool chained = Tool == "reference" || (Tool == "anim_dynamics" && chainBones.Count > 0);
             if (chained != (chainBones.Count > 0))
             {
@@ -89,6 +103,8 @@ namespace Yurecheck.Trace
         public IReadOnlyList<JobTick> Ticks => ticks;
 
         public IReadOnlyList<KeyValuePair<string, string>> Meshes => meshes;
+
+        private bool Exists(int bone) => bone >= 0 && bone < names.Count;
 
         private static InvalidDataException Unknown(string word) =>
             new InvalidDataException($"仕事のファイルに知らない行がある: {word}。直し方: 受け口と Python の commit をそろえる");
