@@ -86,10 +86,12 @@ uv run --no-dev python -m yurecheck tuning avatar.vrm --out tuned --engine unity
 | Python の核 | `core/` | 軌跡の検証、幾何、指標、判定、探索、描画、人の評価の収集、レポート |
 | C++ の参照の実装 | `native/` | 比較の基準にする揺れの計算。DLL にしてエンジンから呼ぶ |
 | C# のライブラリ | `dotnet/` | 座標の変換、軌跡の書き出し、参照の DLL の呼び出し。Unity に依らない |
-| Unity の受け口 | `engines/unity/` | Player の中で道具(UniVRM、参照の実装)を動かし、値をライブラリに渡す |
-| UE の受け口 | `engines/ue/` | UE 5.8 の `-game` の中で参照の実装を動かし、値を `native/` のライブラリに渡す |
+| Unity の受け口 | `engines/unity/` | Player の中で道具を動かし、値をライブラリに渡す。`com.yurecheck.runner`(UniVRM、参照の実装)、`com.yurecheck.cloth`(UnityEngine.Cloth)、任意の `com.yurecheck.magica`(MagicaCloth 2)に分かれる |
+| UE の受け口 | `engines/ue/` | UE 5.8 の `-game` の中で道具(参照の実装、AnimDynamics、Chaos Cloth、任意の KawaiiPhysics)を動かし、値を `native/` のライブラリに渡す |
 
-エンジンの受け口は、Unity と UE 5.8(道具なし・参照の実装)があります。どちらも約束の試験を実機で流し、結果を記録しています(Unity は [docs/unity-results.md](docs/unity-results.md)、UE は [docs/ue-results.md](docs/ue-results.md))。
+エンジンの受け口は、Unity と UE 5.8 があります。どちらも約束の試験を実機で流し、結果を記録しています(Unity は [docs/unity-results.md](docs/unity-results.md)、UE は [docs/ue-results.md](docs/ue-results.md)、追加の物理道具と布は [docs/additional-tools-results.md](docs/additional-tools-results.md))。
+
+MagicaCloth 2(有償)と KawaiiPhysics(MIT)の本体は、このリポジトリに入っていません。自分で用意して台に置いたときだけ、つながります。
 
 ## 主な設計の判断
 
@@ -118,6 +120,19 @@ P13(出力の遅れ)は、根を瞬間移動した刻みの動きを、並進(m)
 Unity での約束の試験(座標、単位、刻み、静止、重力、リセット、決定性、つまみの反映、変形など)は、2026-12-25 の記録で 36 / 36 合格です。環境、判定の表、判定し直し方は [Unity での約束の試験の結果](docs/unity-results.md)にあります。
 
 UE 5.8 での約束の試験は、道具なしと参照の実装について、2026-12-31 の記録で 19 / 19 合格です。同じ仕事を流した Unity の記録との比較は、入力の一致(E0)が 15 / 15、同じ参照の DLL を使った出力の一致(E1)が 13 / 13 合格です。比較の表と、確かめていないことは [UE での約束の試験の結果](docs/ue-results.md)にあります。
+
+追加の物理道具と布の約束の試験は、2027-01-02 の記録で次のとおりです。布の2つは合格していません。
+
+| 道具 | エンジン | 合格 | 不合格の項目 |
+|---|---|---|---|
+| MagicaCloth 2(骨) | Unity | 11 / 11 | なし |
+| AnimDynamics | UE 5.8 | 11 / 11 | なし |
+| KawaiiPhysics | UE 5.8 | 11 / 11 | なし |
+| UnityEngine.Cloth | Unity | 7 / 7 | なし(960 Hz の設定。既定の 120 Hz では伸び 12.9 % で不合格) |
+| Chaos Cloth | UE 5.8 | 6 / 7 | 伸び 12 %(線は 2 %。反復は UE の既定のまま) |
+| MagicaCloth 2(MeshCloth) | Unity | 5 / 7 | 伸び 58.7 %、粒子と表示の差(99 % 点 2.07 mm、最大 2.51 mm。線は 0.5 mm と 2 mm) |
+
+布は 20 頂点の格子1枚だけで、実際の衣装では流していません。この表の軌跡はリポジトリに入れていません。条件、原因、確かめていないことは [追加の物理道具と布の約束の試験の結果](docs/additional-tools-results.md)にあります。
 
 次のことは保証しません。
 
