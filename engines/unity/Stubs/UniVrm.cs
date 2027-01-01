@@ -92,13 +92,17 @@ namespace UniVRM10
 
     internal static class Vrm10
     {
+        public static Func<byte[], Vrm10Instance> Loaded { get; set; } = bytes => throw new NotSupportedException($"{bytes}");
+
         public static Task<Vrm10Instance> LoadBytesAsync(
             byte[] bytes,
             bool canLoadVrm0X,
             ControlRigGenerationOption controlRigGenerationOption,
             UniGLTF.IAwaitCaller? awaitCaller,
-            IVrm10SpringBoneRuntime? springboneRuntime) =>
-            throw new NotSupportedException(
-                $"{bytes} {canLoadVrm0X} {controlRigGenerationOption} {awaitCaller} {springboneRuntime}");
+            IVrm10SpringBoneRuntime? springboneRuntime)
+        {
+            GC.KeepAlive((canLoadVrm0X, controlRigGenerationOption, awaitCaller, springboneRuntime));
+            return Task.FromResult(Loaded(bytes));
+        }
     }
 }

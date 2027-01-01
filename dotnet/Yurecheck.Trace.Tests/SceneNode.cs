@@ -35,7 +35,23 @@ namespace Yurecheck.Trace.Tests
 
         public override UnityEngine.Quaternion rotation { get; set; }
 
+        public override Matrix4x4 worldToLocalMatrix
+        {
+            get
+            {
+                var back = new UnityEngine.Quaternion(-rotation.x, -rotation.y, -rotation.z, rotation.w);
+                Vector3 origin = back * new Vector3(-position.x, -position.y, -position.z);
+                float shrunk = 1.0f / scale;
+                return Matrix4x4.TRS(
+                    new Vector3(origin.x * shrunk, origin.y * shrunk, origin.z * shrunk),
+                    back,
+                    new Vector3(shrunk, shrunk, shrunk));
+            }
+        }
+
         public void Attach(Component part, bool active) => parts.Add((part, active));
+
+        public void Detach(Component part) => parts.RemoveAll(entry => entry.Part == part);
 
         public override Vector3 TransformPoint(Vector3 position) =>
             new Vector3((position.x * scale) + shift, position.y * scale, position.z * scale);

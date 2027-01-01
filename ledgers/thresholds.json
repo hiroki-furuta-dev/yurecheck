@@ -73,6 +73,18 @@
       "state": "provisional",
       "basis": "MagicaCloth 2 の接着の関数の数の上限。BoneCloth をつないだ形が 14 個なので、布のメッシュを1つ足せる余裕を見て置いた。実機で約束の試験を通した後に決め直す"
     },
+    "J03.cloth_adapter_lines": {
+      "value": 130.0,
+      "unit": "line",
+      "state": "provisional",
+      "basis": "UnityEngine.Cloth の接着(engines/unity/com.yurecheck.cloth)の C# の行数の上限。段 5 の布の約束の試験を実機で流した形が 79 行なので、衝突の形を足せる余裕を見て置いた。次に機能を足した後に決め直す"
+    },
+    "J03.cloth_adapter_functions": {
+      "value": 12.0,
+      "unit": "function",
+      "state": "provisional",
+      "basis": "UnityEngine.Cloth の接着の関数の数の上限。段 5 の布の約束の試験を実機で流した形が 8 個なので、衝突の形を足せる余裕を見て置いた。次に機能を足した後に決め直す"
+    },
     "J03.ue_adapter_lines": {
       "value": 1200.0,
       "unit": "line",

@@ -20,6 +20,7 @@
     <Compile Include="..\..\engines\unity\Stubs\MagicaCloth2.cs" LinkBase="unity" />
     <Compile Include="..\..\engines\unity\com.yurecheck.runner\Runtime\*.cs" LinkBase="unity" />
     <Compile Include="..\..\engines\unity\com.yurecheck.magica\Runtime\*.cs" LinkBase="unity" />
+    <Compile Include="..\..\engines\unity\com.yurecheck.cloth\Runtime\*.cs" LinkBase="unity" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Yurecheck.Trace\Yurecheck.Trace.csproj" />

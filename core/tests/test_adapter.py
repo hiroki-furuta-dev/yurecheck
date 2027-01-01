@@ -1,12 +1,15 @@
 import re
 from pathlib import Path
 
+from yurecheck.engine.job import Tool
 from yurecheck.ext import jsonvalue
 from yurecheck.judge import thresholds
+from yurecheck.synthetic import cloth
 from yurecheck.trace import manifest
 
 ADAPTER = manifest.SCHEMAS.parent / "engines" / "unity" / "com.yurecheck.runner"
 MAGICA_ADAPTER = ADAPTER.with_name("com.yurecheck.magica")
+CLOTH_ADAPTER = ADAPTER.with_name("com.yurecheck.cloth")
 UE_ADAPTER = manifest.SCHEMAS.parent / "engines/ue/host/Plugins/Yurecheck/Source/Yurecheck/Private"
 FUNCTION = re.compile(r"^\s+(?:public|private|internal|protected)\b[^=;(\n]*\(", re.MULTILINE)
 UE_FUNCTION = re.compile(r"^(?: {4})?(?!(?:if|for|while|switch|return)\b)[\w\[~][^\n;={}()]*\([^;{}]*\{", re.MULTILINE)
@@ -105,6 +108,34 @@ def test_MagicaClothの接着は自作の文字のファイルだけを置き受
     shown = sources()["AssemblyInfo.cs"]
     assert f'InternalsVisibleTo("{jsonvalue.text(definition, "name")}")' in shown
     assert [name for name, text in sources().items() if "MagicaCloth" in text] == []
+
+
+def test_布の接着は行数と関数の数の上限を超えず数学の計算を置かない() -> None:
+    lines, found = thresholds.load(), sources(CLOTH_ADAPTER)
+    assert set(found) == {"ClothTool.cs"}
+    size = sum(len(text.splitlines()) for text in found.values())
+    functions = sum(len(FUNCTION.findall(text)) for text in found.values())
+    assert 0 < size <= lines.value("J03.cloth_adapter_lines")
+    assert 0 < functions <= lines.value("J03.cloth_adapter_functions")
+    assert {name: CALCULATION.findall(text) for name, text in found.items() if CALCULATION.search(text)} == {}
+
+
+def test_布の接着の上限は仮の状態で台帳にある() -> None:
+    found = thresholds.load().entries
+    for key, value in (("J03.cloth_adapter_lines", 130.0), ("J03.cloth_adapter_functions", 12.0)):
+        assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
+        assert "決め直す" in found[key].basis
+
+
+def test_布の接着は試験の布の名前とピンをPythonとそろえ受け口は中身を名前で見せる() -> None:
+    written = sources(CLOTH_ADAPTER)["ClothTool.cs"]
+    assert f'Worn = "{cloth.ID}";' in written
+    assert f"Pins = {{ {', '.join(map(str, cloth.sheet().pins))} }};" in written
+    assert f'Name = "{Tool.UNITY_CLOTH}";' in written
+    definition = jsonvalue.table(
+        jsonvalue.parse((CLOTH_ADAPTER / "Runtime" / "Yurecheck.UnityCloth.asmdef").read_text(encoding="utf-8"))
+    )
+    assert f'InternalsVisibleTo("{jsonvalue.text(definition or {}, "name")}")' in sources()["AssemblyInfo.cs"]
 
 
 def test_UEの接着は行数と中身のある関数の数の上限を超えない_計算はライブラリへ移す() -> None:
