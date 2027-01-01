@@ -41,3 +41,9 @@
 {"date": "2027-01-01", "kind": "rotation-expected-by-guess", "what": "布の根の骨の試験で、四元数 (0.5, -0.5, 0.5, 0.5) の回転の答えを行列で計算せずに軸の入れ替えの見当で書き、正しい実装なのに試験が落ちた(行列を手で計算して直した)", "check": null}
 {"date": "2027-01-01", "kind": "python-type-run-skipped", "what": "C# の変更に合わせて足した Python の試験を pytest だけで確かめ、型の検査を流さずにコミットを試み、json.loads の Any が14分の検査の終わりで差し戻された", "check": null}
 {"date": "2027-01-02", "kind": "stub-name-collision-missing", "what": "MagicaCloth 2 のスタブに本体の MagicaCloth2.TimeSpan を置かず、System.TimeSpan との名前の衝突が Linux のビルドと試験を通り抜け、実機の 2.18.1 のコンパイルで初めて CS0104 で落ちた(スタブに同じ名前の型を足した)", "check": null}
+{"date": "2027-01-01", "kind": "long-heredoc-truncated", "what": "複数のファイルを1つの長い bash のヒアドキュメントで書こうとし、コマンドが途中で切れて1つも書けなかった(ファイルごとに書き直した)", "check": null}
+{"date": "2027-01-01", "kind": "upstream-test-conflict", "what": "載せ替えた先の main が足した試験を読まず、鎖の無い anim_dynamics を拒む検査を残し、station の最初の段で落ちた(鎖を許すだけにし、空の鎖は UE の受け口で断る形に直した)", "check": null}
+{"date": "2027-01-01", "kind": "editor-only-api-in-game", "what": "FModuleManager::GetModuleFilename(モノリシックのビルドには無い)を使い、Editor のビルドだけ確かめて進め、Game ターゲットのビルドが落ちた", "check": null}
+{"date": "2027-01-02", "kind": "reader-check-missing", "what": "C# の仕事の読み手に、道具と鎖の有無の検査が無く、Python と C++ が拒む仕事(鎖の無い reference、鎖のある off など)を通していた(鎖の許し方を3言語でそろえる時に見つけ、同じ検査と試験を足した)", "check": null}
+{"date": "2027-01-02", "kind": "analyzer-naming-missed", "what": "C# の試験の名前に下線のある道具の名前(anim_dynamics)をそのまま入れ、CA1707 でビルドが落ちる差分を検査に掛けた(下線の無い名前に直した)", "check": null}
+{"date": "2027-01-02", "kind": "test-passes-before-change", "what": "C# の表の試験に、変更の前でも通る anim_dynamics の行を入れ、csharp-test-first に差し戻された(どの行も変更の前で落ちる組に直した)", "check": null}

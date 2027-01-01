@@ -115,6 +115,7 @@ def test_UEの接着は行数と中身のある関数の数の上限を超えな
         if path.suffix in {".h", ".cpp"}
     }
     assert {"Avatar.cpp", "BoneRig.cpp", "BoneRig.h", "Received.cpp", "YurecheckModule.cpp"} <= set(found)
+    assert {"AnimDynamicsTool.cpp", "ChaosClothRig.cpp", "Stepping.cpp"} <= set(found)
     size = sum(len(text.splitlines()) for text in found.values())
     functions = sum(len(UE_FUNCTION.findall(text)) for text in found.values())
     assert 0 < size <= lines.value("J03.ue_adapter_lines")
@@ -125,6 +126,6 @@ def test_UEの接着は行数と中身のある関数の数の上限を超えな
 
 def test_UEの接着の上限は仮の状態で台帳にある() -> None:
     found = thresholds.load().entries
-    for key, value in (("J03.ue_adapter_lines", 600.0), ("J03.ue_adapter_functions", 35.0)):
+    for key, value in (("J03.ue_adapter_lines", 1200.0), ("J03.ue_adapter_functions", 70.0)):
         assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
         assert "決め直す" in found[key].basis

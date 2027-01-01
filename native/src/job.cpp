@@ -430,8 +430,9 @@ void confirm(const Job &job) {
         throw refused("骨の番号が 0〜" + std::to_string(job.bones.size() - 1) +
                       " の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)");
     }
-    if ((job.tool == "reference") == job.chain.empty()) {
-        throw refused("参照の道具と鎖の有無が合わない。直し方: 鎖は、参照の道具の仕事にだけ書く");
+    const bool chained = job.tool == "reference" || (job.tool == "anim_dynamics" && !job.chain.empty());
+    if (chained == job.chain.empty()) {
+        throw refused("道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
     }
     if (std::ranges::any_of(job.ticks, &JobTick::check) == job.meshes.empty() ||
         !distinct(job.meshes, &JobMesh::kind)) {

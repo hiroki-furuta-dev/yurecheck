@@ -57,6 +57,13 @@ namespace Yurecheck.Trace
                 throw new InvalidDataException(
                     "仕事のファイルが途中で終わっている。直し方: 素材・刻み・骨の行がそろったファイルを渡す");
             }
+
+            bool chained = Tool == "reference" || (Tool == "anim_dynamics" && chainBones.Count > 0);
+            if (chained != (chainBones.Count > 0))
+            {
+                throw new InvalidDataException(
+                    "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
+            }
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<KeyValuePair<string, JsonValue>>> Sections => sections;

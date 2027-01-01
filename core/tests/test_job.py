@@ -15,6 +15,8 @@ from yurecheck.trace.verdict import Status
 
 JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0, 13.0), 14.0)
 
+UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く"
+
 
 def test_仕事のファイルは版と欄と素材と道具と刻みと骨の順に並べる() -> None:
     small = replace(
@@ -105,13 +107,30 @@ def test_流せない仕事はファイルにしない() -> None:
         (replace(good, ticks=()), "刻みが無い"),
         (replace(good, meshes=(JobMesh("body", "m"),)), "頂点を読む刻みとメッシュの有無が合わない"),
         (replace(good, ticks=(Tick({}, check=True),)), "頂点を読む刻みとメッシュの有無が合わない"),
-        (replace(good, tool=Tool.REFERENCE), "参照の道具と鎖の有無が合わない"),
-        (replace(good, chain=(ChainJoint(1, JOINT),)), "参照の道具と鎖の有無が合わない"),
+        (replace(good, tool=Tool.REFERENCE), f"仕事のファイルを書けない: {UNMATCHED}$"),
+        (replace(good, chain=(ChainJoint(1, JOINT),)), f"仕事のファイルを書けない: {UNMATCHED}$"),
         (replace(good, ticks=(Tick({}, knobs={1: JOINT}),)), "道具の無い仕事につまみがある"),
         (replace(good, tool=Tool.UNIVRM, ticks=(Tick({}, knobs={4: JOINT}),)), "骨の番号が 0〜3 の外にある"),
     ):
         with pytest.raises(Rejected, match=problem):
             job.text(broken)
+
+
+def test_鎖はanim_dynamicsではあってもなくても書けて参照のほかの道具では拒む() -> None:
+    chain = (ChainJoint(1, JOINT),)
+    line = f"joint 1 {job.doubles(*map(float, range(1, 15)))}"
+    bare = replace(jobs.moving(), tool=Tool.ANIM_DYNAMICS)
+    assert line not in job.text(bare).splitlines()
+    assert line in job.text(replace(bare, chain=chain)).splitlines()
+    for tool in set(Tool) - {Tool.REFERENCE, Tool.ANIM_DYNAMICS}:
+        assert job.problem(replace(bare, tool=tool, chain=())) is None
+        assert job.problem(replace(bare, tool=tool, chain=chain)) == UNMATCHED
+
+
+@pytest.mark.parametrize("path", READERS)
+def test_道具と鎖の有無が合わない時の文言は3言語で同じ(path: str) -> None:
+    assert job.problem(replace(jobs.moving(), tool=Tool.REFERENCE)) == UNMATCHED
+    assert f'"{UNMATCHED}"' in (manifest.SCHEMAS.parent / path).read_text(encoding="utf-8")
 
 
 def test_仕事の答えの軌跡は計測成立と読む_壊れた答えに受け口を合わせない(tmp_path: Path) -> None:

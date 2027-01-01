@@ -1,5 +1,7 @@
+#include "AnimDynamicsTool.h"
 #include "Avatar.h"
 #include "BoneRig.h"
+#include "ChaosClothRig.h"
 #include "Received.h"
 
 #include "Engine/World.h"
@@ -30,12 +32,22 @@ namespace yurecheck::unreal {
 
 namespace {
 
-std::unique_ptr<SpringTool> tool(const Job &job, Rig &rig) {
+std::unique_ptr<SpringTool> tool(const Job &job, BoneRig &rig) {
     if (job.tool == "off") {
         return nullptr;
     }
     if (job.tool == "reference") {
         return std::make_unique<ReferenceTool>(rig, job);
+    }
+    if (job.tool == "anim_dynamics") {
+        return std::make_unique<AnimDynamicsTool>(rig, job);
+    }
+    if (job.tool == "chaos_cloth") {
+#if WITH_EDITOR
+        return std::make_unique<ChaosClothRig>(rig);
+#else
+        throw std::runtime_error("Chaos Cloth の布は Editor でだけ作れる。直し方: UnrealEditor-Cmd の -game で流す");
+#endif
     }
     throw std::invalid_argument("知らない道具: " + job.tool + "。直し方: 受け口と Python の commit をそろえる");
 }
