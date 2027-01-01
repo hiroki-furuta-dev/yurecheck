@@ -74,7 +74,11 @@ namespace UnityEngine
         public static Shader Find(string name) => throw new NotSupportedException(name);
     }
 
-    internal abstract class SkinnedMeshRenderer : Component
+    internal abstract class Renderer : Component
+    {
+    }
+
+    internal abstract class SkinnedMeshRenderer : Renderer
     {
         public abstract Transform? rootBone { get; }
 
