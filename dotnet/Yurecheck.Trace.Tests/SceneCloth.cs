@@ -6,10 +6,12 @@ namespace Yurecheck.Trace.Tests
     internal sealed class SceneCloth : Cloth
     {
         private readonly SceneNode owner;
+        private readonly SceneSkin? skin;
 
-        public SceneCloth(SceneNode owner, Vector3 particle)
+        public SceneCloth(SceneNode owner, Vector3 particle, SceneSkin? skin = null)
         {
             this.owner = owner;
+            this.skin = skin;
             vertices = new[] { particle };
         }
 
@@ -24,6 +26,9 @@ namespace Yurecheck.Trace.Tests
         public override GameObject gameObject => throw new NotSupportedException();
 
         public override Vector3[] vertices { get; }
+
+        public override T? GetComponent<T>()
+            where T : class => skin as T;
 
         public override T[] GetComponentsInChildren<T>(bool includeInactive) => throw new NotSupportedException();
 

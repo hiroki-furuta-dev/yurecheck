@@ -1,0 +1,7 @@
+{
+  "name": "Yurecheck.Magica",
+  "rootNamespace": "Yurecheck.Magica",
+  "references": ["MagicaClothV2", "Yurecheck.Runner", "Unity.Mathematics"],
+  "defineConstraints": ["MAGICACLOTH2"],
+  "autoReferenced": true
+}

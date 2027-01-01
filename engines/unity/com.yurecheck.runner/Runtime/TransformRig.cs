@@ -59,13 +59,16 @@ namespace Yurecheck.Unity
         public IReadOnlyList<Vector3d> SolverVertices(string mesh)
         {
             Cloth cloth = cloths[mesh].Single();
-            return Placed(cloth.transform, cloth.vertices);
+            Transform origin = cloth.GetComponent<SkinnedMeshRenderer>()?.rootBone ?? cloth.transform;
+            return Widened(cloth.vertices.Select(vertex => origin.position + (origin.rotation * vertex)));
         }
 
         public IReadOnlyList<Vector3d> RenderVertices(string mesh) => Vertices(mesh);
 
-        private static Vector3d[] Placed(Transform owner, Vector3[] points) => points
-            .Select(point => owner.TransformPoint(point))
+        private static Vector3d[] Placed(Transform owner, Vector3[] points) =>
+            Widened(points.Select(point => owner.TransformPoint(point)));
+
+        private static Vector3d[] Widened(IEnumerable<Vector3> points) => points
             .Select(point => new Vector3d(point.x, point.y, point.z))
             .ToArray();
 

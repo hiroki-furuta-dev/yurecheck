@@ -22,6 +22,11 @@ namespace Yurecheck.Trace.Tests
 
         private static readonly string[] Steps = { "reset", "step", "step", "reset", "step", "step" };
         private static readonly string[] KnobSteps = { "reset", "step", "knob 3 9", "step", "reset", "step", "step" };
+        private static readonly string[] PreparedSteps =
+        {
+            "prepare 0", "step 0", "prepare 0", "step 1", "prepare 1", "step 3", "prepare 3", "step 4",
+        };
+
         private static readonly string[] BoneNames = { "根", "left", "up", "front" };
         private static readonly int[] PlacedBones = { 0, 0, 3, 0 };
 
@@ -109,6 +114,18 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Fact]
+        public void 備えの口は毎刻み骨を置く前に仕事の刻みを受け計算は置いた後に来る()
+        {
+            JobVector vector = VectorFile.Job(Name);
+            Job job = Job.Parse(Changed("tool off", "tool magicacloth2_bone"));
+            var rig = new FakeRig(job.BoneParents, Rest);
+            using var tool = new PreparedTool(rig);
+            JobRunner.Run(job, rig, tool, vector.Received);
+            Assert.Equal(PreparedSteps, tool.Calls);
+            Assert.Equal(Enumerable.Repeat(1.0 / 60.0, 2 * job.Ticks.Count), tool.Steps);
+        }
+
+        [Fact]
         public void つまみは姿勢とリセットの後で同じ刻みの計算の前に道具へ渡す()
         {
             JobVector vector = VectorFile.Job(Name);
@@ -186,6 +203,40 @@ namespace Yurecheck.Trace.Tests
             var lines = VectorFile.Job(Name).Lines;
             Assert.Contains(before, lines);
             return lines.SelectMany(line => (line == before ? after : line).Split('\n'));
+        }
+
+        private sealed class PreparedTool : ISpringTool, IPrepareTool
+        {
+            private readonly FakeRig rig;
+
+            public PreparedTool(FakeRig rig)
+            {
+                this.rig = rig;
+            }
+
+            public List<string> Calls { get; } = new();
+
+            public List<double> Steps { get; } = new();
+
+            public void Prepare(double dt) => Record("prepare", dt);
+
+            public void Reset() => Assert.NotEmpty(Calls);
+
+            public void Adjust(int bone, ReferenceJoint joint) => Assert.NotEmpty(Calls);
+
+            public double Advance(double dt)
+            {
+                Record("step", dt);
+                return dt;
+            }
+
+            public void Dispose() => Calls.Clear();
+
+            private void Record(string call, double dt)
+            {
+                Calls.Add($"{call} {rig.Placed.Count}");
+                Steps.Add(dt);
+            }
         }
 
         private sealed class FakeTool : ISpringTool

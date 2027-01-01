@@ -10,7 +10,18 @@ namespace Unity.Mathematics
 {
     internal readonly struct float3
     {
-        public float3(float x, float y, float z) => System.GC.KeepAlive((x, y, z));
+        public float3(float x, float y, float z)
+        {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        public float x { get; }
+
+        public float y { get; }
+
+        public float z { get; }
     }
 }
 
