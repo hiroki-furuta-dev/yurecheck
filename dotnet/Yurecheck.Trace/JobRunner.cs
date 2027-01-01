@@ -28,7 +28,7 @@ namespace Yurecheck.Trace
             this.rig = rig;
             this.tool = tool;
             this.timing = timing;
-            cloths = ClothTrack.Of(rig);
+            cloths = ClothTrack.Of(tool as IClothRig ?? rig);
         }
 
         public static Recording Run(

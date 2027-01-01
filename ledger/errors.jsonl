@@ -57,3 +57,5 @@
 {"date": "2027-01-02", "kind": "own-log-dirties-tree", "what": "station.py の出力をリポジトリの直下のファイルへ流し、commit していない変更があると見なされて基準の実行が始まらなかった(ログを build/ に移してやり直した)", "check": null}
 {"date": "2027-01-02", "kind": "cloth-invisible-not-simulated", "what": "見えない描画部品の UnityEngine.Cloth は1刻みも計算されないのに、画面なしの Player の最初の探査で updateWhenOffscreen を立てず、全部の刻みが初期の形のままだった(条件を1つずつ変えて見つけ、受け口で立てるようにした)", "check": null}
 {"date": "2027-01-02", "kind": "adapter-line-limit-crossed", "what": "Runner.cs の書き換えの途中で、受け口の行数が上限 400 を超えて 401 行になった(行数を数えて見つけ、関数をまとめて 399 行に収めた)", "check": null}
+{"date": "2027-01-02", "kind": "host-library-stale", "what": "Unity の一時の置き場に、JobRunner を変える前に作った Yurecheck.Trace.dll を置いたまま Player を作り、MeshCloth の軌跡に布の配列が1つも書かれなかった(判定の未観測で気付き、DLL を作り直して置き直した)", "check": null}
+{"date": "2027-01-02", "kind": "player-path-unexpanded", "what": "Player に渡すフォルダのパスを、bash の二重引用符の中で逆斜線に続けて変数を書いて組み立て、変数が展開されず、無いフォルダを渡された Player が終わらずに10分止まった(斜線のパスに直した)", "check": null}

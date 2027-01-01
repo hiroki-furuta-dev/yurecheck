@@ -9,6 +9,7 @@ namespace Yurecheck.Trace.Tests
     internal sealed class SceneMagica : MagicaCloth
     {
         private readonly Progress progress;
+        private readonly ClothSerializeData2 second = new();
 
         public SceneMagica(string name)
         {
@@ -31,6 +32,8 @@ namespace Yurecheck.Trace.Tests
         public override Transform transform => throw new NotSupportedException();
 
         public override GameObject gameObject => throw new NotSupportedException();
+
+        public override ClothSerializeData2 GetSerializeData2() => second;
 
         public override bool BuildAndRun()
         {

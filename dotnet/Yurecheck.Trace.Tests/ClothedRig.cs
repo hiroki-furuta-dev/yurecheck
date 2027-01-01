@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Yurecheck.Trace.Tests
 {
-    internal sealed class ClothedRig : FakeRig, IClothRig
+    internal class ClothedRig : FakeRig, IClothRig
     {
         private const double Lift = 1.0 / 16384.0;
 
