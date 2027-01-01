@@ -106,6 +106,8 @@ def circular(parents: Sequence[int]) -> bool:
 
 
 def problem(job: Job) -> str | None:
+    if not job.bones:
+        return "骨が無い。直し方: 骨を1つ以上書く"
     names = [bone.name for bone in job.bones]
     if len(set(names)) != len(names):
         return "同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする"
@@ -123,6 +125,9 @@ def problem(job: Job) -> str | None:
         return "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く"
     if any(tick.check for tick in job.ticks) != bool(job.meshes):
         return "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
+    kinds = [mesh.kind for mesh in job.meshes]
+    if len(set(kinds)) != len(kinds):
+        return "同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く"
     if job.tool is Tool.OFF and any(tick.knobs for tick in job.ticks):
         return "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
     return None

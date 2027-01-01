@@ -254,7 +254,6 @@ bool refuses_incomplete(const Path &path) {
         {.before = "dt 1 60", .after = "dt 1 2147483648", .problem = "範囲の外にある: 2147483648"},
     };
     const std::string whole = "yurecheck.job/1.1.0\nasset x61 ab\ntool off\ndt 1 60\nbone x61 -1\ntick\n";
-    const std::string boneless = "yurecheck.job/1.1.0\nasset x61 ab\ntool off\ndt 1 60\ntick\n";
     const std::string open = "yurecheck.job/1.1.0\nsection a\ntable\n";
     const std::string bare = "yurecheck.job/1.1.0\ntool off\ndt 1 60\nbone x61 -1\ntick\n";
     const std::string second = "yurecheck.job/1.1.0\nasset x61 ab\ntool off\ndt 1 1\nbone x61 -1\ntick\n";
@@ -262,8 +261,20 @@ bool refuses_incomplete(const Path &path) {
            refusal("").find("版が違う") != std::string::npos &&
            refusal(open).find("途中で終わっている") != std::string::npos &&
            refusal(bare).find("途中で終わっている") != std::string::npos &&
-           refusal(whole.substr(0, whole.size() - 5)).find("途中で終わっている") != std::string::npos &&
-           refusal(boneless).find("途中で終わっている") != std::string::npos;
+           refusal(whole.substr(0, whole.size() - 5)).find("途中で終わっている") != std::string::npos;
+}
+
+bool refuses_boneless(const Path &path) {
+    const JobVector vector = yurecheck::vectors::read_job(path);
+    const std::string posed = yurecheck::fakes::changed(vector.lines, {
+                                                                          {"bone xe6a0b9 -1", ""},
+                                                                          {"bone x6c656674 0", ""},
+                                                                          {"bone x7570 0", ""},
+                                                                          {"bone x66726f6e74 0", ""},
+                                                                      });
+    const std::string bare = "yurecheck.job/1.1.0\nasset x61 ab\ntool off\ndt 1 60\ntick\n";
+    const std::string wording = "仕事のファイルを読めない: 骨が無い。直し方: 骨を1つ以上書く";
+    return refusal(posed) == wording && refusal(bare) == wording;
 }
 
 bool refuses_bad_values(const Path &path) {
@@ -399,9 +410,13 @@ bool matches_wording(const Path &path) {
     const std::string twins = head + "同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く";
     const std::string knob = "knob 1" + one_to_fourteen() + "\ntick reset";
     const std::string pair = "dt 1 60\nmesh body x61\nmesh body x62";
+    const std::string apart = "dt 1 60\nmesh body x61\nmesh spring x62\nmesh body x63";
+    const std::string sound = "dt 1 60\nmesh body x61\nmesh spring x61";
     return problem({{"tick reset", "tick reset check"}}) == unread &&
            problem({{"dt 1 60", "dt 1 60\nmesh body x61"}}) == unread && problem({{"tick reset", knob}}) == knobbed &&
-           problem({{"dt 1 60", pair}, {"tick reset", "tick reset check"}}) == twins;
+           problem({{"dt 1 60", pair}, {"tick reset", "tick reset check"}}) == twins &&
+           problem({{"dt 1 60", apart}, {"tick reset", "tick reset check"}}) == twins &&
+           problem({{"dt 1 60", sound}, {"tick reset", "tick reset check"}}).empty();
 }
 
 bool reports_unreadable(const Path &path) {
@@ -434,7 +449,7 @@ bool counts_nonfinite(const Path &path) {
 
 using Case = std::pair<std::string_view, bool (*)(const Path &)>;
 
-constexpr std::array<Case, 19> cases = {
+constexpr std::array<Case, 20> cases = {
     Case{"golden_matches", golden_matches},
     Case{"detects_mismatch", detects_mismatch},
     Case{"reads_fields", reads_fields},
@@ -447,6 +462,7 @@ constexpr std::array<Case, 19> cases = {
     Case{"refuses_mismatched", refuses_mismatched},
     Case{"refuses_repeated_header", refuses_repeated_header},
     Case{"refuses_incomplete", refuses_incomplete},
+    Case{"refuses_boneless", refuses_boneless},
     Case{"refuses_bad_values", refuses_bad_values},
     Case{"refuses_bad_tables", refuses_bad_tables},
     Case{"refuses_contradictions", refuses_contradictions},
