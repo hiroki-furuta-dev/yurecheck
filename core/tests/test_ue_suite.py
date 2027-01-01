@@ -262,12 +262,15 @@ def digest(entries: Sequence[Case]) -> str:
     return hashlib.sha256("".join(rows).encode("utf-8")).hexdigest()
 
 
-@pytest.mark.parametrize("tool", [Tool.ANIM_DYNAMICS, Tool.KAWAII])
+@pytest.mark.parametrize(("tool", "hang"), [(Tool.ANIM_DYNAMICS, 1200), (Tool.KAWAII, 180)])
 def test_UEの道具の一式を書いて判定でき_同梱の結果を作った仕事は1バイトも変わらない(
-    tmp_path: Path, tool: Tool, capfdbinary: pytest.CaptureFixture[bytes]
+    tmp_path: Path, tool: Tool, hang: int, capfdbinary: pytest.CaptureFixture[bytes]
 ) -> None:
     found = ue_suite.tool_jobs(tool)
     assert [entry.name for entry in found] == [entry.name for entry in suite.sprung(tool)]
+    assert [entry.job.chain for entry in found] == [suite.chain(player.spring_of(entry)) for entry in found]
+    (hung,) = [entry.job for entry in found if entry.name == f"{tool}-hang"]
+    assert (len(hung.ticks), hung.sections["tick"]["frames"]) == (hang, hang)
     for entry in found:
         assert entry.job.sections["engine"] == {"name": "unreal", "build": "game"}
         assert entry.job.sections["tool"]["cross_engine_comparable"] is False

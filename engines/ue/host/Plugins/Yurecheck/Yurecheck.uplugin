@@ -19,6 +19,11 @@
 		{
 			"Name": "ChaosCloth",
 			"Enabled": true
+		},
+		{
+			"Name": "KawaiiPhysics",
+			"Enabled": true,
+			"Optional": true
 		}
 	]
 }

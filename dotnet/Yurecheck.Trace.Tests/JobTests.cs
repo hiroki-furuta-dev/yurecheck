@@ -12,7 +12,7 @@ namespace Yurecheck.Trace.Tests
     {
         private const int LaterTicks = 3 * 4 * 12 * sizeof(double);
         private const string Name = "job_moving.vectors";
-        private const string Unmatched = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く";
+        private const string Unmatched = "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く";
 
         private const string Circular = "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする";
         private const string Unread = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける";
@@ -108,13 +108,16 @@ namespace Yurecheck.Trace.Tests
         [InlineData("off", true)]
         [InlineData("univrm", true)]
         [InlineData("chaos_cloth", true)]
-        public void 道具と合わない鎖の有無は拒みAnimDynamicsは同じ鎖の有無を通す(string name, bool chained)
+        public void 道具と合わない鎖の有無は拒みAnimDynamicsとKawaiiは同じ鎖の有無を通す(string name, bool chained)
         {
             string joint = chained ? "\njoint 2" + string.Concat(Enumerable.Repeat(" 3ff0000000000000", 14)) : string.Empty;
             var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Changed("tool off", "tool " + name + joint)));
             Assert.Equal(Unmatched, error.Message);
-            Job job = Job.Parse(Changed("tool off", "tool anim_dynamics" + joint));
-            Assert.Equal(chained ? 1 : 0, job.ChainBones.Count);
+            foreach (string free in new[] { "anim_dynamics", "kawaii" })
+            {
+                Job job = Job.Parse(Changed("tool off", "tool " + free + joint));
+                Assert.Equal(chained ? 1 : 0, job.ChainBones.Count);
+            }
         }
 
         [Theory]

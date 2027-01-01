@@ -32,7 +32,7 @@ BENT = ((1, 0.25), (2, -0.375), (9, 0.5))
 MESHES = (JobMesh("body", dress.BODY.name), JobMesh("spring", dress.SPRING.name))
 SPRUNG = (Tool.REFERENCE, Tool.UNIVRM)
 COMPARABLE = (Tool.OFF, *SPRUNG)
-CHAINED = (Tool.REFERENCE, Tool.ANIM_DYNAMICS)
+CHAINED = (Tool.REFERENCE, Tool.ANIM_DYNAMICS, Tool.KAWAII)
 USAGE = "使い方: python -m yurecheck.engine.suite write|judge <フォルダ> [道具]\n"
 RECEIVED: Mapping[str, tuple[str, ...]] = {
     "run": ("created_at",),
@@ -72,7 +72,7 @@ TRIALS: Mapping[Tool, Trial] = {
     Tool.UNIVRM: Trial(("unity",)),
     Tool.MAGICACLOTH2_BONE: Trial(("unity",), hang=300, told=True),
     Tool.ANIM_DYNAMICS: Trial(("unreal",), hang=1200),
-    Tool.KAWAII: Trial(("unreal",)),
+    Tool.KAWAII: Trial(("unreal",), hang=180),
 }
 STILL = Spring(1.0, 0.0, 0.4)
 HANGING = Spring(0.0, 1.0, 0.4)

@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class Yurecheck : ModuleRules
@@ -9,12 +10,19 @@ public class Yurecheck : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AnimationCore", "AnimGraphRuntime", "Chaos", "ChaosCloth", "ClothingSystemRuntimeCommon",
-			"ClothingSystemRuntimeInterface", "Core", "CoreUObject", "Engine", "Json", "MeshDescription", "RHI",
-			"SkeletalMeshDescription", "StaticMeshDescription", "YurecheckNative",
+			"ClothingSystemRuntimeInterface", "Core", "CoreUObject", "Engine", "Json", "MeshDescription", "Projects",
+			"RHI", "SkeletalMeshDescription", "StaticMeshDescription", "YurecheckNative",
 		});
 		if (Target.bBuildEditor)
 		{
 			PrivateDependencyModuleNames.Add("SkeletalMeshUtilitiesCommon");
+		}
+
+		bool Kawaii = File.Exists(Path.Combine(PluginDirectory, "..", "KawaiiPhysics", "KawaiiPhysics.uplugin"));
+		PrivateDefinitions.Add("WITH_KAWAII_PHYSICS=" + (Kawaii ? "1" : "0"));
+		if (Kawaii)
+		{
+			PrivateDependencyModuleNames.Add("KawaiiPhysics");
 		}
 	}
 }

@@ -116,12 +116,27 @@ def test_UEの接着は行数と中身のある関数の数の上限を超えな
     }
     assert {"Avatar.cpp", "BoneRig.cpp", "BoneRig.h", "Received.cpp", "YurecheckModule.cpp"} <= set(found)
     assert {"AnimDynamicsTool.cpp", "ChaosClothRig.cpp", "Stepping.cpp"} <= set(found)
+    assert {"ChainTool.cpp", "ChainTool.h", "KawaiiTool.cpp", "KawaiiTool.h"} <= set(found)
     size = sum(len(text.splitlines()) for text in found.values())
     functions = sum(len(UE_FUNCTION.findall(text)) for text in found.values())
     assert 0 < size <= lines.value("J03.ue_adapter_lines")
     assert 0 < functions <= lines.value("J03.ue_adapter_functions")
     counted = [match.group().split("(")[0] for match in UE_FUNCTION.finditer(UE_SAMPLE)]
     assert counted == ["template <typename Item> std::vector<Item> items", "Rig::Rig", "    void start"]
+
+
+def test_KawaiiPhysicsはリポジトリに入れず置いてある時だけ受け口につなぐ() -> None:
+    root, plugin = manifest.SCHEMAS.parent, UE_ADAPTER.parents[2]
+    kept = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "engines/ue/host/Plugins/KawaiiPhysics/" in kept
+    written = jsonvalue.table(jsonvalue.parse((plugin / "Yurecheck.uplugin").read_text(encoding="utf-8"))) or {}
+    (wanted,) = [entry for entry in jsonvalue.tables(written, "Plugins") if entry["Name"] == "KawaiiPhysics"]
+    assert (wanted["Enabled"], wanted["Optional"]) == (True, True)
+    rules = (UE_ADAPTER.parent / "Yurecheck.Build.cs").read_text(encoding="utf-8")
+    assert '"WITH_KAWAII_PHYSICS=" + (Kawaii ? "1" : "0")' in rules
+    for name in ("KawaiiTool.cpp", "KawaiiTool.h"):
+        text = (UE_ADAPTER / name).read_text(encoding="utf-8")
+        assert text.index("#if WITH_KAWAII_PHYSICS") < text.index("namespace") < text.rindex("#endif")
 
 
 def test_UEの接着の上限は仮の状態で台帳にある() -> None:

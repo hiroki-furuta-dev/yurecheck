@@ -243,7 +243,7 @@ ADDED = (Tool.MAGICACLOTH2_BONE, Tool.ANIM_DYNAMICS, Tool.KAWAII)
 
 @pytest.mark.parametrize(
     ("tool", "hang", "chained"),
-    [(Tool.MAGICACLOTH2_BONE, 300, False), (Tool.ANIM_DYNAMICS, 1200, True), (Tool.KAWAII, 60, False)],
+    [(Tool.MAGICACLOTH2_BONE, 300, False), (Tool.ANIM_DYNAMICS, 1200, True), (Tool.KAWAII, 180, True)],
 )
 def test_追加の道具の一式は_重力の刻みの数と鎖の有無が道具ごとに決まり_両エンジンの比較に入れない(
     tool: Tool, hang: int, chained: bool

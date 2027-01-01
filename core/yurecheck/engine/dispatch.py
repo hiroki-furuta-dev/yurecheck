@@ -67,7 +67,8 @@ PLACE_LINE = "P01.rest_abs"
 BONED = ("bones/primary", "bones/final", "bones/pos", "bones/rot")
 HEADERS: Mapping[Engine, header.Engine] = {Engine.UNITY: "unity", Engine.UNREAL: "unreal"}
 
-SHARED = (Tool.ANIM_DYNAMICS, Tool.MAGICACLOTH2_BONE)
+LONE = (Tool.ANIM_DYNAMICS, Tool.KAWAII)
+SHARED = (*LONE, Tool.MAGICACLOTH2_BONE)
 
 type Scalar = str | int | float | bool
 type Execute = Callable[[Sequence[str]], None]
@@ -274,7 +275,7 @@ def swinging_strands(found: Avatar, target: Target) -> tuple[int, ...]:
 
 
 def confirm_bare(target: Target, strands: Sequence[Strand]) -> None:
-    if target.gear.word is Tool.ANIM_DYNAMICS and len(strands) > 1:
+    if target.gear.word in LONE and len(strands) > 1:
         raise Rejected(
             f"{target.tool} は、枝分かれの無い鎖を1本だけ動かす(鎖 {len(strands)} 本)。"
             "直し方: 長さのある揺れの鎖が1本だけの素材を使う"

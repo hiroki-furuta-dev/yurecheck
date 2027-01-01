@@ -18,6 +18,7 @@ engines/ue/host/Binaries/
 engines/ue/host/DerivedDataCache/
 engines/ue/host/Intermediate/
 engines/ue/host/Saved/
+engines/ue/host/Plugins/KawaiiPhysics/
 engines/ue/host/Plugins/*/Binaries/
 engines/ue/host/Plugins/*/Intermediate/
 engines/ue/host/Plugins/Yurecheck/Source/ThirdParty/YurecheckNative/include/

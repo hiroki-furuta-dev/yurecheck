@@ -78,11 +78,11 @@ namespace Yurecheck.Trace
                     "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする");
             }
 
-            bool chained = Tool == "reference" || (Tool == "anim_dynamics" && chainBones.Count > 0);
+            bool chained = Tool == "reference" || (Tool is "anim_dynamics" or "kawaii" && chainBones.Count > 0);
             if (chained != (chainBones.Count > 0))
             {
                 throw new InvalidDataException(
-                    "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
+                    "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く");
             }
 
             if (ticks.Any(tick => tick.Check) != (meshes.Count > 0))

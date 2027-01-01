@@ -18,7 +18,7 @@ JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0
 CIRCULAR = "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする"
 UNREAD = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
 KNOBBED = "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
-UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く"
+UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く"
 
 
 def test_仕事のファイルは版と欄と素材と道具と刻みと骨の順に並べる() -> None:
@@ -164,13 +164,14 @@ def test_親の循環と頂点とつまみの拒否の文言は3言語で同じ(
     assert [f'"{wording}"' in source for wording in (CIRCULAR, UNREAD, KNOBBED)] == [True] * 3
 
 
-def test_鎖はanim_dynamicsではあってもなくても書けて参照のほかの道具では拒む() -> None:
+@pytest.mark.parametrize("free", [Tool.ANIM_DYNAMICS, Tool.KAWAII])
+def test_鎖はanim_dynamicsとkawaiiではあってもなくても書けて参照のほかの道具では拒む(free: Tool) -> None:
     chain = (ChainJoint(1, JOINT),)
     line = f"joint 1 {job.doubles(*map(float, range(1, 15)))}"
-    bare = replace(jobs.moving(), tool=Tool.ANIM_DYNAMICS)
+    bare = replace(jobs.moving(), tool=free)
     assert line not in job.text(bare).splitlines()
     assert line in job.text(replace(bare, chain=chain)).splitlines()
-    for tool in set(Tool) - {Tool.REFERENCE, Tool.ANIM_DYNAMICS}:
+    for tool in set(Tool) - {Tool.REFERENCE, Tool.ANIM_DYNAMICS, Tool.KAWAII}:
         assert job.problem(replace(bare, tool=tool, chain=())) is None
         assert job.problem(replace(bare, tool=tool, chain=chain)) == UNMATCHED
 

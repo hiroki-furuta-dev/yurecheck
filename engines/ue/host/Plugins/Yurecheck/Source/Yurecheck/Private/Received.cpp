@@ -4,6 +4,7 @@
 #include "DynamicRHI.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
+#include "Interfaces/IPluginManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/EngineVersion.h"
@@ -26,6 +27,7 @@ constexpr const char *VERSION = "0.1.0";
 constexpr const TCHAR *SOLVER = TEXT("yurecheck_refsolver.dll");
 constexpr const TCHAR *ANIM_DYNAMICS = IS_MONOLITHIC ? nullptr : TEXT("UnrealEditor-AnimGraphRuntime.dll");
 constexpr const TCHAR *CHAOS_CLOTH = IS_MONOLITHIC ? nullptr : TEXT("UnrealEditor-ChaosCloth.dll");
+constexpr const TCHAR *KAWAII = IS_MONOLITHIC ? nullptr : TEXT("UnrealEditor-KawaiiPhysics.dll");
 
 json::Value text(const FString &value) {
     return json::Value::text(value.IsEmpty() ? "unknown" : TCHAR_TO_UTF8(*value));
@@ -43,10 +45,20 @@ std::string digest(const TCHAR *library) {
 bool built_in(const std::string &tool) { return tool == "anim_dynamics" || tool == "chaos_cloth"; }
 
 std::string source_digest(const std::string &tool) {
+    if (tool == "kawaii") {
+        return digest(KAWAII);
+    }
     if (built_in(tool)) {
         return digest(tool == "chaos_cloth" ? CHAOS_CLOTH : ANIM_DYNAMICS);
     }
     return digest(SOLVER);
+}
+
+json::Value tool_version(const std::string &tool, const json::Value &engine) {
+    if (tool == "kawaii") {
+        return text(IPluginManager::Get().FindPlugin(TEXT("KawaiiPhysics"))->GetDescriptor().VersionName);
+    }
+    return built_in(tool) ? engine : json::Value::text(VERSION);
 }
 
 FString commit() {
@@ -82,7 +94,7 @@ Sections received(const Job &job) {
           {"rhi", text(GDynamicRHI->GetName())},
           {"job_workers", json::Value::integer(FTaskGraphInterface::Get().GetNumWorkerThreads())}}},
         {"tool",
-         {{"version", built_in(job.tool) ? version : json::Value::text(VERSION)},
+         {{"version", tool_version(job.tool, version)},
           {"source_sha256", solver},
           {"reference_library_sha256", job.tool == "reference" ? solver : json::Value::null()},
           {"solver_mode", json::Value::table({{"requested", cpu}, {"actual", cpu}})}}},
