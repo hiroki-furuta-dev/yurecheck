@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 
 namespace UnityEngine
 {
@@ -8,7 +10,7 @@ namespace UnityEngine
         BeforeSceneLoad,
     }
 
-    internal abstract class Component
+    internal abstract class Component : Object
     {
         public abstract string name { get; set; }
 
@@ -48,17 +50,23 @@ namespace UnityEngine
 
         public abstract Quaternion rotation { get; set; }
 
+        public abstract Matrix4x4 worldToLocalMatrix { get; }
+
         public abstract Vector3 TransformPoint(Vector3 position);
     }
 
     internal class Object
     {
-        public static void DestroyImmediate(Object target) => GC.KeepAlive(target);
+        public static void DestroyImmediate(Object target) => target.Destroyed();
+
+        protected virtual void Destroyed() => GC.KeepAlive(this);
     }
 
     internal sealed class Mesh : Object
     {
         public Vector3[] vertices { get; set; } = Array.Empty<Vector3>();
+
+        public Matrix4x4[] bindposes { get; set; } = Array.Empty<Matrix4x4>();
     }
 
     internal abstract class Shader : Object
@@ -69,6 +77,12 @@ namespace UnityEngine
     internal abstract class SkinnedMeshRenderer : Component
     {
         public abstract Transform? rootBone { get; }
+
+        public abstract Transform[] bones { get; }
+
+        public abstract Mesh sharedMesh { get; }
+
+        public abstract bool updateWhenOffscreen { get; set; }
 
         public abstract void BakeMesh(Mesh mesh, bool useScale);
     }
@@ -87,6 +101,8 @@ namespace UnityEngine
         public float y { get; }
 
         public float z { get; }
+
+        public static Vector3 one { get; } = new Vector3(1.0f, 1.0f, 1.0f);
 
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
     }
@@ -123,9 +139,58 @@ namespace UnityEngine
             (x * point.y) - (y * point.x));
     }
 
+    internal readonly struct Matrix4x4
+    {
+        private readonly Vector3 right;
+        private readonly Vector3 up;
+        private readonly Vector3 front;
+        private readonly Vector3 origin;
+
+        private Matrix4x4(Vector3 right, Vector3 up, Vector3 front, Vector3 origin)
+        {
+            this.right = right;
+            this.up = up;
+            this.front = front;
+            this.origin = origin;
+        }
+
+        public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new Matrix4x4(
+            a.MultiplyVector(b.right), a.MultiplyVector(b.up), a.MultiplyVector(b.front), a.MultiplyPoint3x4(b.origin));
+
+        public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) => new Matrix4x4(
+            q * new Vector3(s.x, 0.0f, 0.0f), q * new Vector3(0.0f, s.y, 0.0f), q * new Vector3(0.0f, 0.0f, s.z), pos);
+
+        public Vector3 MultiplyPoint3x4(Vector3 point) => MultiplyVector(point) + origin;
+
+        public Vector3 MultiplyVector(Vector3 vector) => new Vector3(
+            (right.x * vector.x) + (up.x * vector.y) + (front.x * vector.z),
+            (right.y * vector.x) + (up.y * vector.y) + (front.y * vector.z),
+            (right.z * vector.x) + (up.z * vector.y) + (front.z * vector.z));
+    }
+
     internal static class Time
     {
         public static float fixedDeltaTime { get; set; }
+
+        public static float captureDeltaTime { get; set; }
+
+        public static float deltaTime { get; set; }
+    }
+
+    internal sealed class Awaitable
+    {
+        private readonly Task frame;
+
+        private Awaitable(Task frame)
+        {
+            this.frame = frame;
+        }
+
+        public static Func<Task> Frames { get; set; } = () => Task.CompletedTask;
+
+        public static Awaitable EndOfFrameAsync() => new Awaitable(Frames());
+
+        public TaskAwaiter GetAwaiter() => frame.GetAwaiter();
     }
 
     [AttributeUsage(AttributeTargets.Method)]

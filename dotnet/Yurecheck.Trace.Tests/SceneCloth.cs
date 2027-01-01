@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Yurecheck.Trace.Tests
@@ -27,11 +28,20 @@ namespace Yurecheck.Trace.Tests
 
         public override Vector3[] vertices { get; }
 
+        public override ClothSkinningCoefficient[] coefficients { get; set; } =
+            Enumerable.Repeat(new ClothSkinningCoefficient { maxDistance = 0.5f }, 20).ToArray();
+
+        public override float clothSolverFrequency { get; set; } = 120.0f;
+
+        public Action<SceneCloth>? Removed { get; set; }
+
         public override T? GetComponent<T>()
             where T : class => skin as T;
 
         public override T[] GetComponentsInChildren<T>(bool includeInactive) => throw new NotSupportedException();
 
         public override T[] GetComponentsInChildren<T>() => throw new NotSupportedException();
+
+        protected override void Destroyed() => Removed?.Invoke(this);
     }
 }

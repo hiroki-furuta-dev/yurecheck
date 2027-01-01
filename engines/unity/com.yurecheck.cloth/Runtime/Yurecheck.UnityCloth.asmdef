@@ -1,0 +1,6 @@
+{
+  "name": "Yurecheck.UnityCloth",
+  "rootNamespace": "Yurecheck.UnityCloth",
+  "references": ["Yurecheck.Runner"],
+  "autoReferenced": true
+}

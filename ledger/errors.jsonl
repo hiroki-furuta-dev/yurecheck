@@ -51,3 +51,6 @@
 {"date": "2027-01-02", "kind": "brief-names-unchecked", "what": "作業の指示が布の番号を cloth_panel、道具の列挙の名前を MAGICA_CLOTH_2_BONE と書いていたが、実物は yrcf と MAGICACLOTH2_BONE だった(コードを先に読んで見つけ、実物の名前に合わせた)", "check": null}
 {"date": "2027-01-02", "kind": "error-text-expected-by-guess", "what": "PhysBone の拒否の文言を実行せずに「軸 E の比較」と見当で書き、実際の「軸 Eの比較」と空白1つ違って新しい試験が落ちた(出力を見て直した)", "check": null}
 {"date": "2027-01-02", "kind": "mutation-gap-in-new-tests", "what": "新しい試験が、布の素材の骨の番号と、根の揺れ方と、鎖の重力・減衰の違いを見ておらず、コードを変えても通り抜けた(変え方を当てる確認で見つけて試験を足した)", "check": null}
+{"date": "2027-01-02", "kind": "own-log-dirties-tree", "what": "station.py の出力をリポジトリの直下のファイルへ流し、commit していない変更があると見なされて基準の実行が始まらなかった(ログを build/ に移してやり直した)", "check": null}
+{"date": "2027-01-02", "kind": "cloth-invisible-not-simulated", "what": "見えない描画部品の UnityEngine.Cloth は1刻みも計算されないのに、画面なしの Player の最初の探査で updateWhenOffscreen を立てず、全部の刻みが初期の形のままだった(条件を1つずつ変えて見つけ、受け口で立てるようにした)", "check": null}
+{"date": "2027-01-02", "kind": "adapter-line-limit-crossed", "what": "Runner.cs の書き換えの途中で、受け口の行数が上限 400 を超えて 401 行になった(行数を数えて見つけ、関数をまとめて 399 行に収めた)", "check": null}
