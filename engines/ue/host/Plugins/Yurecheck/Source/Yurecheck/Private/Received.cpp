@@ -24,18 +24,29 @@ namespace {
 
 constexpr const char *VERSION = "0.1.0";
 constexpr const TCHAR *SOLVER = TEXT("yurecheck_refsolver.dll");
+constexpr const TCHAR *ANIM_DYNAMICS = IS_MONOLITHIC ? nullptr : TEXT("UnrealEditor-AnimGraphRuntime.dll");
+constexpr const TCHAR *CHAOS_CLOTH = IS_MONOLITHIC ? nullptr : TEXT("UnrealEditor-ChaosCloth.dll");
 
 json::Value text(const FString &value) {
     return json::Value::text(value.IsEmpty() ? "unknown" : TCHAR_TO_UTF8(*value));
 }
 
-std::string solver_digest() {
-    void *loaded = FPlatformProcess::GetDllHandle(SOLVER);
+std::string digest(const TCHAR *library) {
+    void *loaded = library == nullptr ? ::GetModuleHandleW(nullptr) : FPlatformProcess::GetDllHandle(library);
     TCHAR path[MAX_PATH] = {};
     if (loaded == nullptr || ::GetModuleFileNameW(static_cast<HMODULE>(loaded), path, MAX_PATH) == 0) {
-        throw std::runtime_error("参照の DLL を読めない。直し方: ue_station で台を作り直す");
+        throw std::runtime_error("道具の DLL を読めない。直し方: ue_station で台を作り直す");
     }
     return sha256(contents(path));
+}
+
+bool built_in(const std::string &tool) { return tool == "anim_dynamics" || tool == "chaos_cloth"; }
+
+std::string source_digest(const std::string &tool) {
+    if (built_in(tool)) {
+        return digest(tool == "chaos_cloth" ? CHAOS_CLOTH : ANIM_DYNAMICS);
+    }
+    return digest(SOLVER);
 }
 
 FString commit() {
@@ -57,7 +68,8 @@ std::string contents(const std::filesystem::path &path) {
 Sections received(const Job &job) {
     const bool offscreen = FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen"));
     const TCHAR *shown = offscreen ? TEXT("offscreen") : TEXT("normal");
-    const json::Value solver = json::Value::text(solver_digest());
+    const json::Value solver = json::Value::text(source_digest(job.tool));
+    const json::Value version = text(FEngineVersion::Current().ToString(EVersionComponent::Changelist));
     const json::Value cpu = json::Value::text("cpu");
     FString system;
     FString release;
@@ -65,12 +77,12 @@ Sections received(const Job &job) {
     return {
         {"run", {{"created_at", text(FDateTime::UtcNow().ToString(TEXT("%Y-%m-%dT%H:%M:%SZ")))}}},
         {"engine",
-         {{"version", text(FEngineVersion::Current().ToString(EVersionComponent::Changelist))},
+         {{"version", version},
           {"render", text(GUsingNullRHI ? TEXT("none") : shown)},
           {"rhi", text(GDynamicRHI->GetName())},
           {"job_workers", json::Value::integer(FTaskGraphInterface::Get().GetNumWorkerThreads())}}},
         {"tool",
-         {{"version", json::Value::text(VERSION)},
+         {{"version", built_in(job.tool) ? version : json::Value::text(VERSION)},
           {"source_sha256", solver},
           {"reference_library_sha256", job.tool == "reference" ? solver : json::Value::null()},
           {"solver_mode", json::Value::table({{"requested", cpu}, {"actual", cpu}})}}},

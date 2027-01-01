@@ -2,6 +2,7 @@
 
 #include "Dom/JsonObject.h"
 #include "Engine/SkeletalMesh.h"
+#include "MeshDescription.h"
 
 #include "yurecheck/bone.hpp"
 
@@ -21,6 +22,7 @@ struct AvatarNode {
 
 [[nodiscard]] Avatar read_avatar(const std::string &glb);
 [[nodiscard]] AvatarNode find_node(const Avatar &avatar, const std::string &name);
+[[nodiscard]] USkeletalMesh *converted(const FMeshDescription &shape, const FReferenceSkeleton &bones);
 [[nodiscard]] USkeletalMesh *skin_mesh(const Avatar &avatar, const std::string &name, const FReferenceSkeleton &bones);
 
 }

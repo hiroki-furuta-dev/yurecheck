@@ -38,3 +38,6 @@
 {"date": "2026-12-31", "kind": "comment-left-in-code", "what": "試験の修正に理由の説明のコメントを1行付け、コメントを残さない検査に、6分の検査の終わりで差し戻された", "check": null}
 {"date": "2027-01-01", "kind": "fixed-array-size-stale", "what": "C++ の試験の表に1件足したが、std::array の要素の数 16 を直さず、そのままではビルドが落ちる差分を検査に掛けた(差分の読み直しで見つけて 17 に直した)", "check": null}
 {"date": "2027-01-01", "kind": "shared-process-killed", "what": "検査を流し直すとき、pkill -f で文字列の合うプロセスを止め、同じ機械の別のプロジェクトの検査まで止めうる書き方をした(自分の PID だけを止めるべきだった)", "check": null}
+{"date": "2027-01-01", "kind": "long-heredoc-truncated", "what": "複数のファイルを1つの長い bash のヒアドキュメントで書こうとし、コマンドが途中で切れて1つも書けなかった(ファイルごとに書き直した)", "check": null}
+{"date": "2027-01-01", "kind": "upstream-test-conflict", "what": "載せ替えた先の main が足した試験を読まず、鎖の無い anim_dynamics を拒む検査を残し、station の最初の段で落ちた(鎖を許すだけにし、空の鎖は UE の受け口で断る形に直した)", "check": null}
+{"date": "2027-01-01", "kind": "editor-only-api-in-game", "what": "FModuleManager::GetModuleFilename(モノリシックのビルドには無い)を使い、Editor のビルドだけ確かめて進め、Game ターゲットのビルドが落ちた", "check": null}
