@@ -15,7 +15,7 @@ from yurecheck.trace.verdict import Status
 
 JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0, 13.0), 14.0)
 
-UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く"
+UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く"
 
 
 def test_仕事のファイルは版と欄と素材と道具と刻みと骨の順に並べる() -> None:
@@ -116,13 +116,14 @@ def test_流せない仕事はファイルにしない() -> None:
             job.text(broken)
 
 
-def test_鎖はanim_dynamicsではあってもなくても書けて参照のほかの道具では拒む() -> None:
+@pytest.mark.parametrize("free", [Tool.ANIM_DYNAMICS, Tool.KAWAII])
+def test_鎖はanim_dynamicsとkawaiiではあってもなくても書けて参照のほかの道具では拒む(free: Tool) -> None:
     chain = (ChainJoint(1, JOINT),)
     line = f"joint 1 {job.doubles(*map(float, range(1, 15)))}"
-    bare = replace(jobs.moving(), tool=Tool.ANIM_DYNAMICS)
+    bare = replace(jobs.moving(), tool=free)
     assert line not in job.text(bare).splitlines()
     assert line in job.text(replace(bare, chain=chain)).splitlines()
-    for tool in set(Tool) - {Tool.REFERENCE, Tool.ANIM_DYNAMICS}:
+    for tool in set(Tool) - {Tool.REFERENCE, Tool.ANIM_DYNAMICS, Tool.KAWAII}:
         assert job.problem(replace(bare, tool=tool, chain=())) is None
         assert job.problem(replace(bare, tool=tool, chain=chain)) == UNMATCHED
 

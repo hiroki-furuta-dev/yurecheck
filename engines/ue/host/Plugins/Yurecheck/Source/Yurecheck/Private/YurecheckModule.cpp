@@ -2,6 +2,7 @@
 #include "Avatar.h"
 #include "BoneRig.h"
 #include "ChaosClothRig.h"
+#include "KawaiiTool.h"
 #include "Received.h"
 
 #include "Engine/World.h"
@@ -42,6 +43,14 @@ std::unique_ptr<SpringTool> tool(const Job &job, BoneRig &rig) {
     if (job.tool == "anim_dynamics") {
         return std::make_unique<AnimDynamicsTool>(rig, job);
     }
+    if (job.tool == "kawaii") {
+#if WITH_KAWAII_PHYSICS
+        return std::make_unique<KawaiiTool>(rig, job);
+#else
+        throw std::runtime_error("KawaiiPhysics のプラグインが無い台で作られている。"
+                                 "直し方: engines/ue/host/Plugins/KawaiiPhysics に置き、台を作り直す");
+#endif
+    }
     if (job.tool == "chaos_cloth") {
 #if WITH_EDITOR
         return std::make_unique<ChaosClothRig>(rig);
@@ -58,9 +67,9 @@ void flow(const std::filesystem::path &directory, const std::filesystem::path &p
     if (sha256(asset) != job.asset_sha256) {
         throw std::invalid_argument("素材の SHA-256 が仕事と違う。直し方: 仕事と素材を一緒に書き出し直す");
     }
-    const Sections given = received(job);
     BoneRig rig(*GWorld, read_avatar(asset), job);
     const std::unique_ptr<SpringTool> spring = tool(job, rig);
+    const Sections given = received(job);
     const std::filesystem::path target = directory / "results" / path.stem();
     StepTiming timing;
     trace::write(target, run_job(job, rig, spring.get(), given, timing));

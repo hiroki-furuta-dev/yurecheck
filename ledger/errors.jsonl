@@ -47,3 +47,4 @@
 {"date": "2027-01-02", "kind": "reader-check-missing", "what": "C# の仕事の読み手に、道具と鎖の有無の検査が無く、Python と C++ が拒む仕事(鎖の無い reference、鎖のある off など)を通していた(鎖の許し方を3言語でそろえる時に見つけ、同じ検査と試験を足した)", "check": null}
 {"date": "2027-01-02", "kind": "analyzer-naming-missed", "what": "C# の試験の名前に下線のある道具の名前(anim_dynamics)をそのまま入れ、CA1707 でビルドが落ちる差分を検査に掛けた(下線の無い名前に直した)", "check": null}
 {"date": "2027-01-02", "kind": "test-passes-before-change", "what": "C# の表の試験に、変更の前でも通る anim_dynamics の行を入れ、csharp-test-first に差し戻された(どの行も変更の前で落ちる組に直した)", "check": null}
+{"date": "2027-01-02", "kind": "clang-format-missed", "what": "C++ の試験の文言を長くした差分を、書式を直さないまま検査に掛け、clang-format で落とした(uv run mad format で直した)", "check": null}

@@ -101,9 +101,9 @@ def problem(job: Job) -> str | None:
         return f"骨の番号が 0〜{count - 1} の外にある。直し方: 骨の一覧にある番号を書く"
     if not job.ticks:
         return "刻みが無い。直し方: 刻みを1つ以上書く"
-    chained = job.tool is Tool.REFERENCE or (job.tool is Tool.ANIM_DYNAMICS and bool(job.chain))
+    chained = job.tool is Tool.REFERENCE or (job.tool in (Tool.ANIM_DYNAMICS, Tool.KAWAII) and bool(job.chain))
     if chained != bool(job.chain):
-        return "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く"
+        return "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く"
     if any(tick.check for tick in job.ticks) != bool(job.meshes):
         return "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
     if job.tool is Tool.OFF and any(tick.knobs for tick in job.ticks):
