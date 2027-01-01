@@ -15,6 +15,9 @@ from yurecheck.trace.verdict import Status
 
 JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0, 13.0), 14.0)
 
+CIRCULAR = "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする"
+UNREAD = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
+KNOBBED = "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
 UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く"
 
 
@@ -114,6 +117,51 @@ def test_流せない仕事はファイルにしない() -> None:
     ):
         with pytest.raises(Rejected, match=problem):
             job.text(broken)
+
+
+@pytest.mark.parametrize(
+    "parents",
+    [
+        (0, 0, 0, 0),
+        (0, -1, -1, -1),
+        (-1, 1, 0, 0),
+        (-1, 0, 0, 3),
+        (-1, 2, 1, 0),
+        (-1, 0, 3, 2),
+        (-1, 2, 3, 1),
+        (1, 2, 0, -1),
+    ],
+)
+def test_親をたどると同じ骨に戻る仕事はファイルにしない(parents: tuple[int, ...]) -> None:
+    good = jobs.moving()
+    bones = tuple(JobBone(bone.name, parent) for bone, parent in zip(good.bones, parents, strict=True))
+    with pytest.raises(Rejected, match=f"^仕事のファイルを書けない: {re.escape(CIRCULAR)}$"):
+        job.text(replace(good, bones=bones))
+
+
+@pytest.mark.parametrize("parent", [-2, 4])
+def test_親の番号が骨の一覧の外にある仕事はファイルにしない(parent: int) -> None:
+    good = jobs.moving()
+    assert job.problem(replace(good, bones=(*good.bones[:3], JobBone("front", parent)))) == (
+        "骨の番号が 0〜3 の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)"
+    )
+
+
+@pytest.mark.parametrize("parents", [(-1, -1, -1, -1), (-1, 0, 1, 2), (1, 2, 3, -1), (-1, 3, 3, 0)])
+def test_親が一覧の後ろにあっても根で終わる仕事は循環と呼ばない(parents: tuple[int, ...]) -> None:
+    assert not job.circular(parents)
+
+
+@pytest.mark.parametrize("path", READERS)
+def test_親の循環と頂点とつまみの拒否の文言は3言語で同じ(path: str) -> None:
+    good = jobs.moving()
+    looped = replace(good, bones=(JobBone("root", 0),), ticks=(Tick({}),))
+    knobbed = replace(good, ticks=(Tick({}, knobs={1: JOINT}),))
+    assert job.problem(looped) == CIRCULAR
+    assert job.problem(replace(good, meshes=(JobMesh("body", "m"),))) == UNREAD
+    assert job.problem(knobbed) == KNOBBED
+    source = (manifest.SCHEMAS.parent / path).read_text(encoding="utf-8")
+    assert [f'"{wording}"' in source for wording in (CIRCULAR, UNREAD, KNOBBED)] == [True] * 3
 
 
 def test_鎖はanim_dynamicsではあってもなくても書けて参照のほかの道具では拒む() -> None:

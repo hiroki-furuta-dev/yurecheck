@@ -352,6 +352,55 @@ bool refuses_contradictions(const Path &path) {
            problem({{"tick reset", "tick reset reset"}}).find("2回ある印") != std::string::npos;
 }
 
+bool refuses_circular(const Path &path) {
+    const JobVector vector = yurecheck::vectors::read_job(path);
+    const auto problem = [&vector](const std::array<int, 4> &parents) {
+        const std::string root = std::format("bone xe6a0b9 {}", parents.at(0));
+        const std::string left = std::format("bone x6c656674 {}", parents.at(1));
+        const std::string up = std::format("bone x7570 {}", parents.at(2));
+        const std::string front = std::format("bone x66726f6e74 {}", parents.at(3));
+        return refusal(yurecheck::fakes::changed(vector.lines, {
+                                                                   {"bone xe6a0b9 -1", root},
+                                                                   {"bone x6c656674 0", left},
+                                                                   {"bone x7570 0", up},
+                                                                   {"bone x66726f6e74 0", front},
+                                                               }));
+    };
+    const auto looped = std::to_array<std::array<int, 4>>({
+        {0, 0, 0, 0},
+        {0, -1, -1, -1},
+        {-1, 1, 0, 0},
+        {-1, 0, 0, 3},
+        {-1, 2, 1, 0},
+        {-1, 0, 3, 2},
+        {-1, 2, 3, 1},
+        {1, 2, 0, -1},
+    });
+    const auto sound =
+        std::to_array<std::array<int, 4>>({{-1, -1, -1, -1}, {-1, 0, 1, 2}, {1, 2, 3, -1}, {-1, 3, 3, 0}});
+    const std::string wording = "仕事のファイルを読めない: 骨の親をたどると同じ骨に戻る。直し方: "
+                                "親をたどると、親の無い骨(親は -1)で必ず終わるようにする";
+    return std::ranges::all_of(looped, [&](const auto &parents) { return problem(parents) == wording; }) &&
+           std::ranges::all_of(sound, [&](const auto &parents) { return problem(parents).empty(); });
+}
+
+bool matches_wording(const Path &path) {
+    const JobVector vector = yurecheck::vectors::read_job(path);
+    const auto problem = [&vector](const std::vector<Change> &changes) {
+        return refusal(yurecheck::fakes::changed(vector.lines, changes));
+    };
+    const std::string head = "仕事のファイルを読めない: ";
+    const std::string unread =
+        head + "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける";
+    const std::string knobbed = head + "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く";
+    const std::string twins = head + "同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く";
+    const std::string knob = "knob 1" + one_to_fourteen() + "\ntick reset";
+    const std::string pair = "dt 1 60\nmesh body x61\nmesh body x62";
+    return problem({{"tick reset", "tick reset check"}}) == unread &&
+           problem({{"dt 1 60", "dt 1 60\nmesh body x61"}}) == unread && problem({{"tick reset", knob}}) == knobbed &&
+           problem({{"dt 1 60", pair}, {"tick reset", "tick reset check"}}) == twins;
+}
+
 bool reports_unreadable(const Path &path) {
     try {
         static_cast<void>(yurecheck::read_job(path / "no_such_file"));
@@ -382,7 +431,7 @@ bool counts_nonfinite(const Path &path) {
 
 using Case = std::pair<std::string_view, bool (*)(const Path &)>;
 
-constexpr std::array<Case, 17> cases = {
+constexpr std::array<Case, 19> cases = {
     Case{"golden_matches", golden_matches},
     Case{"detects_mismatch", detects_mismatch},
     Case{"reads_fields", reads_fields},
@@ -398,6 +447,8 @@ constexpr std::array<Case, 17> cases = {
     Case{"refuses_bad_values", refuses_bad_values},
     Case{"refuses_bad_tables", refuses_bad_tables},
     Case{"refuses_contradictions", refuses_contradictions},
+    Case{"refuses_circular", refuses_circular},
+    Case{"matches_wording", matches_wording},
     Case{"reports_unreadable", reports_unreadable},
     Case{"counts_nonfinite", counts_nonfinite},
 };

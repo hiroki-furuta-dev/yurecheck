@@ -159,6 +159,8 @@ add_test(NAME Cppは版の違う仕事と知らない行と足りない仕事を
 add_test(NAME Cppは仕事の範囲の外の番号と有限でない数と壊れた文字列を拒む COMMAND job_test refuses_bad_values ${JOB})
 add_test(NAME Cppは仕事の節のキーと値の組の崩れを拒む COMMAND job_test refuses_bad_tables ${JOB})
 add_test(NAME Cppは道具と鎖とメッシュの食い違う仕事を拒む COMMAND job_test refuses_contradictions ${JOB})
+add_test(NAME Cppは親をたどると同じ骨に戻る仕事を拒む COMMAND job_test refuses_circular ${JOB})
+add_test(NAME Cppの頂点とつまみの拒否の文言はPythonと同じ COMMAND job_test matches_wording ${JOB})
 add_test(NAME Cppは開けない仕事のファイルを黙って見逃さない COMMAND job_test reports_unreadable ${JOB})
 add_test(NAME Cppの要約は有限でない値を数えて有限の点だけで範囲を取る COMMAND job_test counts_nonfinite ${JOB})
 

@@ -411,6 +411,21 @@ bool parents_exist(const std::vector<JobBone> &bones) {
     });
 }
 
+bool circular(const std::vector<JobBone> &bones) {
+    std::set<std::int32_t> ended = {-1};
+    for (const JobBone &bone : bones) {
+        std::set<std::int32_t> path;
+        for (std::int32_t above = bone.parent; !ended.contains(above);
+             above = bones.at(static_cast<std::size_t>(above)).parent) {
+            if (!path.insert(above).second) {
+                return true;
+            }
+        }
+        ended.merge(path);
+    }
+    return false;
+}
+
 bool bones_exist(const Job &job) {
     const auto known = [&job](const auto &found) { return found.bone < job.bones.size(); };
     return std::ranges::all_of(job.chain, known) && std::ranges::all_of(job.ticks, [&known](const JobTick &moment) {
@@ -430,14 +445,19 @@ void confirm(const Job &job) {
         throw refused("骨の番号が 0〜" + std::to_string(job.bones.size() - 1) +
                       " の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)");
     }
+    if (circular(job.bones)) {
+        throw refused("骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする");
+    }
     const bool chained = job.tool == "reference" || (job.tool == "anim_dynamics" && !job.chain.empty());
     if (chained == job.chain.empty()) {
         throw refused("道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
     }
-    if (std::ranges::any_of(job.ticks, &JobTick::check) == job.meshes.empty() ||
-        !distinct(job.meshes, &JobMesh::kind)) {
-        throw refused("頂点を読む刻みとメッシュの有無が合わないか、同じ種類のメッシュが2つある。"
-                      "直し方: メッシュを種類ごとに1つ書き、読む刻みに check の印を付ける");
+    if (std::ranges::any_of(job.ticks, &JobTick::check) == job.meshes.empty()) {
+        throw refused(
+            "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける");
+    }
+    if (!distinct(job.meshes, &JobMesh::kind)) {
+        throw refused("同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く");
     }
     if (job.tool == "off" &&
         !std::ranges::all_of(job.ticks, [](const JobTick &moment) { return moment.knobs.empty(); })) {

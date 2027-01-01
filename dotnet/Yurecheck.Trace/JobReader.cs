@@ -72,11 +72,28 @@ namespace Yurecheck.Trace
                     $"骨の番号が 0〜{names.Count - 1} の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)");
             }
 
+            if (Circular(parents))
+            {
+                throw new InvalidDataException(
+                    "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする");
+            }
+
             bool chained = Tool == "reference" || (Tool == "anim_dynamics" && chainBones.Count > 0);
             if (chained != (chainBones.Count > 0))
             {
                 throw new InvalidDataException(
                     "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
+            }
+
+            if (ticks.Any(tick => tick.Check) != (meshes.Count > 0))
+            {
+                throw new InvalidDataException(
+                    "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける");
+            }
+
+            if (Tool == "off" && ticks.Any(tick => tick.Knobs.Count > 0))
+            {
+                throw new InvalidDataException("道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く");
             }
         }
 
@@ -105,6 +122,26 @@ namespace Yurecheck.Trace
         public IReadOnlyList<KeyValuePair<string, string>> Meshes => meshes;
 
         private bool Exists(int bone) => bone >= 0 && bone < names.Count;
+
+        private static bool Circular(List<int> parents)
+        {
+            var ended = new HashSet<int> { -1 };
+            for (int start = 0; start < parents.Count; start++)
+            {
+                var path = new HashSet<int>();
+                for (int above = start; !ended.Contains(above); above = parents[above])
+                {
+                    if (!path.Add(above))
+                    {
+                        return true;
+                    }
+                }
+
+                ended.UnionWith(path);
+            }
+
+            return false;
+        }
 
         private static InvalidDataException Unknown(string word) =>
             new InvalidDataException($"仕事のファイルに知らない行がある: {word}。直し方: 受け口と Python の commit をそろえる");
