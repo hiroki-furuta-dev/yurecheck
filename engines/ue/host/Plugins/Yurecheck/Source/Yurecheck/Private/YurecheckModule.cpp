@@ -14,6 +14,8 @@
 #include "yurecheck/reference_tool.hpp"
 #include "yurecheck/runner.hpp"
 #include "yurecheck/sha256.hpp"
+#include "yurecheck/timing.hpp"
+#include "yurecheck/trace.hpp"
 
 #include <algorithm>
 #include <exception>
@@ -47,7 +49,10 @@ void flow(const std::filesystem::path &directory, const std::filesystem::path &p
     const Sections given = received(job);
     BoneRig rig(*GWorld, read_avatar(asset), job);
     const std::unique_ptr<SpringTool> spring = tool(job, rig);
-    trace::write(directory / "results" / path.stem(), run_job(job, rig, spring.get(), given));
+    const std::filesystem::path target = directory / "results" / path.stem();
+    StepTiming timing;
+    trace::write(target, run_job(job, rig, spring.get(), given, timing));
+    trace::write(target, timing.files());
 }
 
 std::string attempt(const std::filesystem::path &directory, const std::filesystem::path &path) {

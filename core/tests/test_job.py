@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from yurecheck.ext import tokens
 from yurecheck.ruler.bone import Joint, Rigid
 from yurecheck.ruler.rot import IDENTITY
 from yurecheck.synthetic import jobs
-from yurecheck.trace import store
+from yurecheck.trace import manifest, store
 from yurecheck.trace.manifest import Rejected
 from yurecheck.trace.verdict import Status
 
@@ -64,6 +65,35 @@ def test_仕事のファイルの数はビット列で書く_読み手に10進�
         "text x6e756d6265722031",
         "end",
     ]
+
+
+NAMES = (
+    *("off", "reference", "univrm", "kawaii", "unity_cloth", "magicacloth2_bone", "magicacloth2_mesh"),
+    *("anim_dynamics", "chaos_cloth", "chiffon", "physbone"),
+)
+READERS = ("dotnet/Yurecheck.Trace/JobReader.cs", "native/src/job.cpp")
+LISTED = re.compile(r"\b(?:Tools|TOOLS) = [^;]*?\{([^}]*)\}")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_道具の名前は仕事のファイルに書いて読み戻すと同じ道具になる(name: str) -> None:
+    chain = (ChainJoint(1, JOINT),) if name == "reference" else ()
+    lines = job.text(replace(jobs.moving(), tool=Tool(name), chain=chain)).splitlines()
+    (word,) = [line.removeprefix("tool ") for line in lines if line.startswith("tool ")]
+    assert (word, Tool(word)) == (name, Tool(name))
+
+
+@pytest.mark.parametrize("name", ["", "chaos", "PhysBone", "magicacloth2"])
+def test_知らない名前は道具にならない(name: str) -> None:
+    with pytest.raises(ValueError, match="is not a valid Tool"):
+        Tool(name)
+
+
+@pytest.mark.parametrize("path", READERS)
+def test_道具の名前はPythonとCSharpとCppで同じ並び_片方だけに足さない(path: str) -> None:
+    found = LISTED.search((manifest.SCHEMAS.parent / path).read_text(encoding="utf-8"))
+    assert found is not None
+    assert tuple(re.findall(r'"([^"]*)"', found[1])) == tuple(map(str, Tool)) == NAMES
 
 
 def test_流せない仕事はファイルにしない() -> None:

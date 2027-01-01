@@ -36,6 +36,19 @@ constexpr std::string_view FORMAT = "yurecheck.job/1.1.0";
 constexpr std::size_t REAL_DIGITS = 16;
 constexpr std::size_t POSE_WORDS = 9;
 constexpr std::size_t JOINT_WORDS = 16;
+constexpr auto TOOLS = std::to_array<std::string_view>({
+    "off",
+    "reference",
+    "univrm",
+    "kawaii",
+    "unity_cloth",
+    "magicacloth2_bone",
+    "magicacloth2_mesh",
+    "anim_dynamics",
+    "chaos_cloth",
+    "chiffon",
+    "physbone",
+});
 constexpr auto LEAST_CODES = std::to_array<std::uint32_t>({0x0, 0x80, 0x800, 0x10000});
 
 struct Line {
@@ -331,6 +344,15 @@ JobTick tick(const Line &line, Lines &lines) {
     return found;
 }
 
+std::string known_tool(const Line &line) {
+    sized(line, 2);
+    const std::string &word = line.words.at(1);
+    if (std::ranges::find(TOOLS, word) == TOOLS.end()) {
+        throw refused(line, "知らない道具: " + word + "。直し方: 受け口と Python の commit をそろえる");
+    }
+    return word;
+}
+
 bool record_setting(Job &job, const Line &line) {
     const std::string &word = line.words.front();
     if (word == "asset") {
@@ -338,8 +360,7 @@ bool record_setting(Job &job, const Line &line) {
         job.asset_file = text(line, 1);
         job.asset_sha256 = line.words.at(2);
     } else if (word == "tool") {
-        sized(line, 2);
-        job.tool = line.words.at(1);
+        job.tool = known_tool(line);
     } else if (word == "dt") {
         sized(line, 3);
         job.dt_numerator = whole<std::int32_t>(line, 1);

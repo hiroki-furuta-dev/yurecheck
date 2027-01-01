@@ -119,6 +119,29 @@ bool reads_fields(const Path &path) {
     return settings && bones && ticks && parsed(text).ticks.size() == 4 && parsed(text).tool == "off";
 }
 
+bool knows_tools(const Path &path) {
+    const auto names = std::to_array<std::string_view>({
+        "univrm",
+        "kawaii",
+        "unity_cloth",
+        "magicacloth2_bone",
+        "magicacloth2_mesh",
+        "anim_dynamics",
+        "chaos_cloth",
+        "chiffon",
+        "physbone",
+    });
+    const auto unknown = std::to_array<std::string_view>({"chaos", "PhysBone", "magicacloth2", "unity_cloth2"});
+    const JobVector vector = yurecheck::vectors::read_job(path);
+    const auto given = [&vector](std::string_view name) {
+        return yurecheck::fakes::changed(vector.lines, {{"tool off", "tool " + std::string(name)}});
+    };
+    return std::ranges::all_of(names, [&given](std::string_view name) { return parsed(given(name)).tool == name; }) &&
+           std::ranges::all_of(unknown, [&given](std::string_view name) {
+               return refusal(given(name)).find("知らない道具: " + std::string(name)) != std::string::npos;
+           });
+}
+
 bool reads_chain(const Path &path) {
     const JobVector vector = yurecheck::vectors::read_job(path);
     const std::string joint = "tool reference\njoint 2" + one_to_fourteen();
@@ -142,7 +165,7 @@ bool reads_nested(const Path &path) {
 
 bool tool_order(const Path &path) {
     const JobVector vector = yurecheck::vectors::read_job(path);
-    const Job job = parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos"}}));
+    const Job job = parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos_cloth"}}));
     FakeRig rig(job.bones, rest_points());
     FakeTool tool(rig);
     const yurecheck::trace::Recording found = yurecheck::run_job(job, rig, &tool, vector.received);
@@ -159,7 +182,8 @@ bool tool_order(const Path &path) {
 bool knob_order(const Path &path) {
     const JobVector vector = yurecheck::vectors::read_job(path);
     const std::string knob = "knob 3" + one_to_fourteen() + "\ntick reset";
-    const Job job = parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos"}, {"tick reset", knob}}));
+    const Job job =
+        parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos_cloth"}, {"tick reset", knob}}));
     FakeRig rig(job.bones, rest_points());
     FakeTool tool(rig);
     const yurecheck::trace::Recording found = yurecheck::run_job(job, rig, &tool, vector.received);
@@ -182,7 +206,7 @@ bool checks_vertices(const Path &path) {
 bool refuses_mismatched(const Path &path) {
     const JobVector vector = yurecheck::vectors::read_job(path);
     const Job job = parsed(yurecheck::fakes::changed(vector.lines, {}));
-    const Job tooled = parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos"}}));
+    const Job tooled = parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos_cloth"}}));
     FakeRig rig(job.bones, rest_points());
     FakeRig small(job.bones, {rest_points().front()});
     FakeTool tool(rig);
@@ -304,7 +328,7 @@ bool refuses_contradictions(const Path &path) {
     const auto problem = [&vector](const std::vector<Change> &changes) {
         return refusal(yurecheck::fakes::changed(vector.lines, changes));
     };
-    const std::string chained = "tool chaos\njoint 2" + joint;
+    const std::string chained = "tool chaos_cloth\njoint 2" + joint;
     const std::string outside = "tool reference\njoint 4" + joint;
     const std::string knob = "knob 1" + joint + "\ntick reset";
     const std::string far = "knob 4" + joint + "\ntick reset";
@@ -313,8 +337,8 @@ bool refuses_contradictions(const Path &path) {
            problem({{"tool off", chained}}).find("鎖の有無が合わない") != std::string::npos &&
            problem({{"tool off", outside}}).find("骨の番号が") != std::string::npos &&
            problem({{"tick reset", knob}}).find("道具の無い仕事につまみがある") != std::string::npos &&
-           problem({{"tool off", "tool chaos"}, {"tick reset", knob}}).empty() &&
-           problem({{"tool off", "tool chaos"}, {"tick reset", far}}).find("骨の番号が") != std::string::npos &&
+           problem({{"tool off", "tool chaos_cloth"}, {"tick reset", knob}}).empty() &&
+           problem({{"tool off", "tool chaos_cloth"}, {"tick reset", far}}).find("骨の番号が") != std::string::npos &&
            problem({{"tick reset", "tick check"}}).find("メッシュの有無が合わない") != std::string::npos &&
            problem({{"dt 1 60", "dt 1 60\nmesh body x61"}}).find("メッシュの有無が合わない") != std::string::npos &&
            problem({{"dt 1 60", twins}, {"tick reset", "tick check"}}).find("同じ種類のメッシュ") !=
@@ -353,10 +377,11 @@ bool counts_nonfinite(const Path &path) {
 
 using Case = std::pair<std::string_view, bool (*)(const Path &)>;
 
-constexpr std::array<Case, 16> cases = {
+constexpr std::array<Case, 17> cases = {
     Case{"golden_matches", golden_matches},
     Case{"detects_mismatch", detects_mismatch},
     Case{"reads_fields", reads_fields},
+    Case{"knows_tools", knows_tools},
     Case{"reads_chain", reads_chain},
     Case{"reads_nested", reads_nested},
     Case{"tool_order", tool_order},

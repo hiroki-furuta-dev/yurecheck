@@ -11,6 +11,21 @@ namespace Yurecheck.Trace
     {
         private const string Format = "yurecheck.job/1.1.0";
 
+        private static readonly HashSet<string> Tools = new HashSet<string>
+        {
+            "off",
+            "reference",
+            "univrm",
+            "kawaii",
+            "unity_cloth",
+            "magicacloth2_bone",
+            "magicacloth2_mesh",
+            "anim_dynamics",
+            "chaos_cloth",
+            "chiffon",
+            "physbone",
+        };
+
         private readonly Queue<string[]> rows;
         private readonly Dictionary<string, IReadOnlyList<KeyValuePair<string, JsonValue>>> sections =
             new Dictionary<string, IReadOnlyList<KeyValuePair<string, JsonValue>>>();
@@ -71,6 +86,10 @@ namespace Yurecheck.Trace
         private static InvalidDataException Unknown(string word) =>
             new InvalidDataException($"仕事のファイルに知らない行がある: {word}。直し方: 受け口と Python の commit をそろえる");
 
+        private static string Known(string tool) => Tools.Contains(tool)
+            ? tool
+            : throw new InvalidDataException($"知らない道具: {tool}。直し方: 受け口と Python の commit をそろえる");
+
         private static int Whole(string word) => int.Parse(word, CultureInfo.InvariantCulture);
 
         private static double Real(string word) => BitConverter.Int64BitsToDouble(
@@ -110,7 +129,7 @@ namespace Yurecheck.Trace
                     AssetSha256 = row[2];
                     break;
                 case "tool":
-                    Tool = row[1];
+                    Tool = Known(row[1]);
                     break;
                 case "dt":
                     DtNumerator = Whole(row[1]);
