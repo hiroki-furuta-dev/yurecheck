@@ -7,10 +7,13 @@
 
 #include "Engine/World.h"
 #include "HAL/PlatformMemory.h"
+#include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
+#include "Interfaces/IPluginManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -127,7 +130,16 @@ void begin() {
 
 class Module final : public IModuleInterface {
   public:
-    void StartupModule() override { FCoreDelegates::OnFEngineLoopInitComplete.AddStatic(&begin); }
+    void StartupModule() override {
+#if !IS_MONOLITHIC
+        const FString plugin = IPluginManager::Get().FindPlugin(TEXT("Yurecheck"))->GetBaseDir();
+        const FString solver = FPaths::Combine(plugin, TEXT("Binaries/Win64/yurecheck_refsolver.dll"));
+        if (FPlatformProcess::GetDllHandle(*FPaths::ConvertRelativePathToFull(solver)) == nullptr) {
+            UE_LOG(LogYurecheck, Error, TEXT("参照の DLL を読めない: yurecheck_refsolver.dll"));
+        }
+#endif
+        FCoreDelegates::OnFEngineLoopInitComplete.AddStatic(&begin);
+    }
 };
 
 }
