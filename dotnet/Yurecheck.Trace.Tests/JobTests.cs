@@ -14,6 +14,10 @@ namespace Yurecheck.Trace.Tests
         private const string Name = "job_moving.vectors";
         private const string Unmatched = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く";
 
+        private const string Circular = "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする";
+        private const string Unread = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける";
+        private const string Knobbed = "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く";
+
         private static readonly Vector3d[] Rest =
         {
             new Vector3d(0.25, 1.0, 0.5),
@@ -128,7 +132,42 @@ namespace Yurecheck.Trace.Tests
             Assert.Equal(
                 "骨の番号が 0〜3 の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)",
                 error.Message);
-            Assert.Equal(4, Job.Parse(Changed(before, sound).Select(Filled)).BoneParents.Count);
+            Assert.Equal(4, Job.Parse(Changed(before, sound).Select(Filled).Select(Tooled)).BoneParents.Count);
+        }
+
+        [Theory]
+        [InlineData("bone xe6a0b9 0", "bone x6c656674 0", "bone x7570 0", "bone x66726f6e74 0")]
+        [InlineData("bone xe6a0b9 0", "bone x6c656674 -1", "bone x7570 -1", "bone x66726f6e74 -1")]
+        [InlineData("bone xe6a0b9 -1", "bone x6c656674 1", "bone x7570 0", "bone x66726f6e74 0")]
+        [InlineData("bone xe6a0b9 -1", "bone x6c656674 0", "bone x7570 0", "bone x66726f6e74 3")]
+        [InlineData("bone xe6a0b9 -1", "bone x6c656674 2", "bone x7570 1", "bone x66726f6e74 0")]
+        [InlineData("bone xe6a0b9 -1", "bone x6c656674 0", "bone x7570 3", "bone x66726f6e74 2")]
+        [InlineData("bone xe6a0b9 -1", "bone x6c656674 2", "bone x7570 3", "bone x66726f6e74 1")]
+        [InlineData("bone xe6a0b9 1", "bone x6c656674 2", "bone x7570 0", "bone x66726f6e74 -1")]
+        public void 親をたどると同じ骨に戻る仕事は拒む(string root, string left, string up, string front)
+        {
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Rebone(root, left, up, front)));
+            Assert.Equal(Circular, error.Message);
+            string[] sound = { "bone xe6a0b9 1", "bone x6c656674 2", "bone x7570 3", "bone x66726f6e74 -1" };
+            Assert.Equal(4, Job.Parse(Rebone(sound)).BoneParents.Count);
+        }
+
+        [Theory]
+        [InlineData("dt 1 60", "dt 1 60\nmesh body x6d")]
+        [InlineData("tick reset", "tick reset check")]
+        public void 頂点を読む刻みとメッシュの片方だけがある仕事は拒む(string before, string after)
+        {
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Changed(before, after)));
+            Assert.Equal(Unread, error.Message);
+        }
+
+        [Fact]
+        public void 道具の無い仕事のつまみは拒み道具を入れた仕事では通す()
+        {
+            string[] lines = Changed("tick reset", "knob 1{0}\ntick reset").Select(Filled).ToArray();
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(lines));
+            Assert.Equal(Knobbed, error.Message);
+            Assert.Single(Job.Parse(lines.Select(Tooled)).Ticks, tick => tick.Knobs.Count == 1);
         }
 
         [Fact]
@@ -257,6 +296,15 @@ namespace Yurecheck.Trace.Tests
         private static string Filled(string line) => line
             .Replace("{0}", string.Concat(Enumerable.Repeat(" 3ff0000000000000", 14)), StringComparison.Ordinal)
             .Replace("{1}", string.Concat(Enumerable.Repeat(" 3ff0000000000000", 7)), StringComparison.Ordinal);
+
+        private static string Tooled(string line) => line == "tool off" ? "tool univrm" : line;
+
+        private static IEnumerable<string> Rebone(params string[] bones)
+        {
+            string[] lines = VectorFile.Job(Name).Lines.ToArray();
+            int first = Array.FindIndex(lines, line => line.StartsWith("bone ", StringComparison.Ordinal));
+            return lines.Take(first).Concat(bones).Concat(lines.Skip(first + bones.Length));
+        }
 
         private static IEnumerable<string> Changed(string before, string after)
         {

@@ -51,3 +51,5 @@
 {"date": "2027-01-02", "kind": "brief-names-unchecked", "what": "作業の指示が布の番号を cloth_panel、道具の列挙の名前を MAGICA_CLOTH_2_BONE と書いていたが、実物は yrcf と MAGICACLOTH2_BONE だった(コードを先に読んで見つけ、実物の名前に合わせた)", "check": null}
 {"date": "2027-01-02", "kind": "error-text-expected-by-guess", "what": "PhysBone の拒否の文言を実行せずに「軸 E の比較」と見当で書き、実際の「軸 Eの比較」と空白1つ違って新しい試験が落ちた(出力を見て直した)", "check": null}
 {"date": "2027-01-02", "kind": "mutation-gap-in-new-tests", "what": "新しい試験が、布の素材の骨の番号と、根の揺れ方と、鎖の重力・減衰の違いを見ておらず、コードを変えても通り抜けた(変え方を当てる確認で見つけて試験を足した)", "check": null}
+{"date": "2027-01-02", "kind": "reader-check-missing", "what": "C# の仕事の読み手に、check の印とメッシュの有無の検査と、off の仕事のつまみの検査が無く、3言語とも親の循環を、Python は親の範囲も見ず、片方の言語が拒む仕事をほかが通していた(指摘を受けて3言語でそろえた)", "check": "job-refusals", "example": "ledger/examples/job_reader_without_refusals.cs"}
+{"date": "2027-01-02", "kind": "check-timeout-too-short", "what": "全項目の検査が変え方を当てる検査を含めて約11分かかるのに、背景の実行に10分の上限を付け、終わる前に止まって流し直した", "check": null}

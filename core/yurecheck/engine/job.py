@@ -91,14 +91,31 @@ def tick_lines(tick: Tick) -> list[str]:
     return [" ".join(("tick", *marks)), *poses, *knobs]
 
 
+def circular(parents: Sequence[int]) -> bool:
+    ended = {-1}
+    for start in range(len(parents)):
+        path: set[int] = set()
+        above = start
+        while above not in ended:
+            if above in path:
+                return True
+            path.add(above)
+            above = parents[above]
+        ended |= path
+    return False
+
+
 def problem(job: Job) -> str | None:
     names = [bone.name for bone in job.bones]
     if len(set(names)) != len(names):
         return "同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする"
     count = len(names)
+    parents = [bone.parent for bone in job.bones]
     used = {bone for tick in job.ticks for bone in (*tick.poses, *tick.knobs)} | {found.bone for found in job.chain}
-    if any(not 0 <= bone < count for bone in used):
-        return f"骨の番号が 0〜{count - 1} の外にある。直し方: 骨の一覧にある番号を書く"
+    if any(not -1 <= parent < count for parent in parents) or any(not 0 <= bone < count for bone in used):
+        return f"骨の番号が 0〜{count - 1} の外にある。直し方: 骨の一覧にある番号を書く(親の無い骨の親は -1)"
+    if circular(parents):
+        return "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする"
     if not job.ticks:
         return "刻みが無い。直し方: 刻みを1つ以上書く"
     chained = job.tool is Tool.REFERENCE or (job.tool is Tool.ANIM_DYNAMICS and bool(job.chain))
