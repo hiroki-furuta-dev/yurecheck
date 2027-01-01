@@ -80,6 +80,11 @@ namespace Yurecheck.Trace
 
         private void Advance(int index, JobTick tick)
         {
+            if (tool is IPrepareTool prepared)
+            {
+                prepared.Prepare(job.Dt);
+            }
+
             foreach (KeyValuePair<int, RigidPose> pose in tick.Poses)
             {
                 rig.Place(pose.Key, pose.Value.AcrossUnity());

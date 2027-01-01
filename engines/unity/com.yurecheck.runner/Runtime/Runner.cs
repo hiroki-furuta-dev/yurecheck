@@ -15,6 +15,9 @@ namespace Yurecheck.Unity
     {
         private const string Flag = "-yurecheck";
 
+        private static readonly Dictionary<string, Func<Job, TransformRig, ISpringTool>> Factories =
+            new Dictionary<string, Func<Job, TransformRig, ISpringTool>>();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Begin()
         {
@@ -36,6 +39,15 @@ namespace Yurecheck.Unity
             File.WriteAllLines(Path.Combine(directory, "usage.tsv"), usage);
             Application.Quit(failures.Length == 0 ? 0 : 1);
         }
+
+        internal static void Register(string name, Func<Job, TransformRig, ISpringTool> factory) =>
+            Factories[name] = factory;
+
+        internal static ISpringTool Registered(Job job, TransformRig rig) =>
+            Factories.TryGetValue(job.Tool, out Func<Job, TransformRig, ISpringTool>? factory)
+                ? factory(job, rig)
+                : throw new InvalidDataException(
+                    $"この Player に無い道具: {job.Tool}。直し方: 道具のパッケージを入れて Player を作り直すか、受け口と Python の commit をそろえる");
 
         private static string Measured(string directory, string path, List<string> usage)
         {
@@ -96,12 +108,19 @@ namespace Yurecheck.Unity
         private static ISpringTool? Tool(
             Job job,
             TransformRig rig,
-            Vrm10FastSpringboneRuntimeStandalone spring) => job.Tool switch
+            Vrm10FastSpringboneRuntimeStandalone spring)
+        {
+            switch (job.Tool)
             {
-                "off" => null,
-                "reference" => new ReferenceTool(rig, job),
-                "univrm" => new UniVrmTool(spring, rig),
-                _ => throw new InvalidDataException($"知らない道具: {job.Tool}。直し方: 受け口と Python の commit をそろえる"),
-            };
+                case "off":
+                    return null;
+                case "reference":
+                    return new ReferenceTool(rig, job);
+                case "univrm":
+                    return new UniVrmTool(spring, rig);
+                default:
+                    return Registered(job, rig);
+            }
+        }
     }
 }

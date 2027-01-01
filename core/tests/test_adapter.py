@@ -1,9 +1,12 @@
 import re
+from pathlib import Path
 
+from yurecheck.ext import jsonvalue
 from yurecheck.judge import thresholds
 from yurecheck.trace import manifest
 
 ADAPTER = manifest.SCHEMAS.parent / "engines" / "unity" / "com.yurecheck.runner"
+MAGICA_ADAPTER = ADAPTER.with_name("com.yurecheck.magica")
 UE_ADAPTER = manifest.SCHEMAS.parent / "engines/ue/host/Plugins/Yurecheck/Source/Yurecheck/Private"
 FUNCTION = re.compile(r"^\s+(?:public|private|internal|protected)\b[^=;(\n]*\(", re.MULTILINE)
 UE_FUNCTION = re.compile(r"^(?: {4})?(?!(?:if|for|while|switch|return)\b)[\w\[~][^\n;={}()]*\([^;{}]*\{", re.MULTILINE)
@@ -46,8 +49,8 @@ IMPLEMENT_MODULE(Module, Sample)
 """
 
 
-def sources() -> dict[str, str]:
-    return {path.name: path.read_text(encoding="utf-8") for path in sorted(ADAPTER.rglob("*.cs"))}
+def sources(adapter: Path = ADAPTER) -> dict[str, str]:
+    return {path.name: path.read_text(encoding="utf-8") for path in sorted(adapter.rglob("*.cs"))}
 
 
 def test_接着のフォルダは行数と関数の数の上限を超えない_計算はライブラリへ移す() -> None:
@@ -74,6 +77,34 @@ def test_接着の上限は仮の状態で台帳にある() -> None:
     found = thresholds.load().entries
     for key, value in (("J03.adapter_lines", 400.0), ("J03.adapter_functions", 30.0)):
         assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
+
+
+def test_MagicaClothの接着は行数と関数の数の上限を超えず数学の計算を置かない() -> None:
+    lines, found = thresholds.load(), sources(MAGICA_ADAPTER)
+    assert set(found) == {"BuildPump.cs", "MagicaTool.cs"}
+    size = sum(len(text.splitlines()) for text in found.values())
+    functions = sum(len(FUNCTION.findall(text)) for text in found.values())
+    assert 0 < size <= lines.value("J03.magica_adapter_lines")
+    assert 0 < functions <= lines.value("J03.magica_adapter_functions")
+    assert {name: CALCULATION.findall(text) for name, text in found.items() if CALCULATION.search(text)} == {}
+
+
+def test_MagicaClothの接着の上限は仮の状態で台帳にある() -> None:
+    found = thresholds.load().entries
+    for key, value in (("J03.magica_adapter_lines", 250.0), ("J03.magica_adapter_functions", 20.0)):
+        assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
+        assert "決め直す" in found[key].basis
+
+
+def test_MagicaClothの接着は自作の文字のファイルだけを置き受け口は中身を名前で見せるだけで依らない() -> None:
+    files = {path for path in MAGICA_ADAPTER.rglob("*") if path.is_file() and path.suffix != ".meta"}
+    assert {path.suffix for path in files} == {".asmdef", ".cs", ".json", ".rsp"}
+    written = (MAGICA_ADAPTER / "Runtime" / "Yurecheck.Magica.asmdef").read_text(encoding="utf-8")
+    definition = jsonvalue.table(jsonvalue.parse(written)) or {}
+    assert definition["defineConstraints"] == ["MAGICACLOTH2"]
+    shown = sources()["AssemblyInfo.cs"]
+    assert f'InternalsVisibleTo("{jsonvalue.text(definition, "name")}")' in shown
+    assert [name for name, text in sources().items() if "MagicaCloth" in text] == []
 
 
 def test_UEの接着は行数と中身のある関数の数の上限を超えない_計算はライブラリへ移す() -> None:

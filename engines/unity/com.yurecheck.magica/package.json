@@ -1,0 +1,10 @@
+{
+  "name": "com.yurecheck.magica",
+  "version": "0.1.0",
+  "displayName": "Yurecheck Magica",
+  "description": "Connects MagicaCloth 2, installed separately by the user, to the yurecheck runner",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.yurecheck.runner": "0.1.0"
+  }
+}
