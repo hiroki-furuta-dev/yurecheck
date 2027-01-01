@@ -1,6 +1,5 @@
 #include "Avatar.h"
 
-#include "MeshDescription.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SkeletalMeshAttributes.h"
@@ -131,10 +130,8 @@ AvatarNode find_node(const Avatar &avatar, const std::string &name) {
     return found.front();
 }
 
-USkeletalMesh *skin_mesh(const Avatar &avatar, const std::string &name, const FReferenceSkeleton &bones) {
+USkeletalMesh *converted(const FMeshDescription &shape, const FReferenceSkeleton &bones) {
 #if WITH_EDITOR
-    const Table node = entry(avatar.root, TEXT("nodes"), find_node(avatar, name).index);
-    const FMeshDescription shape = described(avatar, node, bones);
     const FMeshDescription *shapes[] = {&shape};
     const TArray<FSkeletalMaterial> materials = {FSkeletalMaterial(nullptr, FName("skin"), FName("skin"))};
     FStaticToSkeletalMeshConverter::FInitializationParams options;
@@ -146,6 +143,11 @@ USkeletalMesh *skin_mesh(const Avatar &avatar, const std::string &name, const FR
     }
 #endif
     throw std::runtime_error("UE の SkeletalMesh を作れない。直し方: UnrealEditor-Cmd の -game で流し、ログを読む");
+}
+
+USkeletalMesh *skin_mesh(const Avatar &avatar, const std::string &name, const FReferenceSkeleton &bones) {
+    const Table node = entry(avatar.root, TEXT("nodes"), find_node(avatar, name).index);
+    return converted(described(avatar, node, bones), bones);
 }
 
 }

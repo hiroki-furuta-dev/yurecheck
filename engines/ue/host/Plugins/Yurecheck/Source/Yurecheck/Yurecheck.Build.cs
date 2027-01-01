@@ -8,7 +8,8 @@ public class Yurecheck : ModuleRules
 		bEnableExceptions = true;
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"AnimationCore", "Core", "CoreUObject", "Engine", "Json", "MeshDescription", "RHI",
+			"AnimationCore", "AnimGraphRuntime", "Chaos", "ChaosCloth", "ClothingSystemRuntimeCommon",
+			"ClothingSystemRuntimeInterface", "Core", "CoreUObject", "Engine", "Json", "MeshDescription", "RHI",
 			"SkeletalMeshDescription", "StaticMeshDescription", "YurecheckNative",
 		});
 		if (Target.bBuildEditor)

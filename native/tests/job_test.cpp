@@ -333,8 +333,13 @@ bool refuses_contradictions(const Path &path) {
     const std::string knob = "knob 1" + joint + "\ntick reset";
     const std::string far = "knob 4" + joint + "\ntick reset";
     const std::string twins = "dt 1 60\nmesh body x61\nmesh body x62";
-    return problem({{"tool off", "tool reference"}}).find("鎖の有無が合わない") != std::string::npos &&
-           problem({{"tool off", chained}}).find("鎖の有無が合わない") != std::string::npos &&
+    const std::string unmatched = "道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く";
+    return problem({{"tool off", "tool reference"}}).find(unmatched) != std::string::npos &&
+           problem({{"tool off", chained}}).find(unmatched) != std::string::npos &&
+           problem({{"tool off", "tool off\njoint 2" + joint}}).find(unmatched) != std::string::npos &&
+           problem({{"tool off", "tool univrm\njoint 2" + joint}}).find(unmatched) != std::string::npos &&
+           problem({{"tool off", "tool anim_dynamics"}}).empty() &&
+           problem({{"tool off", "tool anim_dynamics\njoint 2" + joint}}).empty() &&
            problem({{"tool off", outside}}).find("骨の番号が") != std::string::npos &&
            problem({{"tick reset", knob}}).find("道具の無い仕事につまみがある") != std::string::npos &&
            problem({{"tool off", "tool chaos_cloth"}, {"tick reset", knob}}).empty() &&

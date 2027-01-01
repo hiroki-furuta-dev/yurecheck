@@ -74,16 +74,16 @@
       "basis": "MagicaCloth 2 の接着の関数の数の上限。BoneCloth をつないだ形が 14 個なので、布のメッシュを1つ足せる余裕を見て置いた。実機で約束の試験を通した後に決め直す"
     },
     "J03.ue_adapter_lines": {
-      "value": 600.0,
+      "value": 1200.0,
       "unit": "line",
       "state": "provisional",
-      "basis": "UE の接着(engines/ue/host/ のプラグインの Private/)の C++ の行数の上限。約束の試験を P13 まで通した形が、P12 の素材のメッシュの読み込みを含めて 517 行なので、道具を1つ足せる余裕を見て置いた。道具を足した後に決め直す"
+      "basis": "UE の接着(engines/ue/host/ のプラグインの Private/)の C++ の行数の上限。AnimDynamics と Chaos Cloth の 2 道具を追加した実測が 1,037 行なので、さらに小さめの道具を1つ足せる余裕(163 行)を見て置いた。次の道具を足した後に決め直す"
     },
     "J03.ue_adapter_functions": {
-      "value": 35.0,
+      "value": 70.0,
       "unit": "function",
       "state": "provisional",
-      "basis": "UE の接着の、中身のある関数の数の上限。約束の試験を P13 まで通した形が 30 個なので、道具を1つ足せる余裕を見て置いた。道具を足した後に決め直す"
+      "basis": "UE の接着の、中身のある関数の数の上限。AnimDynamics と Chaos Cloth の 2 道具を追加した実測が 61 個なので、さらに1道具足せる余裕(9 個)を見て置いた。次の道具を足した後に決め直す"
     },
     "P01.probe_volume_rel": {
       "value": 0.001,

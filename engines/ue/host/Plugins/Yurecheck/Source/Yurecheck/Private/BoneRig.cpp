@@ -10,8 +10,6 @@
 
 namespace yurecheck::unreal {
 
-namespace {
-
 FTransform engine(const Rigid &pose) {
     const auto &[place, turn] = pose;
     return FTransform(FQuat(turn.x, turn.y, turn.z, turn.w), FVector(place.x, place.y, place.z));
@@ -22,6 +20,8 @@ Rigid plain(const FTransform &pose) {
     const FQuat turn = pose.GetRotation();
     return {.position = {place.X, place.Y, place.Z}, .rotation = {turn.X, turn.Y, turn.Z, turn.W}};
 }
+
+namespace {
 
 FReferenceSkeleton skeleton(const Avatar &avatar, const Job &job) {
     FReferenceSkeleton found;
