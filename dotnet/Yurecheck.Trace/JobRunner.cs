@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Yurecheck.Trace
 {
@@ -42,6 +43,18 @@ namespace Yurecheck.Trace
             IRig rig,
             ISpringTool? tool,
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received,
+            StepTiming timing) =>
+            tool is IFrameTool
+                ? throw new ArgumentException(
+                    "フレームをまたぐ道具は、止まって待つと先へ進まない。直し方: RunAsync を呼んで、終わりを待つ",
+                    nameof(tool))
+                : RunAsync(job, rig, tool, received, timing).GetAwaiter().GetResult();
+
+        public static Task<Recording> RunAsync(
+            Job job,
+            IRig rig,
+            ISpringTool? tool,
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received,
             StepTiming timing)
         {
             if (job is null)
@@ -69,16 +82,20 @@ namespace Yurecheck.Trace
                 throw new ArgumentException("道具の有無が仕事と違う。直し方: 仕事の tool の行のとおりに道具を渡す", nameof(tool));
             }
 
-            var runner = new JobRunner(job, rig, tool, timing);
-            for (int index = 0; index < job.Ticks.Count; index++)
-            {
-                runner.Advance(index, job.Ticks[index]);
-            }
-
-            return runner.Finished(received);
+            return new JobRunner(job, rig, tool, timing).Flow(received);
         }
 
-        private void Advance(int index, JobTick tick)
+        private async Task<Recording> Flow(IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonValue>> received)
+        {
+            for (int index = 0; index < job.Ticks.Count; index++)
+            {
+                await Advance(index, job.Ticks[index]).ConfigureAwait(true);
+            }
+
+            return Finished(received);
+        }
+
+        private async Task Advance(int index, JobTick tick)
         {
             if (tool is IPrepareTool prepared)
             {
@@ -102,6 +119,11 @@ namespace Yurecheck.Trace
             }
 
             double[] before = Affines();
+            if (tool is IFrameTool framed)
+            {
+                await timing.Prepare(() => framed.Frame(job.Dt)).ConfigureAwait(true);
+            }
+
             double? advanced = timing.Measure(() => tool?.Advance(job.Dt));
             JsonValue[] inner = advanced is double length
                 ? new[] { JsonValue.Number(length) }

@@ -54,3 +54,6 @@
 {"date": "2027-01-02", "kind": "reader-check-missing", "what": "C# の仕事の読み手に、check の印とメッシュの有無の検査と、off の仕事のつまみの検査が無く、3言語とも親の循環を、Python は親の範囲も見ず、片方の言語が拒む仕事をほかが通していた(指摘を受けて3言語でそろえた)", "check": "job-refusals", "example": "ledger/examples/job_reader_without_refusals.cs"}
 {"date": "2027-01-02", "kind": "check-timeout-too-short", "what": "全項目の検査が変え方を当てる検査を含めて約11分かかるのに、背景の実行に10分の上限を付け、終わる前に止まって流し直した", "check": null}
 {"date": "2027-01-02", "kind": "clang-format-missed", "what": "C++ の試験の文言を長くした差分を、書式を直さないまま検査に掛け、clang-format で落とした(uv run mad format で直した)", "check": null}
+{"date": "2027-01-02", "kind": "own-log-dirties-tree", "what": "station.py の出力をリポジトリの直下のファイルへ流し、commit していない変更があると見なされて基準の実行が始まらなかった(ログを build/ に移してやり直した)", "check": null}
+{"date": "2027-01-02", "kind": "cloth-invisible-not-simulated", "what": "見えない描画部品の UnityEngine.Cloth は1刻みも計算されないのに、画面なしの Player の最初の探査で updateWhenOffscreen を立てず、全部の刻みが初期の形のままだった(条件を1つずつ変えて見つけ、受け口で立てるようにした)", "check": null}
+{"date": "2027-01-02", "kind": "adapter-line-limit-crossed", "what": "Runner.cs の書き換えの途中で、受け口の行数が上限 400 を超えて 401 行になった(行数を数えて見つけ、関数をまとめて 399 行に収めた)", "check": null}

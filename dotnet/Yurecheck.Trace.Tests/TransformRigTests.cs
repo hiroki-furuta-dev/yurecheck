@@ -77,6 +77,43 @@ namespace Yurecheck.Trace.Tests
             Assert.Equal(new[] { new Vector3d(7.125, 0.5, 0.25) }, new TransformRig(root, Bones).SolverVertices("skirt"));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void 布の表示は骨が動いても二重に変形せず粒子と同じ位置になり素材の結び付きを元に戻す(bool rooted)
+        {
+            var root = new SceneNode("root", 0.0f);
+            var hips = new SceneNode("hips", 0.0f)
+            {
+                position = new Vector3(10.0f, 20.0f, 30.0f),
+                rotation = new UnityEngine.Quaternion(0.5f, 0.5f, 0.5f, 0.5f),
+            };
+            var owner = new SceneNode("skirt", 7.0f);
+            var particle = new Vector3(0.5f, 0.25f, 0.125f);
+            var skin = new SceneSkin(owner, particle, rooted ? hips : null) { Joints = new[] { hips } };
+            var bound = new[] { Matrix4x4.TRS(new Vector3(0.0f, -1.0f, 0.0f), default, Vector3.one) };
+            skin.sharedMesh.bindposes = bound;
+            root.Attach(skin, true);
+            root.Attach(new SceneCloth(owner, particle, skin), true);
+            var rig = new TransformRig(root, Bones);
+            Assert.NotEqual(rig.SolverVertices("skirt"), rig.Vertices("skirt"));
+            Assert.Equal(rig.SolverVertices("skirt"), rig.RenderVertices("skirt"));
+            Assert.Same(bound, skin.sharedMesh.bindposes);
+        }
+
+        [Fact]
+        public void 受け口を作った後に足した布も一覧と粒子に出る()
+        {
+            var root = new SceneNode("root", 0.0f);
+            root.Attach(new SceneSkin(Skirt, new Vector3(1.0f, 0.375f, 0.0625f)), true);
+            var rig = new TransformRig(root, Bones);
+            Assert.Empty(rig.SolverMeshes);
+            root.Attach(new SceneCloth(Skirt, new Vector3(0.5f, 0.25f, 0.125f)), true);
+            Assert.Equal(Shown, rig.SolverMeshes);
+            Assert.Equal(Shown, rig.RenderMeshes);
+            Assert.Equal(new[] { new Vector3d(2.5, 0.25, 0.125) }, rig.SolverVertices("skirt"));
+        }
+
         private static TransformRig Dressed()
         {
             var root = new SceneNode("root", 0.0f);

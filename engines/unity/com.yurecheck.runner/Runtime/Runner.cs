@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using UniGLTF;
 using UniVRM10;
 using UnityEngine;
@@ -32,15 +33,22 @@ namespace Yurecheck.Unity
             }
 
             string directory = arguments[place + 1];
+            Run(directory);
+        }
+
+        internal static async void Run(string directory)
+        {
             var usage = new List<string>();
-            string[] failures = Directory.GetFiles(Path.Combine(directory, "jobs"), "*.job")
-                .OrderBy(path => path, StringComparer.Ordinal)
-                .Select(path => Measured(directory, path, usage))
-                .Where(problem => problem.Length > 0)
-                .ToArray();
+            var failures = new List<string>();
+            string[] jobs = Directory.GetFiles(Path.Combine(directory, "jobs"), "*.job");
+            foreach (string path in jobs.OrderBy(name => name, StringComparer.Ordinal))
+            {
+                await Measured(directory, path, usage, failures).ConfigureAwait(true);
+            }
+
             File.WriteAllLines(Path.Combine(directory, "failures.txt"), failures);
             File.WriteAllLines(Path.Combine(directory, "usage.tsv"), usage);
-            Application.Quit(failures.Length == 0 ? 0 : 1);
+            Application.Quit(failures.Count == 0 ? 0 : 1);
         }
 
         internal static void Register(string name, Assembly source, Func<Job, TransformRig, ISpringTool> factory)
@@ -55,39 +63,40 @@ namespace Yurecheck.Unity
                 : throw new InvalidDataException(
                     $"この Player に無い道具: {job.Tool}。直し方: 道具のパッケージを入れて Player を作り直すか、受け口と Python の commit をそろえる");
 
-        private static string Measured(string directory, string path, List<string> usage)
+        private static async Task Measured(string directory, string path, List<string> usage, List<string> failures)
         {
             string name = Path.GetFileNameWithoutExtension(path);
             Stopwatch watch = Stopwatch.StartNew();
-            string problem = Attempt(directory, path, name);
+            try
+            {
+                await Flow(directory, path, name).ConfigureAwait(true);
+            }
+            catch (Exception error) when (!(error is OutOfMemoryException))
+            {
+                failures.Add($"{name}: {error}");
+            }
+
             double seconds = watch.Elapsed.TotalSeconds;
             long managed = GC.GetTotalMemory(true);
             long native = Profiler.GetTotalAllocatedMemoryLong();
             usage.Add(FormattableString.Invariant($"{name}\t{seconds:R}\t{managed}\t{native}"));
-            return problem;
         }
 
-        private static string Attempt(string directory, string path, string name)
+        private static (Job Job, byte[] Asset) Given(string directory, string path)
         {
-            try
-            {
-                Flow(directory, name, Job.Parse(File.ReadLines(path)));
-                return string.Empty;
-            }
-            catch (Exception error) when (!(error is OutOfMemoryException))
-            {
-                return $"{name}: {error}";
-            }
-        }
-
-        private static void Flow(string directory, string name, Job job)
-        {
+            Job job = Job.Parse(File.ReadLines(path));
             byte[] asset = File.ReadAllBytes(Path.Combine(directory, "assets", job.AssetFile));
             if (ArrayBlock.DigestOf(asset) != job.AssetSha256)
             {
                 throw new InvalidDataException("素材の SHA-256 が仕事と違う。直し方: 仕事と素材を一緒に書き出し直す");
             }
 
+            return (job, asset);
+        }
+
+        private static async Task Flow(string directory, string path, string name)
+        {
+            (Job job, byte[] asset) = Given(directory, path);
             using var spring = new Vrm10FastSpringboneRuntimeStandalone();
             Vrm10Instance instance = Vrm10.LoadBytesAsync(
                 asset,
@@ -102,7 +111,8 @@ namespace Yurecheck.Unity
                 using ISpringTool? tool = Tool(job, rig, spring);
                 var timing = new StepTiming();
                 string output = Path.Combine(directory, "results", name);
-                TraceWriter.Write(output, JobRunner.Run(job, rig, tool, Received.For(job), timing));
+                Task<Recording> flowing = JobRunner.RunAsync(job, rig, tool, Received.For(job), timing);
+                TraceWriter.Write(output, await flowing.ConfigureAwait(true));
                 TraceWriter.Write(output, timing.Files());
             }
             finally
@@ -111,10 +121,7 @@ namespace Yurecheck.Unity
             }
         }
 
-        private static ISpringTool? Tool(
-            Job job,
-            TransformRig rig,
-            Vrm10FastSpringboneRuntimeStandalone spring)
+        private static ISpringTool? Tool(Job job, TransformRig rig, Vrm10FastSpringboneRuntimeStandalone spring)
         {
             switch (job.Tool)
             {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Yurecheck.Trace
 {
@@ -39,6 +40,13 @@ namespace Yurecheck.Trace
         {
             long started = clock();
             step();
+            prepared += clock() - started;
+        }
+
+        internal async Task Prepare(Func<Task> step)
+        {
+            long started = clock();
+            await step().ConfigureAwait(true);
             prepared += clock() - started;
         }
 

@@ -30,6 +30,17 @@ namespace UnityEngine
     internal abstract class Cloth : Component
     {
         public abstract Vector3[] vertices { get; }
+
+        public abstract ClothSkinningCoefficient[] coefficients { get; set; }
+
+        public abstract float clothSolverFrequency { get; set; }
+    }
+
+    internal struct ClothSkinningCoefficient
+    {
+        public float maxDistance { get; set; }
+
+        public float collisionSphereDistance { get; set; }
     }
 }
 
@@ -37,7 +48,9 @@ namespace UnityEngine.Profiling
 {
     internal static class Profiler
     {
-        public static long GetTotalAllocatedMemoryLong() => throw new System.NotSupportedException();
+        public static System.Func<long> Allocated { get; set; } = () => System.Environment.WorkingSet;
+
+        public static long GetTotalAllocatedMemoryLong() => Allocated();
     }
 }
 

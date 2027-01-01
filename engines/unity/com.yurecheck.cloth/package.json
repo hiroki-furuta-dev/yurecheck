@@ -1,0 +1,11 @@
+{
+  "name": "com.yurecheck.cloth",
+  "version": "0.1.0",
+  "displayName": "Yurecheck Cloth",
+  "description": "Connects the built-in UnityEngine.Cloth to the yurecheck runner, one frame per tick",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.modules.cloth": "1.0.0",
+    "com.yurecheck.runner": "0.1.0"
+  }
+}

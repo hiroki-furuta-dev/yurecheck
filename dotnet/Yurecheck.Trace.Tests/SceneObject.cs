@@ -14,8 +14,15 @@ namespace Yurecheck.Trace.Tests
 
         public SceneMagica? Worn { get; private set; }
 
+        public Func<Component>? Sewn { get; set; }
+
         public override T AddComponent<T>()
         {
+            if (Sewn is not null)
+            {
+                return Sewn() as T ?? throw new NotSupportedException();
+            }
+
             Worn = new SceneMagica(name);
             return Worn as T ?? throw new NotSupportedException();
         }
