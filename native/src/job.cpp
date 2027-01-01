@@ -448,9 +448,10 @@ void confirm(const Job &job) {
     if (circular(job.bones)) {
         throw refused("骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする");
     }
-    const bool chained = job.tool == "reference" || (job.tool == "anim_dynamics" && !job.chain.empty());
+    const bool free = job.tool == "anim_dynamics" || job.tool == "kawaii";
+    const bool chained = job.tool == "reference" || (free && !job.chain.empty());
     if (chained == job.chain.empty()) {
-        throw refused("道具と鎖の有無が合わない。直し方: 鎖は、reference と anim_dynamics の仕事にだけ書く");
+        throw refused("道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く");
     }
     if (std::ranges::any_of(job.ticks, &JobTick::check) == job.meshes.empty()) {
         throw refused(

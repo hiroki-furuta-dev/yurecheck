@@ -181,7 +181,7 @@ def test_目録の下書きは_道具とエンジンの欄を持つ() -> None:
         ("kawaii", "kawaii", True, "tolerance", False),
     ]
     assert [one.sections["engine"]["name"] for one in found.values()] == ["unity", "unreal", "unity", "unreal"]
-    assert [bool(one.chain) for one in found.values()] == [False, True, False, False]
+    assert [bool(one.chain) for one in found.values()] == [False, True, False, True]
     reference = found["unreal", "reference"]
     assert [entry.bone for entry in reference.chain] == list(humanoid.CHAIN)
     assert reference.chain[0].joint.stiffness == 0.25
@@ -688,6 +688,9 @@ OTHERS: Mapping[str, Json] = {
 }
 
 
+SINGLE_SETTING = (("anim_dynamics", "unreal"), ("kawaii", "unreal"), ("magicacloth2_bone", "unity"))
+
+
 def uneven(place: int, changes: Mapping[str, Json]) -> bytes:
     (spring,) = jsonvalue.tables(patch.springs(PLAIN), "springs")
     joints = [
@@ -697,17 +700,18 @@ def uneven(place: int, changes: Mapping[str, Json]) -> bytes:
     return sprung({"springs": [{**spring, "joints": joints}]})
 
 
-def test_鎖はAnimDynamicsに_つまみはMagicaClothに_末端まで同じ設定で渡す() -> None:
+@pytest.mark.parametrize("tool", ["anim_dynamics", "kawaii"])
+def test_鎖はAnimDynamicsとKawaiiに_つまみはMagicaClothに_末端まで同じ設定で渡す(tool: str) -> None:
     data = uneven(3, OTHERS)
-    anim, magica = planned("anim_dynamics", "unreal", data).job, planned("magicacloth2_bone", "unity", data).job
-    assert [entry.bone for entry in anim.chain] == list(humanoid.CHAIN)
-    given = [(one.stiffness, one.gravity_power, one.gravity_dir, one.drag_force) for _, one in knobbed(anim)]
+    chained, magica = planned(tool, "unreal", data).job, planned("magicacloth2_bone", "unity", data).job
+    assert [entry.bone for entry in chained.chain] == list(humanoid.CHAIN)
+    given = [(one.stiffness, one.gravity_power, one.gravity_dir, one.drag_force) for _, one in knobbed(chained)]
     assert given == [(0.25, 0.5, (0.0, -1.0, 0.0), 0.4)] * 4
-    assert [entry.joint.translation for entry in anim.chain] == [
+    assert [entry.joint.translation for entry in chained.chain] == [
         joint.translation for joint in avatar.load(data).strands[0].chain.joints
     ]
-    assert not any(tick.knobs for tick in anim.ticks)
-    assert magica.ticks[0].knobs == dict(knobbed(anim))
+    assert not any(tick.knobs for tick in chained.ticks)
+    assert magica.ticks[0].knobs == dict(knobbed(chained))
     assert not any(tick.knobs for tick in magica.ticks[1:])
     assert magica.chain == ()
     plain = planned("reference", "unreal", data).job
@@ -720,19 +724,20 @@ def knobbed(found: job.Job) -> list[tuple[int, Joint]]:
 
 @pytest.mark.parametrize("key", list(OTHERS))
 def test_鎖の途中で設定が1つでも違えば_1組しか持てない道具は拒む(key: str) -> None:
-    for tool, engine in (("anim_dynamics", "unreal"), ("magicacloth2_bone", "unity")):
+    for tool, engine in SINGLE_SETTING:
         with pytest.raises(Rejected, match=r"^揺れの鎖 chain の関節ごとに剛性・重力・減衰が違う.*直し方: "):
             planned(tool, engine, uneven(1, {key: OTHERS[key]}))
 
 
-def test_AnimDynamicsとMagicaClothは_渡せない当たり判定と中心を拒み_鎖1本だけなのはAnimDynamics() -> None:
+def test_1組しか持てない道具は_渡せない当たり判定と中心を拒み_鎖1本だけなのはMagicaClothのほか() -> None:
     (spring,) = jsonvalue.tables(patch.springs(PLAIN), "springs")
-    for tool, engine in (("anim_dynamics", "unreal"), ("magicacloth2_bone", "unity")):
+    for tool, engine in SINGLE_SETTING:
         for data, count in ((collided(), 2), (sprung({"springs": [{**spring, "center": 0}]}), 0)):
             with pytest.raises(Rejected, match=f"^{tool} の受け口は.*当たり判定 {count} 個.*直し方: "):
                 planned(tool, engine, data)
         assert planned(tool, engine, collided(), "no_colliders").job.ticks
     twice = replace(prepared().found, strands=prepared().found.strands * 2)
-    with pytest.raises(Rejected, match=r"^anim_dynamics は、枝分かれの無い鎖を1本だけ動かす\(鎖 2 本\)。直し方: "):
-        dispatch.swinging_strands(twice, Target("unreal", "anim_dynamics"))
+    for tool in ("anim_dynamics", "kawaii"):
+        with pytest.raises(Rejected, match=rf"^{tool} は、枝分かれの無い鎖を1本だけ動かす\(鎖 2 本\)。直し方: "):
+            dispatch.swinging_strands(twice, Target("unreal", tool))
     assert dispatch.swinging_strands(twice, Target("unity", "magicacloth2_bone")) == (0, 1)
