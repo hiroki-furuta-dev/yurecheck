@@ -335,6 +335,7 @@ bool refuses_contradictions(const Path &path) {
     const std::string twins = "dt 1 60\nmesh body x61\nmesh body x62";
     return problem({{"tool off", "tool reference"}}).find("鎖の有無が合わない") != std::string::npos &&
            problem({{"tool off", chained}}).find("鎖の有無が合わない") != std::string::npos &&
+           problem({{"tool off", "tool anim_dynamics\njoint 2" + joint}}).empty() &&
            problem({{"tool off", outside}}).find("骨の番号が") != std::string::npos &&
            problem({{"tick reset", knob}}).find("道具の無い仕事につまみがある") != std::string::npos &&
            problem({{"tool off", "tool chaos_cloth"}, {"tick reset", knob}}).empty() &&
