@@ -18,6 +18,8 @@ JOINT = Joint((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0), 8.0, 9.0, 10.0, (11.0, 12.0
 CIRCULAR = "骨の親をたどると同じ骨に戻る。直し方: 親をたどると、親の無い骨(親は -1)で必ず終わるようにする"
 UNREAD = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける"
 KNOBBED = "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く"
+BONELESS = "骨が無い。直し方: 骨を1つ以上書く"
+TWINS = "同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く"
 UNMATCHED = "道具と鎖の有無が合わない。直し方: 鎖は、reference・anim_dynamics・kawaii の仕事にだけ書く"
 
 
@@ -162,6 +164,31 @@ def test_親の循環と頂点とつまみの拒否の文言は3言語で同じ(
     assert job.problem(knobbed) == KNOBBED
     source = (manifest.SCHEMAS.parent / path).read_text(encoding="utf-8")
     assert [f'"{wording}"' in source for wording in (CIRCULAR, UNREAD, KNOBBED)] == [True] * 3
+
+
+@pytest.mark.parametrize("ticks", [(Tick({}),), (Tick({0: Rigid((0.0, 0.0, 0.0), IDENTITY)}),)])
+def test_骨が1本も無い仕事はファイルにしない(ticks: tuple[Tick, ...]) -> None:
+    with pytest.raises(Rejected, match=f"^仕事のファイルを書けない: {re.escape(BONELESS)}$"):
+        job.text(replace(jobs.moving(), bones=(), ticks=ticks))
+
+
+@pytest.mark.parametrize("kinds", [("body", "body"), ("body", "spring", "body"), ("spring", "body", "body")])
+def test_同じ種類のメッシュが2つ以上ある仕事はファイルにしない(kinds: tuple[str, ...]) -> None:
+    good = replace(jobs.moving(), ticks=(Tick({}, check=True),))
+    meshes = tuple(JobMesh(kind, f"m{place}") for place, kind in enumerate(kinds))
+    with pytest.raises(Rejected, match=f"^仕事のファイルを書けない: {re.escape(TWINS)}$"):
+        job.text(replace(good, meshes=meshes))
+    assert job.problem(replace(good, meshes=(JobMesh("body", "m"), JobMesh("spring", "m")))) is None
+
+
+@pytest.mark.parametrize("path", READERS)
+def test_骨の無い仕事と同じ種類のメッシュの拒否の文言は3言語で同じ(path: str) -> None:
+    good = jobs.moving()
+    twins = (JobMesh("body", "a"), JobMesh("body", "b"))
+    assert job.problem(replace(good, bones=(), ticks=(Tick({}),))) == BONELESS
+    assert job.problem(replace(good, meshes=twins, ticks=(Tick({}, check=True),))) == TWINS
+    source = (manifest.SCHEMAS.parent / path).read_text(encoding="utf-8")
+    assert [f'"{wording}"' in source for wording in (BONELESS, TWINS)] == [True] * 2
 
 
 @pytest.mark.parametrize("free", [Tool.ANIM_DYNAMICS, Tool.KAWAII])

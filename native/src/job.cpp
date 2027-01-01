@@ -434,9 +434,11 @@ bool bones_exist(const Job &job) {
 }
 
 void confirm(const Job &job) {
-    if (job.ticks.empty() || job.bones.empty() || job.asset_sha256.empty() || job.tool.empty() ||
-        job.dt_denominator == 0) {
+    if (job.ticks.empty() || job.asset_sha256.empty() || job.tool.empty() || job.dt_denominator == 0) {
         throw cut_short();
+    }
+    if (job.bones.empty()) {
+        throw refused("骨が無い。直し方: 骨を1つ以上書く");
     }
     if (!distinct(job.bones, &JobBone::name)) {
         throw refused("同じ名前の骨がある。直し方: 骨の名前を素材の中で1つずつにする");

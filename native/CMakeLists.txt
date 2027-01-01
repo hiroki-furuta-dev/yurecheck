@@ -156,6 +156,7 @@ add_test(NAME Cppは印の付いた刻みだけで頂点を読み正準の座標
 add_test(NAME Cppは仕事と合わない骨と道具を流す前に拒む COMMAND job_test refuses_mismatched ${JOB})
 add_test(NAME Cppは仕事と受け口で重なる頭書きのキーを流す前に拒む COMMAND job_test refuses_repeated_header ${JOB})
 add_test(NAME Cppは版の違う仕事と知らない行と足りない仕事を拒む COMMAND job_test refuses_incomplete ${JOB})
+add_test(NAME Cppは骨が1本も無い仕事を拒む COMMAND job_test refuses_boneless ${JOB})
 add_test(NAME Cppは仕事の範囲の外の番号と有限でない数と壊れた文字列を拒む COMMAND job_test refuses_bad_values ${JOB})
 add_test(NAME Cppは仕事の節のキーと値の組の崩れを拒む COMMAND job_test refuses_bad_tables ${JOB})
 add_test(NAME Cppは道具と鎖とメッシュの食い違う仕事を拒む COMMAND job_test refuses_contradictions ${JOB})

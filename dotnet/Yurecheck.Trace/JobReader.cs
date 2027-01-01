@@ -52,10 +52,15 @@ namespace Yurecheck.Trace
                 Record(rows.Dequeue());
             }
 
-            if (ticks.Count == 0 || names.Count == 0 || AssetSha256.Length == 0 || DtDenominator == 0)
+            if (ticks.Count == 0 || AssetSha256.Length == 0 || DtDenominator == 0)
             {
                 throw new InvalidDataException(
                     "仕事のファイルが途中で終わっている。直し方: 素材・刻み・骨の行がそろったファイルを渡す");
+            }
+
+            if (names.Count == 0)
+            {
+                throw new InvalidDataException("骨が無い。直し方: 骨を1つ以上書く");
             }
 
             if (names.Distinct().Count() != names.Count)
@@ -89,6 +94,11 @@ namespace Yurecheck.Trace
             {
                 throw new InvalidDataException(
                     "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける");
+            }
+
+            if (meshes.Select(mesh => mesh.Key).Distinct().Count() != meshes.Count)
+            {
+                throw new InvalidDataException("同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く");
             }
 
             if (Tool == "off" && ticks.Any(tick => tick.Knobs.Count > 0))

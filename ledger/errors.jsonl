@@ -57,3 +57,5 @@
 {"date": "2027-01-02", "kind": "own-log-dirties-tree", "what": "station.py の出力をリポジトリの直下のファイルへ流し、commit していない変更があると見なされて基準の実行が始まらなかった(ログを build/ に移してやり直した)", "check": null}
 {"date": "2027-01-02", "kind": "cloth-invisible-not-simulated", "what": "見えない描画部品の UnityEngine.Cloth は1刻みも計算されないのに、画面なしの Player の最初の探査で updateWhenOffscreen を立てず、全部の刻みが初期の形のままだった(条件を1つずつ変えて見つけ、受け口で立てるようにした)", "check": null}
 {"date": "2027-01-02", "kind": "adapter-line-limit-crossed", "what": "Runner.cs の書き換えの途中で、受け口の行数が上限 400 を超えて 401 行になった(行数を数えて見つけ、関数をまとめて 399 行に収めた)", "check": null}
+{"date": "2027-01-02", "kind": "reader-check-missing", "what": "Python の仕事の検査が骨の0本の仕事を通し、Python と C# が同じ種類のメッシュの2つある仕事を通していた(指摘を受けて3言語で条件と文言をそろえた)", "check": null}
+{"date": "2027-01-02", "kind": "edit-script-failure-unnoticed", "what": "実装を書き込む台本が構文の誤りで止まったのに、後ろの検査をそのまま続け、変更の無いコードに3言語の試験を流して時間を無駄にした(失敗したら止める形に直して流し直した)", "check": null}

@@ -18,6 +18,9 @@ namespace Yurecheck.Trace.Tests
         private const string Unread = "頂点を読む刻みとメッシュの有無が合わない。直し方: メッシュを書き、読む刻みに check の印を付ける";
         private const string Knobbed = "道具の無い仕事につまみがある。直し方: つまみは、道具を入れた仕事にだけ書く";
 
+        private const string Boneless = "骨が無い。直し方: 骨を1つ以上書く";
+        private const string Twins = "同じ種類のメッシュが2つある。直し方: メッシュを種類ごとに1つ書く";
+
         private static readonly Vector3d[] Rest =
         {
             new Vector3d(0.25, 1.0, 0.5),
@@ -162,6 +165,34 @@ namespace Yurecheck.Trace.Tests
         {
             var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Changed(before, after)));
             Assert.Equal(Unread, error.Message);
+        }
+
+        [Fact]
+        public void 骨が1本も無い仕事は拒む()
+        {
+            var lines = VectorFile.Job(Name).Lines.Where(line => !line.StartsWith("bone ", StringComparison.Ordinal));
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(lines));
+            Assert.Equal(Boneless, error.Message);
+            string[] least = { "yurecheck.job/1.1.0", "asset x61 a", "tool off", "dt 1 1", "tick" };
+            Assert.Equal(Boneless, Assert.Throws<InvalidDataException>(() => Job.Parse(least)).Message);
+            foreach (string missing in new[] { "asset x61 a", "dt 1 1", "tick" })
+            {
+                error = Assert.Throws<InvalidDataException>(() => Job.Parse(least.Where(line => line != missing)));
+                Assert.StartsWith("仕事のファイルが途中で終わっている。", error.Message, StringComparison.Ordinal);
+            }
+        }
+
+        [Theory]
+        [InlineData("mesh body x61\nmesh body x62")]
+        [InlineData("mesh body x61\nmesh spring x62\nmesh body x63")]
+        [InlineData("mesh spring x61\nmesh body x62\nmesh body x63")]
+        public void 同じ種類のメッシュが2つ以上ある仕事は拒み種類が違えば同じ名前でも通す(string meshes)
+        {
+            var error = Assert.Throws<InvalidDataException>(
+                () => Job.Parse(Changed("tick reset", meshes + "\ntick reset check")));
+            Assert.Equal(Twins, error.Message);
+            Job sound = Job.Parse(Changed("tick reset", "mesh body x61\nmesh spring x61\ntick reset check"));
+            Assert.Equal(2, sound.Meshes.Count);
         }
 
         [Fact]
