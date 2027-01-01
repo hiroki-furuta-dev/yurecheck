@@ -30,6 +30,8 @@ namespace MagicaCloth2
 
         public static TeamManager Team { get; } = new TeamManager();
 
+        public static SimulationManager Simulation { get; } = new SimulationManager();
+
         public static int Frequency { get; private set; }
 
         public static void SetSimulationFrequency(int freq) => Frequency = freq;
@@ -48,7 +50,52 @@ namespace MagicaCloth2
             public float nowUpdateTime { get; set; }
 
             public float frameUpdateTime { get; set; }
+
+            public DataChunk particleChunk { get; set; }
         }
+    }
+
+    internal sealed class SimulationManager
+    {
+        public ExNativeArray<float3> oldPosArray { get; } = new ExNativeArray<float3>();
+    }
+
+    internal sealed class ExNativeArray<T>
+    {
+        private readonly Dictionary<int, T> kept = new Dictionary<int, T>();
+
+        public T this[int index]
+        {
+            get => kept[index];
+            set => kept[index] = value;
+        }
+    }
+
+    internal readonly struct DataChunk
+    {
+        public DataChunk(int sindex, int length)
+        {
+            startIndex = sindex;
+            dataLength = length;
+        }
+
+        public int startIndex { get; }
+
+        public int dataLength { get; }
+    }
+
+    internal readonly struct VertexAttribute
+    {
+        private VertexAttribute(byte value)
+        {
+            Value = value;
+        }
+
+        public static VertexAttribute Fixed { get; } = new VertexAttribute(1);
+
+        public static VertexAttribute Move { get; } = new VertexAttribute(2);
+
+        public byte Value { get; }
     }
 
     internal abstract class MagicaCloth : MonoBehaviour
@@ -56,6 +103,8 @@ namespace MagicaCloth2
         public ClothSerializeData SerializeData { get; } = new ClothSerializeData();
 
         public abstract ClothProcess Process { get; }
+
+        public abstract ClothSerializeData2 GetSerializeData2();
 
         public abstract bool BuildAndRun();
 
@@ -81,6 +130,8 @@ namespace MagicaCloth2
     {
         public ClothProcess.ClothType clothType { get; set; }
 
+        public List<Renderer> sourceRenderers { get; } = new List<Renderer>();
+
         public List<Transform> rootBones { get; } = new List<Transform>();
 
         public float rootRotation { get; set; } = 0.5f;
@@ -93,6 +144,8 @@ namespace MagicaCloth2
 
         public float3 gravityDirection { get; set; }
 
+        public float stablizationTimeAfterReset { get; set; } = 0.1f;
+
         public CurveSerializeData? damping { get; set; }
 
         public CurveSerializeData? radius { get; set; }
@@ -102,6 +155,11 @@ namespace MagicaCloth2
 
         public SelfCollisionConstraint.SerializeData selfCollisionConstraint { get; } =
             new SelfCollisionConstraint.SerializeData();
+    }
+
+    internal sealed class ClothSerializeData2
+    {
+        public List<VertexAttribute[]> vertexAttributeList { get; } = new List<VertexAttribute[]>();
     }
 
     internal sealed class CurveSerializeData

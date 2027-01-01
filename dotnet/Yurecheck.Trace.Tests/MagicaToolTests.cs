@@ -163,6 +163,9 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Fact]
+        public void 道具は組み立てを30秒まで待つ() => Assert.Equal(TimeSpan.FromSeconds(30), MagicaDrive.BuildLimit);
+
+        [Fact]
         public void 終わらない組み立ては時間の上限で止め元の文脈に戻す()
         {
             SynchronizationContext? before = SynchronizationContext.Current;

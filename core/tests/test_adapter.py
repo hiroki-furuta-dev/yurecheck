@@ -84,7 +84,7 @@ def test_接着の上限は仮の状態で台帳にある() -> None:
 
 def test_MagicaClothの接着は行数と関数の数の上限を超えず数学の計算を置かない() -> None:
     lines, found = thresholds.load(), sources(MAGICA_ADAPTER)
-    assert set(found) == {"BuildPump.cs", "MagicaTool.cs"}
+    assert set(found) == {"BuildPump.cs", "MagicaDrive.cs", "MagicaMeshTool.cs", "MagicaTool.cs"}
     size = sum(len(text.splitlines()) for text in found.values())
     functions = sum(len(FUNCTION.findall(text)) for text in found.values())
     assert 0 < size <= lines.value("J03.magica_adapter_lines")
@@ -94,7 +94,7 @@ def test_MagicaClothの接着は行数と関数の数の上限を超えず数学
 
 def test_MagicaClothの接着の上限は仮の状態で台帳にある() -> None:
     found = thresholds.load().entries
-    for key, value in (("J03.magica_adapter_lines", 250.0), ("J03.magica_adapter_functions", 20.0)):
+    for key, value in (("J03.magica_adapter_lines", 350.0), ("J03.magica_adapter_functions", 33.0)):
         assert (found[key].value, found[key].state) == (value, thresholds.State.PROVISIONAL)
         assert "決め直す" in found[key].basis
 
@@ -108,6 +108,14 @@ def test_MagicaClothの接着は自作の文字のファイルだけを置き受
     shown = sources()["AssemblyInfo.cs"]
     assert f'InternalsVisibleTo("{jsonvalue.text(definition, "name")}")' in shown
     assert [name for name, text in sources().items() if "MagicaCloth" in text] == []
+
+
+def test_MagicaClothの布は試験の布の名前とピンと重力をPythonとそろえる() -> None:
+    written = sources(MAGICA_ADAPTER)["MagicaMeshTool.cs"]
+    assert f'Worn = "{cloth.ID}";' in written
+    assert f"Pins = {{ {', '.join(map(str, cloth.sheet().pins))} }};" in written
+    assert f'MeshTool = "{Tool.MAGICACLOTH2_MESH}";' in written
+    assert f"Gravity = {-cloth.GRAVITY[1]}f;" in written
 
 
 def test_布の接着は行数と関数の数の上限を超えず数学の計算を置かない() -> None:

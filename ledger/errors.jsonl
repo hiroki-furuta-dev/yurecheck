@@ -59,3 +59,5 @@
 {"date": "2027-01-02", "kind": "adapter-line-limit-crossed", "what": "Runner.cs の書き換えの途中で、受け口の行数が上限 400 を超えて 401 行になった(行数を数えて見つけ、関数をまとめて 399 行に収めた)", "check": null}
 {"date": "2027-01-02", "kind": "reader-check-missing", "what": "Python の仕事の検査が骨の0本の仕事を通し、Python と C# が同じ種類のメッシュの2つある仕事を通していた(指摘を受けて3言語で条件と文言をそろえた)", "check": null}
 {"date": "2027-01-02", "kind": "edit-script-failure-unnoticed", "what": "実装を書き込む台本が構文の誤りで止まったのに、後ろの検査をそのまま続け、変更の無いコードに3言語の試験を流して時間を無駄にした(失敗したら止める形に直して流し直した)", "check": null}
+{"date": "2027-01-02", "kind": "host-library-stale", "what": "Unity の一時の置き場に、JobRunner を変える前に作った Yurecheck.Trace.dll を置いたまま Player を作り、MeshCloth の軌跡に布の配列が1つも書かれなかった(判定の未観測で気付き、DLL を作り直して置き直した)", "check": null}
+{"date": "2027-01-02", "kind": "player-path-unexpanded", "what": "Player に渡すフォルダのパスを、bash の二重引用符の中で逆斜線に続けて変数を書いて組み立て、変数が展開されず、無いフォルダを渡された Player が終わらずに10分止まった(斜線のパスに直した)", "check": null}

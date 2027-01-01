@@ -20,6 +20,7 @@ namespace Yurecheck.Trace.Tests
             new Vector3d(0.375, 0.125, 0.5),
         };
 
+        private static readonly string[] OwnMesh = { "mesh/solver/cape" };
         private static readonly double[] Uneven = { 1.5, 0.25, 0.5, 4.0 };
         private static readonly double[] Even = { 2000.0, 2000.0, 2000.0, 2000.0 };
 
@@ -118,12 +119,41 @@ namespace Yurecheck.Trace.Tests
             Assert.Equal(Even, timing.StepMilliseconds);
         }
 
+        [Fact]
+        public void 布を読む道具があれば骨組みの布でなく道具の布だけを書く()
+        {
+            JobVector vector = VectorFile.Job(Name);
+            Job job = Job.Parse(vector.Lines.Select(line => line == "tool off" ? "tool univrm" : line));
+            using var tool = new WornTool(job.BoneParents);
+            Recording found = JobRunner.Run(job, Rig(), tool, vector.Received);
+            Assert.Equal(OwnMesh, found.Arrays.Keys.Where(name => name.StartsWith("mesh/", StringComparison.Ordinal)));
+            Assert.Empty(tool.Placed);
+        }
+
         private static ClothedRig Rig() => new(Job.Parse(VectorFile.Job(Name).Lines).BoneParents, Rest);
 
         private static Recording Run(ClothedRig rig, StepTiming timing)
         {
             JobVector vector = VectorFile.Job(Name);
             return JobRunner.Run(Job.Parse(vector.Lines), rig, null, vector.Received, timing);
+        }
+
+        private sealed class WornTool : ClothedRig, ISpringTool
+        {
+            public WornTool(IReadOnlyList<int> parents)
+                : base(parents, Rest)
+            {
+                SolverMeshes = new[] { "cape" };
+                RenderMeshes = Array.Empty<string>();
+            }
+
+            public void Reset() => Assert.Empty(Placed);
+
+            public void Adjust(int bone, ReferenceJoint joint) => throw new NotSupportedException();
+
+            public double Advance(double dt) => dt;
+
+            public void Dispose() => Placed.Clear();
         }
 
         private sealed class SlowTool : ISpringTool
