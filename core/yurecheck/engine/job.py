@@ -15,6 +15,13 @@ class Tool(StrEnum):
     REFERENCE = "reference"
     UNIVRM = "univrm"
     KAWAII = "kawaii"
+    UNITY_CLOTH = "unity_cloth"
+    MAGICACLOTH2_BONE = "magicacloth2_bone"
+    MAGICACLOTH2_MESH = "magicacloth2_mesh"
+    ANIM_DYNAMICS = "anim_dynamics"
+    CHAOS_CLOTH = "chaos_cloth"
+    CHIFFON = "chiffon"
+    PHYSBONE = "physbone"
 
 
 @dataclass(frozen=True)

@@ -53,6 +53,33 @@ namespace Yurecheck.Trace.Tests
             Assert.True(job.Ticks[1].Teleport && !job.Ticks[1].Reset);
         }
 
+        [Theory]
+        [InlineData("univrm")]
+        [InlineData("kawaii")]
+        [InlineData("unity_cloth")]
+        [InlineData("magicacloth2_bone")]
+        [InlineData("magicacloth2_mesh")]
+        [InlineData("anim_dynamics")]
+        [InlineData("chaos_cloth")]
+        [InlineData("chiffon")]
+        [InlineData("physbone")]
+        public void 対象の道具の名前はそのまま読み1文字違えば拒む(string name)
+        {
+            Assert.Equal(name, Job.Parse(Changed("tool off", "tool " + name)).Tool);
+            Assert.Throws<InvalidDataException>(() => Job.Parse(Changed("tool off", "tool " + name + "2")));
+        }
+
+        [Theory]
+        [InlineData("chaos")]
+        [InlineData("PhysBone")]
+        [InlineData("magicacloth2")]
+        [InlineData("")]
+        public void 知らない道具の名前は読む時に拒む(string name)
+        {
+            var error = Assert.Throws<InvalidDataException>(() => Job.Parse(Changed("tool off", "tool " + name)));
+            Assert.Contains($"知らない道具: {name}。直し方: ", error.Message, StringComparison.Ordinal);
+        }
+
         [Fact]
         public void 参照の道具の鎖を根元から順に読む()
         {

@@ -119,7 +119,8 @@ bool writes_timing(const Path &path) {
 
 bool times_only_tool(const Path &path) {
     const JobVector vector = yurecheck::vectors::read_job(path);
-    const Job job = yurecheck::fakes::parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos"}}));
+    const Job job =
+        yurecheck::fakes::parsed(yurecheck::fakes::changed(vector.lines, {{"tool off", "tool chaos_cloth"}}));
     ClothedRig rig(job.bones, rest_points(), wardrobe());
     std::chrono::nanoseconds now{0};
     SlowTool tool(now);
