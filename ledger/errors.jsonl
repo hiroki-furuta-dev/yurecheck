@@ -61,3 +61,4 @@
 {"date": "2027-01-02", "kind": "edit-script-failure-unnoticed", "what": "実装を書き込む台本が構文の誤りで止まったのに、後ろの検査をそのまま続け、変更の無いコードに3言語の試験を流して時間を無駄にした(失敗したら止める形に直して流し直した)", "check": null}
 {"date": "2027-01-02", "kind": "host-library-stale", "what": "Unity の一時の置き場に、JobRunner を変える前に作った Yurecheck.Trace.dll を置いたまま Player を作り、MeshCloth の軌跡に布の配列が1つも書かれなかった(判定の未観測で気付き、DLL を作り直して置き直した)", "check": null}
 {"date": "2027-01-02", "kind": "player-path-unexpanded", "what": "Player に渡すフォルダのパスを、bash の二重引用符の中で逆斜線に続けて変数を書いて組み立て、変数が展開されず、無いフォルダを渡された Player が終わらずに10分止まった(斜線のパスに直した)", "check": null}
+{"date": "2027-01-02", "kind": "plugin-dll-not-preloaded", "what": "UE の Editor だけをビルドして host/Binaries/Win64 に参照の DLL が無いと、受け口がプラグイン側の DLL を見つけられず、off の仕事は失敗し、reference の仕事は終了コード 3 で異常終了した(StartupModule でプラグイン側の DLL をフルパスで先に読むようにした)", "check": null}
