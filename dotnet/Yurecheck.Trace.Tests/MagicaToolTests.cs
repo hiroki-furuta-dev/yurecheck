@@ -9,9 +9,11 @@ using UnityEngine;
 using Xunit;
 using Yurecheck.Magica;
 using Yurecheck.Unity;
+using TimeSpan = System.TimeSpan;
 
 namespace Yurecheck.Trace.Tests
 {
+    [Collection("unity")]
     public sealed class MagicaToolTests : IDisposable
     {
         private const int Workers = 7;
@@ -59,6 +61,7 @@ namespace Yurecheck.Trace.Tests
             ClothSerializeData data = Data(1);
             Assert.Equal(ClothProcess.ClothType.BoneCloth, data.clothType);
             Assert.Same(bones[1], Assert.Single(data.rootBones));
+            Assert.Equal(0.0f, data.rootRotation);
             Assert.Equal(ClothUpdateMode.UnityPhysics, data.updateMode);
             Assert.Equal(CullingSettings.CameraCullingMode.Off, data.cullingSettings.cameraCullingMode);
         }

@@ -6,6 +6,10 @@ namespace MagicaCloth2
 {
     internal delegate void UpdateMethod();
 
+    internal sealed class TimeSpan
+    {
+    }
+
     internal enum ClothUpdateMode
     {
         Normal,
@@ -78,6 +82,8 @@ namespace MagicaCloth2
         public ClothProcess.ClothType clothType { get; set; }
 
         public List<Transform> rootBones { get; } = new List<Transform>();
+
+        public float rootRotation { get; set; } = 0.5f;
 
         public ClothUpdateMode updateMode { get; set; }
 

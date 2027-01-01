@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +7,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using Yurecheck.Trace;
 using Yurecheck.Unity;
+using TimeSpan = System.TimeSpan;
 
 namespace Yurecheck.Magica
 {
@@ -49,7 +49,8 @@ namespace Yurecheck.Magica
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        public static void Register() => Runner.Register(BoneTool, (job, rig) => new MagicaTool(job, rig));
+        public static void Register() =>
+            Runner.Register(BoneTool, typeof(MagicaCloth).Assembly, (job, rig) => new MagicaTool(job, rig));
 
         public void Prepare(double dt)
         {
@@ -126,6 +127,7 @@ namespace Yurecheck.Magica
             ClothSerializeData data = cloth.SerializeData;
             data.clothType = ClothProcess.ClothType.BoneCloth;
             data.rootBones.Add(root);
+            data.rootRotation = 0.0f;
             data.updateMode = ClothUpdateMode.UnityPhysics;
             data.cullingSettings.cameraCullingMode = CullingSettings.CameraCullingMode.Off;
             BuildPump.Run(() => cloth.BuildAndRun(), () => cloth.Process.IsRunning(), BuildLimit);

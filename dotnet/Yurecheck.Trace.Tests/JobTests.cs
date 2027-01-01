@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -126,6 +127,20 @@ namespace Yurecheck.Trace.Tests
         }
 
         [Fact]
+        public void 処理時間は備えと計算を足し骨を置く時間を含めない()
+        {
+            JobVector vector = VectorFile.Job(Name);
+            Job job = Job.Parse(Changed("tool off", "tool magicacloth2_bone"));
+            var rig = new FakeRig(job.BoneParents, Rest);
+            using var tool = new PreparedTool(rig);
+            var timing = new StepTiming(() => Stopwatch.Frequency * ((16 * rig.Placed.Count) + tool.Spent));
+            JobRunner.Run(job, rig, tool, vector.Received, timing);
+            Assert.Equal(
+                "{\"gpu_ms\":null,\"schema\":\"yurecheck.timing/1.0.0\",\"step_ms\":[4000.0,4000.0,4000.0,4000.0]}\n",
+                Encoding.UTF8.GetString(timing.Files()["timing.json"]));
+        }
+
+        [Fact]
         public void つまみは姿勢とリセットの後で同じ刻みの計算の前に道具へ渡す()
         {
             JobVector vector = VectorFile.Job(Name);
@@ -218,7 +233,13 @@ namespace Yurecheck.Trace.Tests
 
             public List<double> Steps { get; } = new();
 
-            public void Prepare(double dt) => Record("prepare", dt);
+            public long Spent { get; private set; }
+
+            public void Prepare(double dt)
+            {
+                Record("prepare", dt);
+                Spent += 3;
+            }
 
             public void Reset() => Assert.NotEmpty(Calls);
 
@@ -227,6 +248,7 @@ namespace Yurecheck.Trace.Tests
             public double Advance(double dt)
             {
                 Record("step", dt);
+                Spent++;
                 return dt;
             }
 

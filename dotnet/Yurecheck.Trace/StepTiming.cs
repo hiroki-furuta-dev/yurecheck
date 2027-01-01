@@ -11,6 +11,7 @@ namespace Yurecheck.Trace
 
         private readonly Func<long> clock;
         private readonly List<double> steps = new List<double>();
+        private long prepared;
 
         public StepTiming()
             : this(Stopwatch.GetTimestamp)
@@ -34,11 +35,19 @@ namespace Yurecheck.Trace
             }).Line(),
         };
 
+        internal void Prepare(Action step)
+        {
+            long started = clock();
+            step();
+            prepared += clock() - started;
+        }
+
         internal T Measure<T>(Func<T> step)
         {
             long started = clock();
             T found = step();
-            steps.Add((clock() - started) * MillisecondsPerSecond / Stopwatch.Frequency);
+            steps.Add((clock() - started + prepared) * MillisecondsPerSecond / Stopwatch.Frequency);
+            prepared = 0;
             return found;
         }
     }
